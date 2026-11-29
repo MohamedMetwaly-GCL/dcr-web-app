@@ -1410,6 +1410,8 @@ TRANSLATIONS = {
         "form.sd_item_ref_hdr": "Item Ref. / DWG No.",
         "form.sd_status_hdr": "Status",
         "form.sd_add_item": "+ Add Item",
+        "form.sd_remove_item": "Remove item",
+        "form.sd_item_ref_ph": "CFC-GCL-... / DWG-0001",
         "form.drive_link_legacy": "Drive Link (Legacy / Manual Override)",
         "form.dur_title": "⏱ Duration",
         "form.dur_prompt": "Issue date is set but no reply date yet. How should Duration be shown?",
@@ -1734,6 +1736,9 @@ TRANSLATIONS = {
         "drive.dv_office_rendering": "⏳ Rendering Office document inside DCR...",
         "drive.dv_office_err": "Could not render Office preview",
         "drive.badge_file": "File",
+        "drive.chip_view_title": "View {name}",
+        "drive.chip_dl_title": "Download {name}",
+        "drive.chip_dl_zip_title": "Download folder (ZIP) - {name}",
 
         # ── Standalone Smart Project Digest (/magic/<pid>) ──
         "magic.title": "Smart Project Digest",
@@ -3121,6 +3126,8 @@ TRANSLATIONS = {
         "form.sd_item_ref_hdr": "مرجع البند / رقم اللوحة",
         "form.sd_status_hdr": "الحالة",
         "form.sd_add_item": "+ إضافة بند",
+        "form.sd_remove_item": "حذف البند",
+        "form.sd_item_ref_ph": "CFC-GCL-... / DWG-0001",
         "form.drive_link_legacy": "رابط Drive (قديم / إدخال يدوي)",
         "form.dur_title": "⏱ المدة الزمنية",
         "form.dur_prompt": "تم تحديد تاريخ الإصدار بدون تاريخ رد بعد. كيف يجب عرض المدة الزمنية؟",
@@ -3445,6 +3452,9 @@ TRANSLATIONS = {
         "drive.dv_office_rendering": "⏳ جاري عرض مستند Office داخل DCR...",
         "drive.dv_office_err": "تعذر عرض معاينة Office",
         "drive.badge_file": "ملف",
+        "drive.chip_view_title": "معاينة {name}",
+        "drive.chip_dl_title": "تحميل {name}",
+        "drive.chip_dl_zip_title": "تحميل المجلد (ZIP) - {name}",
 
         # ── Standalone Smart Project Digest (/magic/<pid>) ──
         "magic.title": "الملخص الذكي للمشروع",
