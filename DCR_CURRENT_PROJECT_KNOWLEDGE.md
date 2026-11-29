@@ -2,8 +2,18 @@
 
 **Repository:** `D:\DCR-dev` (synced with `D:\DCR` and `origin/main`)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone Commit:** `a5dc4a4` (merged via `fix/drive-submit-reply-isolation` into `main`)  
-**Release / Deployment Status:** `main` updated with Zero-Touch Drive Overhaul (`a5dc4a4`, preserving GCL swirl logo `6c06c3d`) and pushed to `origin/main` via `D:\DCR` for Railway Auto-Deploy.
+**Latest Merged Milestone Commit:** `18c817e` (merged via `fix/ds-item-table-and-drive-buttons` into `main`)  
+**Release / Deployment Status:** `main` updated in `D:\DCR-dev` (awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+
+---
+
+## Completed Milestone: DS/SD/ABD Item Ref Multi-Row Table & Drive Download Button Separation (`fix/ds-item-table-and-drive-buttons`, `18c817e`)
+- **Unified Multi-Row `Item Ref. / DWG No.` Table (`html_render.py`, `i18n.py`):**
+  - Standardized the multi-row `Item Ref. / DWG No.` + `Status` editor table across `DS`, `SD`, and `ABD` (and custom drawing/submittal tabs) in both `Add` and `Edit` modals, including sub-tab contexts and read-only (`CAN_EDIT=false`) gating.
+  - Added backward-compatible legacy string parsing (`normalizeItemRefRowsForEditor`) supporting plain strings, newline/semicolon/comma-delimited lists, parenthesized trailing statuses, and JSON arrays/objects without data loss.
+- **Separated Drive `Download` Button (`html_render.py`, `i18n.py`):**
+  - Split the inline download icon out of the `Subm`/`Reply` `View` pill into a standalone `.drv-dl-btn` sibling next to `.drv-view-pill` in the `Drive Link` column, preserving `CAN_DOWNLOAD` gating, folder-ZIP vs. file stream URLs, dark/light theme styling, and EN/AR tooltips.
+- **Verification & Review:** `REV-UI-DS-TABLE-AND-DRIVE-BUTTONS-01` (`PASS`), verified by `test_ds_item_table_and_drive_buttons.py`.
 
 ---
 
