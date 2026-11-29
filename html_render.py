@@ -14196,6 +14196,38 @@ body.dark .inc-body-silhouette{{fill:#1e293b;stroke:#475569}}
 body.dark .inc-body-pill{{background:#1e293b;border-color:#334155;color:#e2e8f0}}
 body.dark .inc-body-pill.active{{background:rgba(239,68,68,0.25);border-color:#f87171;color:#fecaca}}
 @media(max-width:720px){{.inc-bodymap-wrap{{grid-template-columns:1fr}}}}
+.sd-items-editor{{margin-top:4px;border:1px solid var(--bd);border-radius:8px;background:var(--wh,#fff);padding:6px 8px 8px}}
+.sd-table{{width:100%;table-layout:fixed;border-collapse:collapse!important}}
+.sd-table col.sd-col-ref{{width:auto}}
+.sd-table col.sd-col-status{{width:210px}}
+.sd-table col.sd-col-act{{width:36px}}
+.sd-table thead th{{padding:5px 6px 6px!important;font-size:11px;font-weight:700;color:var(--mu)!important;text-align:start;border-bottom:1px solid var(--bd)!important;background:transparent!important;cursor:default!important}}
+.sd-table thead th:first-child{{padding-inline-start:2px!important}}
+.sd-table thead th:last-child{{padding:0!important;text-align:center}}
+.sd-table tbody td{{padding:4px 4px!important;vertical-align:middle;border-bottom:none!important;background:transparent!important;max-width:none!important}}
+.sd-table tbody td:first-child{{padding-inline-start:0!important}}
+.sd-table tbody td:last-child{{padding-inline-end:0!important;text-align:center}}
+.sd-table .sd-ref,.sd-table .sd-status{{width:100%;height:32px;padding:5px 8px;font-size:12px;border:1.5px solid var(--bd);border-radius:var(--rd);background:var(--wh,#fff);color:var(--tx)}}
+.sd-table .sd-ref{{font-family:'Consolas','IBM Plex Mono',monospace;font-weight:600}}
+.sd-table .sd-remove-btn{{width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:11px;border-radius:6px}}
+.sd-table-actions{{margin-top:6px;display:flex;align-items:center;gap:6px}}
+html[dir="rtl"] .sd-table thead th{{text-align:right}}
+body.dark .sd-items-editor{{background:#121e2f;border-color:#2b3c4f}}
+body.dark .sd-table thead th{{color:#9fb0c6!important;border-bottom-color:#2b3c4f!important}}
+body.dark .sd-table .sd-ref,body.dark .sd-table .sd-status{{background:#0f1a29;border-color:#314558;color:#e2e8f0}}
+@media(max-width:640px){{.sd-table col.sd-col-status{{width:135px}}.sd-table col.sd-col-act{{width:32px}}}}
+.drv-slot-stack{{display:inline-flex;flex-direction:column;gap:3px;align-items:stretch}}
+.drv-slot-row{{display:inline-flex;align-items:center;justify-content:space-between;gap:7px}}
+.drv-view-pill{{display:inline-flex;align-items:center;justify-content:space-between;gap:4px;flex:1 1 auto;padding:2px 6px;border-radius:5px;font-size:9.5px;font-weight:700;white-space:nowrap;line-height:1.2;cursor:pointer;user-select:none;text-decoration:none;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease}}
+.drv-view-pill:hover{{filter:brightness(0.96);box-shadow:0 1px 4px rgba(15,23,42,.12);transform:translateY(-0.5px)}}
+.drv-view-pill:focus-visible{{outline:2px solid var(--pl);outline-offset:1px}}
+body.dark .drv-view-pill:hover{{filter:brightness(1.12);box-shadow:0 1px 5px rgba(0,0,0,.35)}}
+.drv-view-pill .view-file-icon{{display:inline-flex;align-items:center;padding:0;cursor:pointer}}
+.drv-dl-btn{{display:inline-flex;align-items:center;justify-content:center;width:21px;height:20px;padding:0;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;cursor:pointer;flex-shrink:0;text-decoration:none;transition:background .14s ease,color .14s ease,border-color .14s ease,transform .12s ease,box-shadow .14s ease}}
+.drv-dl-btn:hover{{background:#0d9488;border-color:#0f766e;color:#ffffff!important;transform:translateY(-0.5px);box-shadow:0 2px 5px rgba(13,148,136,.28)}}
+.drv-dl-btn:focus-visible{{outline:2px solid #0d9488;outline-offset:1px}}
+body.dark .drv-dl-btn{{background:#162438;border-color:#334155;color:#cbd5e1}}
+body.dark .drv-dl-btn:hover{{background:#0d9488;border-color:#2dd4bf;color:#ffffff!important;box-shadow:0 2px 6px rgba(20,184,166,.32)}}
 #pr-items-editor{{overflow-x:auto;padding-bottom:2px}}
 .pr-items-editor table{{min-width:560px}}
 @media(max-width:1200px){{
@@ -15267,18 +15299,46 @@ function isPRTab(){{
   return code==='PR' || name.includes('requisition') || name.includes('purchase request');
 }}
 
-function isSDTab(){{
-  const dt=state.dtList?.find(d=>d.id===state.tab)||{{}};
-  return String(dt.code||dt.id||'').toUpperCase()==='SD';
+function _findDocTypeObj(dtTab){{
+  const curT=String(dtTab!==undefined&&dtTab!==null?dtTab:(typeof state!=='undefined'?state.tab:'')).trim().toUpperCase();
+  if(!curT)return {{}};
+  return ((typeof state!=='undefined'&&state.dtList)||[]).find(d=>String(d.id||'').trim().toUpperCase()===curT||String(d.code||'').trim().toUpperCase()===curT)||{{id:curT,code:curT}};
 }}
 
-function isABDTab(){{
-  const dt=state.dtList?.find(d=>d.id===state.tab)||{{}};
-  return String(dt.code||dt.id||'').toUpperCase()==='ABD';
+function isDSTab(dtTab){{
+  const dt=_findDocTypeObj(dtTab);
+  return String(dt.code||dt.id||'').trim().toUpperCase()==='DS';
 }}
 
-function isSDOrABDTab(){{
-  return isSDTab() || isABDTab();
+function isSDTab(dtTab){{
+  const dt=_findDocTypeObj(dtTab);
+  return String(dt.code||dt.id||'').trim().toUpperCase()==='SD';
+}}
+
+function isABDTab(dtTab){{
+  const dt=_findDocTypeObj(dtTab);
+  return String(dt.code||dt.id||'').trim().toUpperCase()==='ABD';
+}}
+
+function isSDOrABDTab(dtTab){{
+  return isSDTab(dtTab) || isABDTab(dtTab);
+}}
+
+function dtHasItemRefTable(dt, col){{
+  if(col && typeof col.has_item_table === 'boolean') return col.has_item_table;
+  if(col && String(col.col_type||'').trim().toLowerCase() === 'item_table') return true;
+  dt = dt || {{}};
+  if(typeof dt.has_item_table === 'boolean') return dt.has_item_table;
+  const code = String(dt.code || dt.id || '').trim().toUpperCase();
+  if(['DS','SD','ABD'].includes(code)) return true;
+  const nonTableCodes = ['PR','LTR','L','LETTERS','COR','CORRESPONDENCE','NOC','MS','IR','MIR','RFI','WN','QS','CVI','PCQ','SI','EI','SVP','NCR','NCN','MOM','IOM','PTW','OBS','INC','TBT','FEI','JSA','CEV','EVAC','MHR','WKR','WO','PPM','CM','MR','SLA'];
+  if(nonTableCodes.includes(code)) return false;
+  const name = String(dt.name || '').trim().toLowerCase();
+  return ['document submittal','design submittal','shop drawing','as built','as-built','drawing submittal'].some(h => name.includes(h));
+}}
+
+function tabHasItemRefTable(dtTab, col){{
+  return dtHasItemRefTable(_findDocTypeObj(dtTab), col);
 }}
 
 function isNOCTab(dtTab){{
@@ -16279,14 +16339,30 @@ function renderRows(){{
         if(hasPartA || hasPartB || hasPartC || hasPartD || hasSubm || hasAppr){{
           const _eye=`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
           const _dl=`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
+          const _isDark=typeof document!=='undefined'&&document.body&&document.body.classList.contains('dark');
+          const _submFg=_isDark?'#93c5fd':'#2563eb';
+          const _submBg=_isDark?'rgba(37,99,235,0.20)':'#eff6ff';
+          const _submTh=_isDark?{{bd:'rgba(96,165,250,0.40)',mixed:false}}:null;
           const _chip=(label,slot,entry,color,bg,name,themeObj,revNum=null)=>{{
             const _effSlot=(entry&&entry.legacy&&!(row&&row.attachments&&row.attachments[slot]))?'legacy':slot;
+            const rowWrap=document.createElement('div');
+            rowWrap.className='drv-slot-row';
             const sp=document.createElement('span');
+            sp.className='drv-view-pill';
+            sp.setAttribute('role','button');
+            sp.setAttribute('tabindex','0');
             const isMix=Boolean(themeObj&&themeObj.mixed);
+            const bdColor=(themeObj&&themeObj.bd)?themeObj.bd:color;
             const bdStyle=isMix
               ? 'border-top:1.5px solid '+themeObj.bd+';border-left:1.5px solid '+themeObj.bd+';border-right:1.5px solid '+themeObj.bd2+';border-bottom:1.5px solid '+themeObj.bd2
-              : 'border:1px solid '+color;
-            sp.style.cssText='display:inline-flex;align-items:center;justify-content:space-between;gap:3px;padding:1px 5px;border-radius:5px;'+bdStyle+';background:'+bg+';font-size:9.5px;font-weight:700;color:'+color+';white-space:nowrap;line-height:1.2';
+              : 'border:1px solid '+bdColor;
+            sp.style.cssText='display:inline-flex;align-items:center;justify-content:space-between;gap:4px;flex:1 1 auto;padding:2px 6px;border-radius:5px;'+bdStyle+';background:'+bg+';font-size:9.5px;font-weight:700;color:'+color+';white-space:nowrap;line-height:1.2;cursor:pointer';
+            const viewTitle=window.t('drive.chip_view_title',{{name}});
+            const openViewer=(ev)=>{{ev.preventDefault();ev.stopPropagation();openDocViewer(row._id,_effSlot,{{label:name}});}};
+            sp.title=viewTitle;
+            sp.setAttribute('aria-label',viewTitle);
+            sp.onclick=openViewer;
+            sp.addEventListener('keydown',(ev)=>{{if(ev.key==='Enter'||ev.key===' ')openViewer(ev);}});
             const lbl=document.createElement('span');
             lbl.style.cssText='cursor:pointer;display:inline-flex;align-items:center;gap:3px';
             lbl.textContent=label;
@@ -16299,32 +16375,43 @@ function renderRows(){{
                 : 'font-size:8.5px;font-weight:700;padding:0 3px;border-radius:3px;background:rgba(148,163,184,0.16);color:inherit;opacity:0.85';
               lbl.appendChild(rBadge);
             }}
-            lbl.title='View '+name;
-            lbl.onclick=(ev)=>{{ev.preventDefault();openDocViewer(row._id,_effSlot,{{label:name}});}};
+            lbl.title=viewTitle;
+            lbl.onclick=openViewer;
             if(isMix)lbl.style.color=themeObj.color;
             sp.appendChild(lbl);
-            const v=document.createElement('a');
-            v.className='view-file-icon';v.style.cssText='display:inline-flex;align-items:center;padding:0 1px;cursor:pointer'+(isMix?';color:'+themeObj.color2:'');
-            v.href='#';v.title='View '+name;v.innerHTML=_eye;
-            v.addEventListener('click',(ev)=>{{ev.preventDefault();openDocViewer(row._id,_effSlot,{{label:name}});}});
+            const v=document.createElement('span');
+            v.className='view-file-icon';
+            v.style.cssText='display:inline-flex;align-items:center;padding:0;cursor:pointer'+(isMix?';color:'+themeObj.color2:'');
+            v.title=viewTitle;
+            v.setAttribute('aria-hidden','true');
+            v.innerHTML=_eye;
+            v.onclick=openViewer;
             sp.appendChild(v);
+            rowWrap.appendChild(sp);
             const dh=canDownloadUI()?docDownloadHref(row._id,_effSlot,entry):'';
             if(dh){{
               const d=document.createElement('a');
-              d.className='dl-file-icon';d.style.cssText='display:inline-flex;align-items:center;padding:0 1px;cursor:pointer'+(isMix?';color:'+themeObj.color2:'');
-              d.href=dh;d.setAttribute('download','');d.title=((entry.folder_id||entry.is_folder||String(entry.url||'').indexOf('/folders/')>-1)?'Download folder (ZIP) - ':'Download ')+name;d.innerHTML=_dl;
+              d.className='drv-dl-btn dl-file-icon';
+              d.href=dh;
+              d.setAttribute('download','');
+              const isFolderEntry=Boolean(entry.folder_id||entry.is_folder||String(entry.url||'').indexOf('/folders/')>-1);
+              const dlTitle=window.t(isFolderEntry?'drive.chip_dl_zip_title':'drive.chip_dl_title',{{name}});
+              d.title=dlTitle;
+              d.setAttribute('aria-label',dlTitle);
+              d.innerHTML=_dl;
               d.addEventListener('click',(ev)=>{{ev.stopPropagation();}});
-              sp.appendChild(d);
+              rowWrap.appendChild(d);
             }}
-            return sp;
+            return rowWrap;
           }};
           const box=document.createElement('div');
-          box.style.cssText='display:inline-flex;flex-direction:column;gap:2px;align-items:stretch';
+          box.className='drv-slot-stack';
+          box.style.cssText='display:inline-flex;flex-direction:column;gap:3px;align-items:stretch';
 
           if(isNoc && (hasPartA || hasPartB || hasPartC || hasPartD)){{
             if(hasPartA){{
               const _revA=getNocPartRev(norm.part_a);
-              box.appendChild(_chip('A','part_a',norm.part_a,'#2563eb','#eff6ff',window.t('noc.chip_part_a',{{rev:formatNocRevLabel(_revA)}}),null,_revA));
+              box.appendChild(_chip('A','part_a',norm.part_a,_submFg,_submBg,window.t('noc.chip_part_a',{{rev:formatNocRevLabel(_revA)}}),_submTh,_revA));
             }}
             if(hasPartB){{
               const _stB=_getNocPartStatus(row,'B')||norm.part_b.consultant_status||'';
@@ -16337,7 +16424,10 @@ function renderRows(){{
             }}
             if(hasPartC){{
               const _revC=getNocPartRev(norm.part_c);
-              box.appendChild(_chip('C','part_c',norm.part_c,'#0284c7','#f0f9ff',window.t('noc.chip_part_c',{{rev:formatNocRevLabel(_revC)}}),null,_revC));
+              const _cFg=_isDark?'#7dd3fc':'#0284c7';
+              const _cBg=_isDark?'rgba(2,132,199,0.20)':'#f0f9ff';
+              const _cTh=_isDark?{{bd:'rgba(125,211,252,0.40)',mixed:false}}:null;
+              box.appendChild(_chip('C','part_c',norm.part_c,_cFg,_cBg,window.t('noc.chip_part_c',{{rev:formatNocRevLabel(_revC)}}),_cTh,_revC));
             }}
             if(hasPartD){{
               const _stD=_getNocPartStatus(row,'D')||norm.part_d.consultant_status||'';
@@ -16352,7 +16442,7 @@ function renderRows(){{
             const _stLbl = row.status ? (window.tStatus ? window.tStatus(row.status) : row.status) : '';
             const _rTheme=_getReplyStatusTheme(row.status||(_isHseCo?norm.approval.closeout_status:norm.approval.consultant_status));
             const _rName=_isHseCo?(window.t('form.slot_closeout_title')+(_stLbl?' ('+_stLbl+')':'')):(window.t('form.slot_reply_title')+(_stLbl?' ('+_stLbl+')':''));
-            box.appendChild(_chip(_isHseCo?window.t('form.slot_subm_title'):'Subm','submission',norm.submission,'#2563eb','#eff6ff',_isHseCo?window.t('form.slot_subm_title'):window.t('form.slot_subm_title'),null));
+            box.appendChild(_chip(_isHseCo?window.t('form.slot_subm_title'):'Subm','submission',norm.submission,_submFg,_submBg,_isHseCo?window.t('form.slot_subm_title'):window.t('form.slot_subm_title'),_submTh));
             box.appendChild(_chip(_isHseCo?window.t('form.slot_closeout_title'):'Reply','approval',norm.approval,_rTheme.color,_rTheme.bg,_rName,_rTheme));
           }}else if(hasAppr){{
             const _isHseCo = isHseCloseoutTab();
@@ -16365,14 +16455,20 @@ function renderRows(){{
             const isFlatDoc = Boolean(norm.is_flat_doc || (norm.submission && norm.submission.is_flat_doc));
             const _hasStatusField = tabHasStatusField();
             if(_isHseCo){{
-              box.appendChild(_chip(window.t('form.slot_subm_title'),'submission',norm.submission,'#2563eb','#eff6ff',window.t('form.slot_subm_title'),null));
+              box.appendChild(_chip(window.t('form.slot_subm_title'),'submission',norm.submission,_submFg,_submBg,window.t('form.slot_subm_title'),_submTh));
             }}else if(!_hasStatusField){{
               const _fileLbl = window.t('drive.badge_file');
-              box.appendChild(_chip(_fileLbl,'submission',norm.submission,'#475569','#f1f5f9',_fileLbl,null));
+              const _fFg=_isDark?'#cbd5e1':'#475569';
+              const _fBg=_isDark?'rgba(100,116,139,0.20)':'#f1f5f9';
+              const _fTh=_isDark?{{bd:'rgba(148,163,184,0.35)',mixed:false}}:null;
+              box.appendChild(_chip(_fileLbl,'submission',norm.submission,_fFg,_fBg,_fileLbl,_fTh));
             }}else if(_cyc && !isFlatDoc){{
-              box.appendChild(_chip('Subm','submission',norm.submission,'#2563eb','#eff6ff',window.t('form.slot_subm_title'),null));
+              box.appendChild(_chip('Subm','submission',norm.submission,_submFg,_submBg,window.t('form.slot_subm_title'),_submTh));
             }}else{{
-              box.appendChild(_chip('Doc','submission',norm.submission,'#0f766e','#f0fdfa',window.t('form.slot_doc_title')));
+              const _dFg=_isDark?'#2dd4bf':'#0f766e';
+              const _dBg=_isDark?'rgba(15,118,110,0.18)':'#f0fdfa';
+              const _dTh=_isDark?{{bd:'rgba(45,212,191,0.35)',mixed:false}}:null;
+              box.appendChild(_chip('Doc','submission',norm.submission,_dFg,_dBg,window.t('form.slot_doc_title'),_dTh));
             }}
           }}
           td.appendChild(box);
@@ -17324,6 +17420,7 @@ async function buildForm(row,opts={{}}){{
   }}
   for(const col of formCols){{
     const key=col.col_key;
+    let pendingSdEditor=null;
     const longTextMeta=getLongTextMeta(col);
     const ctx={{isPrTab,isLtrTab,isNocTab}};
     const span=getDynamicFieldSpan(col,ctx);
@@ -17493,33 +17590,60 @@ async function buildForm(row,opts={{}}){{
       if(key==='voBaseValue')nocBaseInp=inp;
       if(key==='voValueWithSIAndVAT')nocTotalInp=inp;
     }}
-    else if(isItemRefField(col) && (isSDOrABDTab() || Array.isArray(parseItemRefItems(val)))){{
+    else if(isItemRefField(col) && (tabHasItemRefTable(state.tab, col) || Array.isArray(parseItemRefItems(val)))){{
+      grp.className = 'fg full';
       const hid = document.createElement('input');
       hid.type = 'hidden';
       hid.id = 'f-'+key;
       hid.className = 'json-data-field';
-      const parsedVal = parseItemRefItems(val);
-      hid.value = Array.isArray(parsedVal) ? JSON.stringify(parsedVal) : (typeof val === 'string' ? val : JSON.stringify(val||[]));
+      const initRows = normalizeItemRefRowsForEditor(val);
+      hid.value = initRows.length ? JSON.stringify(initRows) : '';
       grp.appendChild(hid);
-      
+
       const wrap = document.createElement('div');
       wrap.id = 'sd-items-editor-' + key;
-      wrap.innerHTML=`
-        <table class="sd-table" style="width:100%;border-collapse:collapse;margin-top:4px">
-          <thead>
-            <tr style="border-bottom:1px solid var(--bd);text-align:start;font-size:11px;color:var(--mu)">
-              <th style="padding:4px">${{escHtml(window.t('form.sd_item_ref_hdr'))}}</th>
-              <th style="padding:4px;width:140px">${{escHtml(window.t('form.sd_status_hdr'))}}</th>
-              <th style="padding:4px;width:30px"></th>
-            </tr>
-          </thead>
-          <tbody id="sd-items-body-${{key}}"></tbody>
-        </table>
-        <div style="margin-top:6px">
-          <button type="button" class="btn btn-sc btn-sm" onclick="addSdItemRow('${{key}}')" style="font-size:11px;padding:3px 8px">${{escHtml(window.t('form.sd_add_item'))}}</button>
-        </div>`;
+      wrap.className = 'sd-items-editor';
+
+      const tbl = document.createElement('table');
+      tbl.className = 'sd-table';
+      const colGroup = document.createElement('colgroup');
+      ['sd-col-ref','sd-col-status','sd-col-act'].forEach(cls => {{
+        const c = document.createElement('col');
+        c.className = cls;
+        colGroup.appendChild(c);
+      }});
+      tbl.appendChild(colGroup);
+
+      const thead = document.createElement('thead');
+      const headTr = document.createElement('tr');
+      const thRef = document.createElement('th');
+      thRef.textContent = window.t('form.sd_item_ref_hdr');
+      const thSt = document.createElement('th');
+      thSt.textContent = window.t('form.sd_status_hdr');
+      const thAct = document.createElement('th');
+      headTr.appendChild(thRef);
+      headTr.appendChild(thSt);
+      headTr.appendChild(thAct);
+      thead.appendChild(headTr);
+      tbl.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      tbody.id = 'sd-items-body-' + key;
+      tbl.appendChild(tbody);
+      wrap.appendChild(tbl);
+
+      const actBar = document.createElement('div');
+      actBar.className = 'sd-table-actions';
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn btn-sc btn-sm sd-add-btn';
+      addBtn.style.cssText = 'font-size:11px;padding:4px 10px';
+      addBtn.textContent = window.t('form.sd_add_item');
+      addBtn.onclick = () => addSdItemRow(key, {{}}, {{ bodyEl: tbody, hidEl: hid }});
+      actBar.appendChild(addBtn);
+      wrap.appendChild(actBar);
       grp.appendChild(wrap);
-      setTimeout(() => initSdItemsEditor(key, val), 0);
+      pendingSdEditor = {{ key, val, bodyEl: tbody, hidEl: hid, addBtnEl: addBtn }};
     }}
     else if(longTextMeta){{
       const ta=document.createElement('textarea');ta.id='f-'+key;ta.value=isItemRefField(col)?formatItemRefPlainText(val,false):(typeof val==='object'&&val!==null?formatItemRefPlainText(val,false):val);
@@ -17532,6 +17656,14 @@ async function buildForm(row,opts={{}}){{
     else{{const inp=document.createElement('input');inp.id='f-'+key;inp.value=isItemRefField(col)?formatItemRefPlainText(val,false):((val&&typeof val==='object')?formatItemRefPlainText(val,false):val);if(col.col_type==='link')inp.placeholder='https://...';bindDirectionalInput(inp);grp.appendChild(inp);}}
     if(isNocTab&&isCurrencyField(col))grp.style.gridColumn='span 1';
     getOrCreateFormSection(formRoot,sectionBodies,targetSection).appendChild(grp);
+    if(pendingSdEditor){{
+      initSdItemsEditor(pendingSdEditor.key, pendingSdEditor.val, {{
+        bodyEl: pendingSdEditor.bodyEl,
+        hidEl: pendingSdEditor.hidEl,
+        addBtnEl: pendingSdEditor.addBtnEl,
+        readonly: Boolean(!CAN_EDIT || (opts && opts.readonly))
+      }});
+    }}
   }}
   if(isNocTab){{
     const syncNoc=()=>{{
@@ -18041,58 +18173,199 @@ function applyPrQuickPaste(){{
   }});
 }}
 
-function initSdItemsEditor(key, val) {{
-  let items = parseItemRefItems(val);
-  if (!Array.isArray(items)) {{
-    items = [];
-    if (typeof val === 'string' && val.trim()) {{
-      items = val.split('\\n').map(s => s.trim()).filter(Boolean).map(s => ({{item_ref: s, item_status: ''}}));
+function _matchLegacyItemStatus(rawCandidate) {{
+  const cand = String(rawCandidate || '').trim();
+  if (!cand) return '';
+  const candUp = cand.toUpperCase().replace(/\\s+/g, ' ');
+  const listStatuses = Array.isArray(state?.lists?.status) ? state.lists.status : [];
+  for (const st of listStatuses) {{
+    const stStr = String(st || '').trim();
+    if (stStr && stStr.toUpperCase().replace(/\\s+/g, ' ') === candUp) return stStr;
+  }}
+  if (/^(A|B|C|D|E)\\s*[-–]\\s*.+$/i.test(cand)) return cand;
+  if (/^[1-4]\\s*[-–]\\s*(AF|RF|AC|RC|NA|NR)\\b/i.test(cand)) return cand;
+  if (/^(APPROVED|APPROVED AS NOTED|REVISE\\s*&\\s*RESUBMIT|REVISE AND RESUBMIT|REVIEW NOT REQUIRED|REJECTED|UNDER REVIEW|PENDING|CANCELLED|OPEN|CLOSED)$/i.test(candUp)) return cand;
+  return '';
+}}
+
+function _parseLegacyItemRefToken(token) {{
+  const trimmed = String(token || '').trim();
+  if (!trimmed) return null;
+  const m = trimmed.match(/^(.+?)\\s*\\(([^()]+)\\)\\s*$/);
+  if (m) {{
+    const matchedStatus = _matchLegacyItemStatus(m[2]);
+    if (matchedStatus && m[1].trim()) {{
+      return {{ item_ref: m[1].trim(), item_status: matchedStatus }};
     }}
   }}
-  const body = document.getElementById('sd-items-body-' + key);
-  if (!body) return;
-  body.innerHTML = '';
-  if (items.length) {{
-    items.forEach(it => addSdItemRow(key, it));
-  }} else {{
-    addSdItemRow(key);
-  }}
-  syncSdItems(key);
+  return {{ item_ref: trimmed, item_status: '' }};
 }}
 
-function addSdItemRow(key, item={{}}) {{
-  const body = document.getElementById('sd-items-body-' + key);
+function _splitOutsideParens(str, delimiterRe) {{
+  const out = [];
+  let buf = '';
+  let depth = 0;
+  for (let i = 0; i < str.length; i++) {{
+    const ch = str[i];
+    if (ch === '(') {{ depth++; buf += ch; continue; }}
+    if (ch === ')' && depth > 0) {{ depth--; buf += ch; continue; }}
+    if (depth === 0 && delimiterRe.test(ch)) {{
+      out.push(buf);
+      buf = '';
+      continue;
+    }}
+    buf += ch;
+  }}
+  out.push(buf);
+  return out.map(s => s.trim()).filter(Boolean);
+}}
+
+function normalizeItemRefRowsForEditor(val) {{
+  const structured = parseItemRefItems(val);
+  if (Array.isArray(structured)) return structured;
+  if (val === null || val === undefined) return [];
+  const NL = String.fromCharCode(10);
+  const raw = String(val).replace(/\\r\\n/g, NL).replace(/\\r/g, NL).trim();
+  if (!raw) return [];
+
+  let tokens = [];
+  if (raw.includes(NL)) {{
+    raw.split(/\\n+/).forEach(line => {{
+      const ln = line.trim();
+      if (!ln) return;
+      if (/[;؛]/.test(ln)) {{
+        tokens.push(..._splitOutsideParens(ln, /[;؛]/));
+      }} else {{
+        tokens.push(ln);
+      }}
+    }});
+  }} else if (/[;؛]/.test(raw)) {{
+    tokens = _splitOutsideParens(raw, /[;؛]/);
+  }} else if (/[,،]/.test(raw)) {{
+    const commaParts = _splitOutsideParens(raw, /[,،]/);
+    const looksDelimitedList = commaParts.length >= 2 && commaParts.every(p => {{
+      if (!p || p.length > 80) return false;
+      const base = p.replace(/\\s*\\([^()]+\\)\\s*$/, '').trim();
+      if (!base) return false;
+      const wordCount = base.split(/\\s+/).length;
+      return /[0-9/_\\-]/.test(base) || wordCount <= 4;
+    }});
+    tokens = looksDelimitedList ? commaParts : [raw];
+  }} else {{
+    tokens = [raw];
+  }}
+
+  return tokens.map(_parseLegacyItemRefToken).filter(Boolean);
+}}
+
+function initSdItemsEditor(key, val, opts={{}}) {{
+  const items = normalizeItemRefRowsForEditor(val);
+  const body = (opts && opts.bodyEl) || document.getElementById('sd-items-body-' + key);
   if (!body) return;
+  const isRo = Boolean((opts && opts.readonly) || (typeof CAN_EDIT !== 'undefined' && !CAN_EDIT) || document.getElementById('rec-modal')?.classList?.contains('rec-modal-readonly'));
+  body.innerHTML = '';
+  if (Array.isArray(body.children)) body.children.length = 0;
+  if (items.length) {{
+    items.forEach(it => addSdItemRow(key, it, {{ bodyEl: body, hidEl: opts?.hidEl, readonly: isRo, skipSync: true }}));
+  }} else {{
+    addSdItemRow(key, {{}}, {{ bodyEl: body, hidEl: opts?.hidEl, readonly: isRo, skipSync: true }});
+  }}
+  if (opts && opts.addBtnEl) {{
+    opts.addBtnEl.style.display = isRo ? 'none' : '';
+  }}
+  syncSdItems(key, body, opts?.hidEl);
+}}
+
+function removeSdItemRow(btn, key) {{
+  const tr = btn && btn.closest ? btn.closest('tr') : (btn && btn._sdRow);
+  const body = (tr && tr.parentElement) || document.getElementById('sd-items-body-' + key);
+  if (tr) tr.remove();
+  if (body) {{
+    const remaining = body.querySelectorAll ? [...body.querySelectorAll('tr')] : [];
+    const childRows = remaining.length ? remaining : (Array.isArray(body.children) ? body.children.filter(c => c.tagName === 'TR') : []);
+    if (!childRows.length) {{
+      addSdItemRow(key, {{}}, {{ bodyEl: body, skipSync: true }});
+    }}
+  }}
+  syncSdItems(key, body);
+}}
+
+function addSdItemRow(key, item={{}}, opts={{}}) {{
+  const body = (opts && opts.bodyEl) || document.getElementById('sd-items-body-' + key);
+  if (!body) return;
+  const isRo = Boolean((opts && opts.readonly) || (typeof CAN_EDIT !== 'undefined' && !CAN_EDIT) || document.getElementById('rec-modal')?.classList?.contains('rec-modal-readonly'));
   const tr = document.createElement('tr');
   const baseStatuses = [...(state.lists['status'] || [])];
-  if (item.item_status && !baseStatuses.includes(item.item_status)) baseStatuses.push(item.item_status);
-  const statusOptions = baseStatuses.map(o => `<option value="${{escHtml(o)}}">${{escHtml(window.tStatus ? window.tStatus(o) : o)}}</option>`).join('');
-  tr.innerHTML = `
-    <td style="padding:2px"><input class="sd-ref bidi-ltr" placeholder="DWG-0001" style="width:100%;padding:4px 6px;font-size:12px;border:1px solid var(--bd);border-radius:var(--rd)"></td>
-    <td style="padding:2px"><select class="sd-status" style="width:100%;padding:4px 6px;font-size:12px;border:1px solid var(--bd);border-radius:var(--rd)"><option value=""></option>${{statusOptions}}</select></td>
-    <td style="padding:2px"><button type="button" class="btn btn-er btn-sm" onclick="this.closest('tr').remove(); syncSdItems('${{key}}')" style="padding:2px 6px;font-size:10px">✕</button></td>
-  `;
-  const inp = tr.querySelector('.sd-ref');
-  const sel = tr.querySelector('.sd-status');
-  inp.value = item.item_ref || '';
-  sel.value = item.item_status || '';
-  inp.addEventListener('input', () => syncSdItems(key));
-  sel.addEventListener('change', () => syncSdItems(key));
+  if (item && item.item_status && !baseStatuses.includes(item.item_status)) baseStatuses.push(item.item_status);
+
+  const tdRef = document.createElement('td');
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'sd-ref bidi-ltr';
+  inp.placeholder = window.t ? window.t('form.sd_item_ref_ph') : 'CFC-GCL-... / DWG-0001';
+  inp.value = (item && item.item_ref) || '';
+  if (isRo) {{ inp.disabled = true; inp.readOnly = true; }}
+  tdRef.appendChild(inp);
+
+  const tdStatus = document.createElement('td');
+  const sel = document.createElement('select');
+  sel.className = 'sd-status';
+  const emptyOpt = document.createElement('option');
+  emptyOpt.value = '';
+  emptyOpt.textContent = '';
+  sel.appendChild(emptyOpt);
+  baseStatuses.forEach(o => {{
+    const opt = document.createElement('option');
+    opt.value = o;
+    opt.textContent = window.tStatus ? window.tStatus(o) : o;
+    sel.appendChild(opt);
+  }});
+  sel.value = (item && item.item_status) || '';
+  if (isRo) {{ sel.disabled = true; }}
+  tdStatus.appendChild(sel);
+
+  const tdAct = document.createElement('td');
+  const rmBtn = document.createElement('button');
+  rmBtn.type = 'button';
+  rmBtn.className = 'btn btn-er btn-sm item-remove-btn sd-remove-btn';
+  const rmTitle = window.t ? window.t('form.sd_remove_item') : 'Remove item';
+  rmBtn.title = rmTitle;
+  rmBtn.setAttribute('aria-label', rmTitle);
+  rmBtn.textContent = '✕';
+  rmBtn._sdRow = tr;
+  rmBtn.onclick = () => removeSdItemRow(rmBtn, key);
+  if (isRo) rmBtn.style.display = 'none';
+  tdAct.appendChild(rmBtn);
+
+  tr._sdRefInput = inp;
+  tr._sdStatusSelect = sel;
+  tr.appendChild(tdRef);
+  tr.appendChild(tdStatus);
+  tr.appendChild(tdAct);
+
+  inp.addEventListener('input', () => syncSdItems(key, body, opts?.hidEl));
+  sel.addEventListener('change', () => syncSdItems(key, body, opts?.hidEl));
   bindDirectionalInput(inp);
   body.appendChild(tr);
+  if (!opts || !opts.skipSync) syncSdItems(key, body, opts?.hidEl);
 }}
 
-function syncSdItems(key) {{
-  const body = document.getElementById('sd-items-body-' + key);
+function syncSdItems(key, bodyEl=null, hidEl=null) {{
+  const body = bodyEl || document.getElementById('sd-items-body-' + key);
   if (!body) return;
-  const rows = [...body.querySelectorAll('tr')];
+  let rows = body.querySelectorAll ? [...body.querySelectorAll('tr')] : [];
+  if (!rows.length && Array.isArray(body.children)) {{
+    rows = body.children.filter(c => c && c.tagName === 'TR');
+  }}
   const data = rows.map(r => {{
+    const refInp = r._sdRefInput || (r.querySelector && r.querySelector('.sd-ref'));
+    const stSel = r._sdStatusSelect || (r.querySelector && r.querySelector('.sd-status'));
     return {{
-      item_ref: r.querySelector('.sd-ref').value.trim(),
-      item_status: r.querySelector('.sd-status').value
+      item_ref: String(refInp ? refInp.value : '').trim(),
+      item_status: String(stSel ? stSel.value : '')
     }};
   }}).filter(it => it.item_ref);
-  const hid = document.getElementById('f-' + key);
+  const hid = hidEl || document.getElementById('f-' + key);
   if (hid) {{
     hid.value = data.length ? JSON.stringify(data) : '';
   }}
