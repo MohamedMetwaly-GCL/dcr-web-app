@@ -2,8 +2,19 @@
 
 **Repository:** `D:\DCR-dev` (synced with `D:\DCR` and `origin/main`)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone Commit:** `18c817e` (merged via `fix/ds-item-table-and-drive-buttons` into `main`)  
+**Latest Merged Milestone Commit:** `f7ed0fa` (merged via `fix/persist-all-departments-on-deploy` into `main`)  
 **Release / Deployment Status:** `main` updated in `D:\DCR-dev` (awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+
+---
+
+## Completed Milestone: Department Metadata Persistence Across Deployments (`fix/persist-all-departments-on-deploy`, `f7ed0fa`)
+- **Non-Destructive Startup Seeding (`db.py`):**
+  - Replaced destructive `ON CONFLICT (id) DO UPDATE` and post-seed `UPDATE` statements in `_ensure_workspaces()` with `INSERT INTO workspaces (...) SELECT ... WHERE NOT EXISTS (SELECT 1 FROM workspaces WHERE UPPER(id) = UPPER(%s) OR UPPER(code) = UPPER(%s) OR LOWER(name) = LOWER(%s)) ON CONFLICT (id) DO NOTHING` across all 8 default departments (`ENG`, `OM`, `HR`, `FIN`, `PROC`, `WH`, `HSE`, `TND`), preserving all admin-edited metadata (`code`, `name`, `name_ar`, `description`, `icon`, `sort_order`, `is_active`) across restarts/deployments without duplicating legacy rows.
+  - Added `COALESCE(w.description, '') as description` to `get_user_workspaces()` so non-superadmin users receive persisted department descriptions in the workspace switcher.
+- **UI Rendering, Escaping & Active/Inactive Guards (`html_render.py`, `blueprints/users.py`, `i18n.py`):**
+  - Preserved `'📁'` icons and added `_html_escape()` on Launchpad department fields (`render_launchpad()`), removed `(HSE)`/`(O&M)` suffix mutations in `getWsMeta()`, and resolved/escaped `deptName` in Admin CSV export (`String(deptName || '').replace(/"/g, '""')`).
+  - Added superadmin active/inactive department toggle (`toggleDepartmentActive` with localized EN/AR confirmation and clean error/null handling) and strict boolean `is_active` validation (`blueprints/users.py`), with backend (`400`) and UI guards protecting `ENG` and the last remaining active workspace.
+- **Verification:** Verified by `test_dept_metadata_persistence.py` (9 tests), `test_i18n.py` (38 tests), `py_compile`, and `node --check`.
 
 ---
 
