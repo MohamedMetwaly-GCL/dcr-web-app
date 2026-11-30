@@ -479,7 +479,20 @@ def api_workspaces():
             if "sort_order" in data and data["sort_order"] is not None:
                 try: sort_order = int(data["sort_order"])
                 except: pass
-            is_active = data.get("is_active")
+            is_active = None
+            if "is_active" in data and data["is_active"] is not None:
+                if not isinstance(data["is_active"], bool):
+                    return jsonify(error="is_active must be a boolean"), 400
+                is_active = data["is_active"]
+            if is_active is False:
+                if ws_id.upper() == "ENG":
+                    return jsonify(error="Cannot deactivate the primary fallback workspace (ENG)"), 400
+                active_others = [
+                    w for w in (db.get_workspaces(active_only=True) or [])
+                    if str((w or {}).get("id") or "").strip().upper() != ws_id.upper()
+                ]
+                if not active_others:
+                    return jsonify(error="Cannot deactivate the last remaining active department"), 400
             db.update_workspace(ws_id, code=code, name=name, name_ar=name_ar, icon=icon, sort_order=sort_order, is_active=is_active, description=description)
             drive_rename = {"ok": True, "skipped": True, "renamed": False}
             if name and (not old_ws or str(old_ws.get("name") or "").strip() != name):
