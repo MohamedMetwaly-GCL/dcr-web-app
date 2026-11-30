@@ -3792,6 +3792,8 @@ body.dark .mfoot{background:#101a29}
 .form-section-title{font-size:10px;font-weight:800;color:var(--pr);text-transform:uppercase;letter-spacing:.45px}
 .form-section-sub{font-size:9px;color:var(--mu);line-height:1.3;margin-top:2px}
 .form-section-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;align-items:start}
+.form-section-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.form-section-grid.cols-1{grid-template-columns:1fr}
 .form-section-grid .fg{min-width:0}
 .form-section-grid .fg label{margin-bottom:2px}
 .form-section-grid .fg.span-2{grid-column:span 2}
@@ -3821,7 +3823,7 @@ body.dark .fg input::placeholder,body.dark .fg textarea::placeholder{color:#7f93
   .form-section-header{margin-bottom:5px}
   .form-section-title{font-size:9px}
   .form-section-sub{font-size:9px;line-height:1.25;margin-top:2px}
-  .form-section-grid{grid-template-columns:1fr;gap:8px 10px}
+  .form-section-grid,.form-section-grid.cols-2,.form-section-grid.cols-1{grid-template-columns:1fr;gap:8px 10px}
   .form-section-grid .fg.span-2,.form-section-grid .fg.full{grid-column:1/-1}
   .form-section-grid .fg label{font-size:9px;margin-bottom:2px}
   .fg input,.fg select,.fg textarea{padding:6px 8px;font-size:11px}
@@ -16987,7 +16989,7 @@ function isCompactCoreFormField(col){{
   const key=String(col?.col_key||'').toLowerCase();
   const label=String(col?.label||'').toLowerCase();
   const text=(key+' '+label).replace(/[_-]+/g,' ').replace(/\\s+/g,' ').trim();
-  return ['brand','origin','originator','prepared by','preparedby','discipline','sub trade','sub-trade','floor','document no','docno','letter ref','letterref'].some(v=>text.includes(v));
+  return ['brand','origin','originator','prepared by','preparedby','discipline','sub trade','sub-trade','subtype','sub type','legacysubtype','floor','document no','docno','letter ref','letterref'].some(v=>text.includes(v));
 }}
 
 async function fetchPrItems(recordId){{
@@ -17776,7 +17778,7 @@ async function buildForm(row,opts={{}}){{
   }}
   mountIncBodyMapSection(formRoot,sectionBodies,row,opts);
   mountDriveAttachmentsBox(formRoot,sectionBodies,row,opts,{{isNocTab}});
-  if(!isNocTab)compactSingleFieldFormSections(formRoot);
+  if(!isNocTab&&!isLtrTab&&!isPrTab)compactSingleFieldFormSections(formRoot,{{isNocTab,isLtrTab,isPrTab}});
   if(opts && opts.readonly){{
     formRoot.querySelectorAll('input, select, textarea').forEach(el=>{{
       el.disabled=true;
@@ -18578,11 +18580,45 @@ function getFormSectionOrder(title){{
   return idx>=0?idx:FORM_SECTION_ORDER.length;
 }}
 
-function compactSingleFieldFormSections(root){{
+function compactSingleFieldFormSections(root, opts={{}}){{
+  if(opts?.isNocTab||opts?.isLtrTab||opts?.isPrTab)return;
   (root||document).querySelectorAll('.form-section').forEach(sec=>{{
-    const fields=[...sec.querySelectorAll('.form-section-grid > .fg')];
-    const compact=fields.length===1&&!fields[0].classList.contains('full')&&!fields[0].classList.contains('span-2');
-    sec.classList.toggle('compact-one',compact);
+    const grid=sec.querySelector('.form-section-grid');
+    if(!grid)return;
+    const fields=[...grid.children].filter(el=>el.classList&&el.classList.contains('fg'));
+    grid.classList.remove('cols-2','cols-1');
+    if(fields.length===1){{
+      const f=fields[0];
+      const isDateOnly=Boolean(f.querySelector('input[type="date"]'));
+      if(isDateOnly){{
+        grid.classList.add('cols-2');
+      }}else if(!f.classList.contains('full')){{
+        f.classList.remove('span-2');
+        f.classList.add('full');
+      }}
+      sec.classList.add('compact-one');
+      return;
+    }}
+    sec.classList.remove('compact-one');
+    if(fields.length===2&&fields.every(f=>!f.classList.contains('full')&&!f.classList.contains('span-2'))){{
+      grid.classList.add('cols-2');
+      return;
+    }}
+    let colIdx=0;
+    for(let i=0;i<fields.length;i++){{
+      const f=fields[i];
+      const span=f.classList.contains('full')?3:(f.classList.contains('span-2')?2:1);
+      if(colIdx+span>3)colIdx=0;
+      colIdx+=span;
+      const next=fields[i+1];
+      const nextSpan=next?(next.classList.contains('full')?3:(next.classList.contains('span-2')?2:1)):0;
+      if(f.classList.contains('span-2')&&colIdx===2&&(!next||colIdx+nextSpan>3)){{
+        f.classList.remove('span-2');
+        f.classList.add('full');
+        colIdx=3;
+      }}
+      if(colIdx>=3)colIdx=0;
+    }}
   }});
 }}
 
@@ -18630,7 +18666,10 @@ function isGenericCoreField(col){{
   const text=getFormFieldText(col);
   if(isGenericTimelineField(col)||isGenericWorkflowField(col)||isGenericFileNoteField(col)||isGenericCommercialField(col)||isCalculatedFormField(col))return false;
   if(hasFormTerm(text,['originating document']))return false;
-  return hasFormTerm(text,['docno','document no','letter ref','noc no','pr no','discipline','sub trade','trade','title','subject','floor','location','brand','origin','originator','prepared by','preparedby','company','responsible party','client','consultant','contractor','recipient']);
+  const key=String(col?.col_key||'').toLowerCase();
+  const listName=String(col?.list_name||'').toLowerCase();
+  if(key==='legacysubtype'||key==='subtype'||key.endsWith('_subtype')||listName.endsWith('_subtype')||listName==='subtype')return true;
+  return hasFormTerm(text,['docno','document no','letter ref','noc no','pr no','discipline','sub trade','trade','subtype','sub type','title','subject','floor','location','brand','origin','originator','prepared by','preparedby','company','responsible party','client','consultant','contractor','recipient']);
 }}
 
 function classifyFormFieldSemantic(col, ctx={{}}){{
