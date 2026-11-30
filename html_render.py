@@ -14227,7 +14227,13 @@ body.dark #timeline-body [style*="linear-gradient(180deg,#d7e0e6"]{{background:l
 #rec-modal .record-modal{{width:min(96vw,980px)!important;max-width:980px!important}}
 #rec-modal .mbody{{padding:14px 16px 12px}}
 #rec-modal .record-modal-actions{{gap:10px;flex-wrap:wrap;border-top:1px solid rgba(148,163,184,.34);background:linear-gradient(180deg,rgba(248,250,252,.96),#eef4fb);box-shadow:0 -10px 24px rgba(15,23,42,.10);z-index:5}}
-#rec-modal.rec-modal-readonly #rec-save-btn {{ display: none !important; }}
+#rec-modal.rec-modal-readonly #rec-save-btn,
+#rec-modal.rec-modal-readonly #rec-save-add-btn {{ display: none !important; }}
+.btn-add-another{{background:#f0fdfa!important;color:#0f766e!important;border:1.5px solid var(--brand-teal,#00b4a6)!important;box-shadow:0 2px 6px rgba(0,180,166,0.12)!important}}
+.btn-add-another:hover{{background:#ccfbf1!important;color:#115e59!important;border-color:#0d9488!important;transform:translateY(-1px)!important}}
+.btn-add-another:active{{transform:translateY(0)!important}}
+body.dark .btn-add-another{{background:#0f292a!important;color:#5eead4!important;border-color:#14b8a6!important;box-shadow:0 2px 8px rgba(20,184,166,0.18)!important}}
+body.dark .btn-add-another:hover{{background:#134e4a!important;color:#99f6e4!important;border-color:#2dd4bf!important}}
 #rec-modal.rec-modal-readonly .record-modal-actions {{ justify-content: flex-end !important; }}
 #rec-modal.rec-modal-readonly .record-modal-actions #rec-cancel-btn {{ min-width: 120px !important; }}
 #rec-modal.rec-modal-readonly .ms-con {{ pointer-events: none !important; cursor: default !important; background: var(--bg, #f8fafc) !important; }}
@@ -14626,6 +14632,7 @@ html[dir="rtl"] body.dark #regtbl tbody tr.row-selected td:first-child{{box-shad
     <div class="mbody"><div class="record-form-shell" id="rec-form"></div></div>
     <div class="mfoot record-modal-actions">
       <button class="btn btn-sc" id="rec-cancel-btn" onclick="closeM('rec-modal')">{t("form.cancel", norm)}</button>
+      <button type="button" class="btn btn-add-another" id="rec-save-add-btn" onclick="saveRecord({{addAnother:true}})">{t("form.save_and_add_another", norm)}</button>
       <button class="btn btn-pr" id="rec-save-btn" onclick="saveRecord()">{t("form.save", norm)}</button>
     </div>
   </div>
@@ -17223,6 +17230,42 @@ function buildRevisionDraftFromSelected(){{
   return sanitizeRevisionDraftData(selected,nextDocNo);
 }}
 
+function syncRecordSaveAddBtnVisibility(isReadonly=false){{
+  const addBtn=document.getElementById('rec-save-add-btn');
+  if(!addBtn)return;
+  const canShow=Boolean(CAN_EDIT && !state.editId && !isReadonly && !document.getElementById('rec-modal')?.classList?.contains('rec-modal-readonly'));
+  if(canShow){{
+    addBtn.style.display='';
+    addBtn.classList.remove('hidden');
+  }}else{{
+    if(addBtn.style && typeof addBtn.style.setProperty==='function') addBtn.style.setProperty('display','none','important');
+    else if(addBtn.style) addBtn.style.display='none';
+    addBtn.classList.add('hidden');
+  }}
+}}
+
+function extractStickyFormDefaults(allCols, data){{
+  const sticky={{}};
+  const subCfg=getActiveSubtypeConfig();
+  const activeSubKey=subCfg?subCfg.colKey:'';
+  let preservedSubtype=subCfg?(state.ptwSubtypeFilter||''):'';
+  (allCols||[]).forEach(col=>{{
+    const k=String(col?.col_key||'');
+    if(!k)return;
+    const low=k.toLowerCase().replace(/[^a-z0-9]/g,'');
+    const v=data&&Object.prototype.hasOwnProperty.call(data,k)?String(data[k]||'').trim():'';
+    if(!v)return;
+    if(low==='discipline'||low==='subtrade'||low==='floor'){{
+      sticky[k]=v;
+    }}
+    if(k===activeSubKey||low==='subtype'||low==='legacysubtype'||k.toLowerCase().endsWith('_subtype')){{
+      sticky[k]=v;
+      if(!preservedSubtype||k===activeSubKey)preservedSubtype=v;
+    }}
+  }});
+  return {{ stickyDefaults: sticky, preservedSubtype }};
+}}
+
 function addRecord(){{
   state.editId=null;
   state.revisionDraftActive=false;
@@ -17231,6 +17274,7 @@ function addRecord(){{
   if(modalEl) modalEl.classList.remove('rec-modal-readonly');
   const saveBtn=document.getElementById('rec-save-btn');
   if(saveBtn){{ saveBtn.style.display=''; saveBtn.classList.remove('hidden'); }}
+  syncRecordSaveAddBtnVisibility(false);
   const cBtn=document.getElementById('rec-cancel-btn');
   if(cBtn) cBtn.textContent=window.t('form.cancel');
   const draft=buildRevisionDraftFromSelected();
@@ -17267,6 +17311,7 @@ async function editRec(id){{
   if(modalEl) modalEl.classList.remove('rec-modal-readonly');
   const saveBtn=document.getElementById('rec-save-btn');
   if(saveBtn){{ saveBtn.style.display=''; saveBtn.classList.remove('hidden'); }}
+  syncRecordSaveAddBtnVisibility(false);
   const cBtn=document.getElementById('rec-cancel-btn');
   if(cBtn) cBtn.textContent=window.t('form.cancel');
   const row=state.recs.find(r=>r._id===id);
@@ -17289,6 +17334,7 @@ async function editRec(id){{
   document.getElementById('rec-title').textContent=window.t('form.edit_title');
   await buildForm(row);
   if(saveBtn){{ saveBtn.style.display=''; saveBtn.classList.remove('hidden'); }}
+  syncRecordSaveAddBtnVisibility(false);
   openM('rec-modal');
 }}
 
@@ -17300,6 +17346,7 @@ async function viewRec(id){{
   if(modalEl) modalEl.classList.add('rec-modal-readonly');
   const saveBtn=document.getElementById('rec-save-btn');
   if(saveBtn){{ saveBtn.style.setProperty('display', 'none', 'important'); saveBtn.classList.add('hidden'); }}
+  syncRecordSaveAddBtnVisibility(true);
   const cBtn=document.getElementById('rec-cancel-btn');
   if(cBtn) cBtn.textContent=window.t('form.close');
   const row=state.recs.find(r=>r._id===id);
@@ -17322,16 +17369,25 @@ async function viewRec(id){{
   document.getElementById('rec-title').textContent=window.t('form.view_title');
   await buildForm(row, {{readonly: true}});
   if(saveBtn){{ saveBtn.style.setProperty('display', 'none', 'important'); saveBtn.classList.add('hidden'); }}
+  syncRecordSaveAddBtnVisibility(true);
   openM('rec-modal');
 }}
 
 function setRecordSaveState(isSaving){{
   const btn=document.getElementById('rec-save-btn');
-  if(!btn)return;
-  btn.disabled=!!isSaving;
-  btn.textContent=isSaving?window.t('form.saving'):window.t('form.save');
-  btn.style.opacity=isSaving?'.72':'';
-  btn.style.cursor=isSaving?'wait':'';
+  if(btn){{
+    btn.disabled=!!isSaving;
+    btn.textContent=isSaving?window.t('form.saving'):window.t('form.save');
+    btn.style.opacity=isSaving?'.72':'';
+    btn.style.cursor=isSaving?'wait':'';
+  }}
+  const addBtn=document.getElementById('rec-save-add-btn');
+  if(addBtn){{
+    addBtn.disabled=!!isSaving;
+    addBtn.textContent=isSaving?window.t('form.saving'):window.t('form.save_and_add_another');
+    addBtn.style.opacity=isSaving?'.72':'';
+    addBtn.style.cursor=isSaving?'wait':'';
+  }}
 }}
 
 function releaseRecordSave(){{
@@ -17495,7 +17551,8 @@ async function buildForm(row,opts={{}}){{
     const targetSection=getDynamicFormSection(col,{{isPrTab,isLtrTab,isNocTab}});
     const lbl=document.createElement('label');lbl.textContent=window.tCol?window.tCol(col.col_key,col.label):col.label;grp.appendChild(lbl);
     const ltrRole=isLtrTab?getLTRFieldRole(col):'';
-    const val=(isLtrTab&&ltrRole)?(row?.[key]||getLTRValue(row,allCols,ltrRole)||''):(row?.[key]||'');
+    const stickyVal=(!row && opts && opts.stickyDefaults && Object.prototype.hasOwnProperty.call(opts.stickyDefaults, key)) ? opts.stickyDefaults[key] : '';
+    const val=(isLtrTab&&ltrRole)?(row?.[key]||getLTRValue(row,allCols,ltrRole)||stickyVal||''):(row?.[key]||stickyVal||'');
     if(AUTO.has(col.col_key)||isCalculatedFormField(col)){{
       if(isAddMode)continue;
       const inp=document.createElement('input');inp.id='f-'+key;inp.value=getCalculatedDisplayValue(col,row);
@@ -18335,20 +18392,68 @@ function removeSdItemRow(btn, key) {{
   syncSdItems(key, body);
 }}
 
+function _matchSdPasteStatus(rawCandidate) {{
+  const cand = String(rawCandidate || '').trim();
+  if (!cand) return '';
+  const norm = (s) => String(s || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+  const candNorm = norm(cand);
+  const listStatuses = Array.isArray(state?.lists?.status) ? state.lists.status : [];
+  for (const st of listStatuses) {{
+    const stStr = String(st || '').trim();
+    if (!stStr) continue;
+    if (norm(stStr) === candNorm) return stStr;
+    if (window.tStatus && norm(window.tStatus(stStr)) === candNorm) return stStr;
+  }}
+  return '';
+}}
+
+function _parseSdSmartPasteText(text) {{
+  const NL = String.fromCharCode(10);
+  const raw = String(text || '').replace(/\\r\\n/g, NL).replace(/\\r/g, NL);
+  const lines = raw.split(NL).map(l => l.trim()).filter(Boolean);
+  const out = [];
+  for (const line of lines) {{
+    if (line.includes('\\t')) {{
+      const cols = line.split('\\t').map(c => c.trim());
+      const ref = cols[0] || '';
+      if (!ref) continue;
+      const st = cols.length > 1 ? _matchSdPasteStatus(cols[1]) : '';
+      out.push({{ item_ref: ref, item_status: st }});
+      continue;
+    }}
+    const parenMatch = line.match(/^(.+?)\\s*\\(([^()]+)\\)\\s*$/);
+    if (parenMatch && parenMatch[1].trim()) {{
+      const matched = _matchSdPasteStatus(parenMatch[2]);
+      if (matched) {{
+        out.push({{ item_ref: parenMatch[1].trim(), item_status: matched }});
+        continue;
+      }}
+    }}
+    const parsed = _parseLegacyItemRefToken(line);
+    if (parsed && parsed.item_ref) {{
+      const matched = parsed.item_status ? _matchSdPasteStatus(parsed.item_status) : '';
+      out.push({{ item_ref: parsed.item_ref, item_status: matched }});
+    }}
+  }}
+  return out;
+}}
+
 function addSdItemRow(key, item={{}}, opts={{}}) {{
   const body = (opts && opts.bodyEl) || document.getElementById('sd-items-body-' + key);
   if (!body) return;
   const isRo = Boolean((opts && opts.readonly) || (typeof CAN_EDIT !== 'undefined' && !CAN_EDIT) || document.getElementById('rec-modal')?.classList?.contains('rec-modal-readonly'));
   const tr = document.createElement('tr');
+  const itemRefVal = (item && (item.item_ref !== undefined ? item.item_ref : item.ref)) || '';
+  const itemStatusVal = (item && (item.item_status !== undefined ? item.item_status : item.status)) || '';
   const baseStatuses = [...(state.lists['status'] || [])];
-  if (item && item.item_status && !baseStatuses.includes(item.item_status)) baseStatuses.push(item.item_status);
+  if (itemStatusVal && !baseStatuses.includes(itemStatusVal)) baseStatuses.push(itemStatusVal);
 
   const tdRef = document.createElement('td');
   const inp = document.createElement('input');
   inp.type = 'text';
   inp.className = 'sd-ref bidi-ltr';
   inp.placeholder = window.t ? window.t('form.sd_item_ref_ph') : 'CFC-GCL-... / DWG-0001';
-  inp.value = (item && item.item_ref) || '';
+  inp.value = itemRefVal;
   if (isRo) {{ inp.disabled = true; inp.readOnly = true; }}
   tdRef.appendChild(inp);
 
@@ -18365,7 +18470,7 @@ function addSdItemRow(key, item={{}}, opts={{}}) {{
     opt.textContent = window.tStatus ? window.tStatus(o) : o;
     sel.appendChild(opt);
   }});
-  sel.value = (item && item.item_status) || '';
+  sel.value = itemStatusVal;
   if (isRo) {{ sel.disabled = true; }}
   tdStatus.appendChild(sel);
 
@@ -18388,6 +18493,33 @@ function addSdItemRow(key, item={{}}, opts={{}}) {{
   tr.appendChild(tdStatus);
   tr.appendChild(tdAct);
 
+  if (!isRo) {{
+    inp.addEventListener('paste', (e) => {{
+      if (inp.disabled || inp.readOnly || document.getElementById('rec-modal')?.classList?.contains('rec-modal-readonly')) return;
+      const clipText = (e && e.clipboardData && typeof e.clipboardData.getData === 'function')
+        ? String(e.clipboardData.getData('text/plain') || '')
+        : '';
+      if (!clipText || !/[\\r\\n\\t]/.test(clipText)) return;
+      const parsedRows = _parseSdSmartPasteText(clipText);
+      if (!parsedRows.length) return;
+      if (e.preventDefault) e.preventDefault();
+      let startIdx = 0;
+      if (!String(inp.value || '').trim()) {{
+        inp.value = parsedRows[0].item_ref;
+        sel.value = parsedRows[0].item_status || '';
+        startIdx = 1;
+      }}
+      for (let i = startIdx; i < parsedRows.length; i++) {{
+        addSdItemRow(key, {{ ref: parsedRows[i].item_ref, status: parsedRows[i].item_status }}, {{
+          bodyEl: body,
+          hidEl: opts?.hidEl,
+          readonly: false,
+          skipSync: true
+        }});
+      }}
+      syncSdItems(key, body, opts?.hidEl);
+    }});
+  }}
   inp.addEventListener('input', () => syncSdItems(key, body, opts?.hidEl));
   sel.addEventListener('change', () => syncSdItems(key, body, opts?.hidEl));
   bindDirectionalInput(inp);
@@ -22933,7 +23065,8 @@ async function startBatchDriveUpload(){{
   }}
 }}
 
-async function saveRecord(){{
+async function saveRecord(opts={{}}){{
+  const addAnother=Boolean(opts&&opts.addAnother&&!state.editId);
   if(!CAN_EDIT){{toast(window.t('form.err_view_only'), 'wa');return;}}
   if(state.activeDriveUploads>0){{toast(window.t('form.err_upload_active'),'wa');return;}}
   if(state.savingRecord)return;
@@ -23025,7 +23158,43 @@ async function saveRecord(){{
     }}
     if(wasRevisionDraft)clearSel();
     state.revisionDraftActive=false;
-    closeM('rec-modal');const savedTab=state.tab;await loadRecords();await refreshCounts();toast(state.editId?window.t('form.updated'):window.t('form.added'),'ok');releaseRecordSave();
+    if(addAnother){{
+      const {{ stickyDefaults, preservedSubtype }} = extractStickyFormDefaults(allCols, data);
+      toast(window.t('form.toast_saved_add_next'),'ok');
+      await loadRecords();
+      await refreshCounts();
+      state.editId=null;
+      state.revisionDraftActive=false;
+      state.pendingDriveAttachments={{}};
+      let nextDocNo='';
+      if(isHsePtwTab()){{
+        nextDocNo=preservedSubtype?computeNextPtwDocNoClient(preservedSubtype):'';
+      }}else{{
+        const nextRes=await apiFetch('/api/next_doc_no/'+PID+'/'+state.tab);
+        nextDocNo=(nextRes&&nextRes.next)?String(nextRes.next).trim():'';
+        if(!nextDocNo&&typeof suggestNextDocNoFromVisibleRows==='function'){{
+          nextDocNo=suggestNextDocNoFromVisibleRows()||'';
+        }}
+      }}
+      const titleEl=document.getElementById('rec-title');
+      if(titleEl)titleEl.textContent=window.t('form.add_title');
+      await buildForm(null,{{
+        defaultSubtype:preservedSubtype,
+        suggestedDocNo:nextDocNo,
+        stickyDefaults
+      }});
+      syncRecordSaveAddBtnVisibility(false);
+      const modalBody=document.querySelector('#rec-modal .mbody');
+      if(modalBody)modalBody.scrollTop=0;
+      const docEl=document.getElementById('f-docNo');
+      const focusTarget=(docEl&&!String(docEl.value||'').trim())
+        ? docEl
+        : (document.getElementById('f-title')||document.getElementById('f-subject')||docEl);
+      if(focusTarget&&typeof focusTarget.focus==='function')focusTarget.focus();
+      releaseRecordSave();
+    }}else{{
+      closeM('rec-modal');const savedTab=state.tab;await loadRecords();await refreshCounts();toast(state.editId?window.t('form.updated'):window.t('form.added'),'ok');releaseRecordSave();
+    }}
   }}
   else {{toast(window.t('form.err_save'),'er');releaseRecordSave();}}
   }}catch(e){{
