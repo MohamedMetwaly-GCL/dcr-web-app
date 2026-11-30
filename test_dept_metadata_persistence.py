@@ -21,6 +21,27 @@ class InMemoryWorkspaceStore:
     def exe(self, sql, params=None):
         s = " ".join((sql or "").split())
         if s.startswith("INSERT INTO workspaces"):
+            if "WHERE NOT EXISTS" in s and len(params) == 11:
+                ws_id, code, name, name_ar, icon, ws_type, s_ord, desc, chk_id, chk_code, chk_name = params
+                exists = any(
+                    r["id"].upper() == chk_id.upper()
+                    or r["code"].upper() == chk_code.upper()
+                    or r["name"].lower() == chk_name.lower()
+                    for r in self.rows.values()
+                )
+                if not exists and ws_id not in self.rows:
+                    self.rows[ws_id] = {
+                        "id": ws_id,
+                        "code": code,
+                        "name": name,
+                        "name_ar": name_ar,
+                        "icon": icon,
+                        "type": ws_type,
+                        "sort_order": s_ord,
+                        "is_active": True,
+                        "description": desc or "",
+                    }
+                return
             ws_id, code, name, name_ar, icon, ws_type, sort_order, desc = params
             if "ON CONFLICT (id) DO NOTHING" in s:
                 if ws_id not in self.rows:
@@ -316,6 +337,111 @@ class TestDepartmentMetadataPersistence(unittest.TestCase):
         self.assertNotIn("if (id === 'OM' && !name.includes('(O&M)'))", js)
         self.assertNotIn("=== 'OM' ? 'Operation & Maintenance' : 'Engineering & Projects'", js)
         self.assertIn("toggleDepartmentActive", js)
+
+    def test_06_m1_seed_dedupe_prevents_duplicate_legacy_code_or_name(self):
+        """M1: _ensure_workspaces() does not duplicate defaults when legacy id has matching code or name."""
+        store = InMemoryWorkspaceStore()
+        # Legacy row for HR under a different ID, and custom name matching Procurement
+        store.rows["LEGACY_HR"] = {
+            "id": "LEGACY_HR",
+            "code": "HR",
+            "name": "Legacy People Ops",
+            "name_ar": "شئون الأفراد",
+            "icon": "📁",
+            "type": "hr",
+            "sort_order": 3,
+            "is_active": True,
+            "description": "Custom legacy HR desc",
+        }
+        store.rows["LEGACY_PROC"] = {
+            "id": "LEGACY_PROC",
+            "code": "PR-OLD",
+            "name": "Procurement",
+            "name_ar": "المشتريات القديمة",
+            "icon": "📦",
+            "type": "procurement",
+            "sort_order": 5,
+            "is_active": True,
+            "description": "Custom legacy Proc desc",
+        }
+        with patch.object(db, "exe", side_effect=store.exe):
+            db._ensure_workspaces()
+            db._ensure_workspaces()
+
+        self.assertNotIn("HR", store.rows)
+        self.assertNotIn("PROC", store.rows)
+        self.assertEqual(store.rows["LEGACY_HR"]["name"], "Legacy People Ops")
+        self.assertEqual(store.rows["LEGACY_HR"]["description"], "Custom legacy HR desc")
+        self.assertEqual(store.rows["LEGACY_PROC"]["code"], "PR-OLD")
+        self.assertEqual(store.rows["LEGACY_PROC"]["description"], "Custom legacy Proc desc")
+
+    def test_07_m2_cannot_deactivate_eng_or_last_active_workspace(self):
+        """M2: /api/workspaces rejects deactivating ENG or the last remaining active workspace with 400."""
+        store = InMemoryWorkspaceStore()
+        store.rows["ENG"] = {
+            "id": "ENG", "code": "ENG", "name": "Engineering", "name_ar": "الهندسة",
+            "icon": "🏗️", "type": "engineering", "sort_order": 1, "is_active": True, "description": ""
+        }
+        store.rows["OM"] = {
+            "id": "OM", "code": "O&M", "name": "O&M", "name_ar": "الصيانة",
+            "icon": "⚙️", "type": "om", "sort_order": 2, "is_active": True, "description": ""
+        }
+
+        with patch.object(db, "exe", side_effect=store.exe), \
+             patch.object(db, "get_workspace", side_effect=store.get_one), \
+             patch.object(db, "get_workspaces", side_effect=store.get_all), \
+             patch.object(db, "log_action"):
+            # Reject deactivating ENG
+            with app.test_request_context("/api/workspaces", method="POST", json={
+                "action": "update", "id": "ENG", "is_active": False
+            }):
+                with patch("auth.current_user", return_value={"username": "admin", "role": "superadmin"}), \
+                     patch("blueprints.users.current_user", return_value={"username": "admin", "role": "superadmin"}):
+                    resp = users_mod.api_workspaces()
+                    status = resp[1] if isinstance(resp, tuple) else resp.status_code
+                    self.assertEqual(status, 400)
+                    self.assertTrue(store.rows["ENG"]["is_active"])
+
+            # Reject deactivating OM if ENG is already inactive (OM is last active)
+            store.rows["ENG"]["is_active"] = False
+            with app.test_request_context("/api/workspaces", method="POST", json={
+                "action": "update", "id": "OM", "is_active": False
+            }):
+                with patch("auth.current_user", return_value={"username": "admin", "role": "superadmin"}), \
+                     patch("blueprints.users.current_user", return_value={"username": "admin", "role": "superadmin"}):
+                    resp = users_mod.api_workspaces()
+                    status = resp[1] if isinstance(resp, tuple) else resp.status_code
+                    self.assertEqual(status, 400)
+                    self.assertTrue(store.rows["OM"]["is_active"])
+
+    def test_08_l3_rejects_non_boolean_is_active(self):
+        """L3: /api/workspaces rejects non-boolean is_active values (e.g. 'false', 1) with HTTP 400."""
+        store = InMemoryWorkspaceStore()
+        store.rows["OM"] = {
+            "id": "OM", "code": "O&M", "name": "O&M", "name_ar": "الصيانة",
+            "icon": "⚙️", "type": "om", "sort_order": 2, "is_active": True, "description": ""
+        }
+        with patch.object(db, "exe", side_effect=store.exe), \
+             patch.object(db, "get_workspace", side_effect=store.get_one), \
+             patch.object(db, "log_action"):
+            for bad_val in ("false", "true", 0, 1, "yes"):
+                with app.test_request_context("/api/workspaces", method="POST", json={
+                    "action": "update", "id": "OM", "is_active": bad_val
+                }):
+                    with patch("auth.current_user", return_value={"username": "admin", "role": "superadmin"}), \
+                         patch("blueprints.users.current_user", return_value={"username": "admin", "role": "superadmin"}):
+                        resp = users_mod.api_workspaces()
+                        status = resp[1] if isinstance(resp, tuple) else resp.status_code
+                        self.assertEqual(status, 400)
+                        self.assertTrue(store.rows["OM"]["is_active"])
+
+    def test_09_m3_l1_m2_frontend_csv_quotes_and_toggle_guards(self):
+        """M3/L1/M2: CSV export escapes quotes in deptName; ENG toggle omitted; confirm + null guard present."""
+        js = html_render.SHARED_JS
+        self.assertIn('String(deptName || \'\').replace(/"/g, \'""\')', js)
+        self.assertIn("const toggleBtnHtml = isEng", js)
+        self.assertIn("if (!confirm(msg)) return;", js)
+        self.assertIn("if (!res) return;", js)
 
 
 if __name__ == "__main__":

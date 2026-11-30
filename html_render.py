@@ -5755,12 +5755,17 @@ async function submitDepartmentForm() {
 }
 
 async function toggleDepartmentActive(wsId, newState) {
+  if (!newState) {
+    const msg = _admT('dept.confirm_deactivate', { id: wsId }, 'Deactivate department ' + wsId + '? Users will no longer see it in the active workspace switcher.');
+    if (!confirm(msg)) return;
+  }
   try {
     const res = await apiFetch('/api/workspaces', {
       method: 'POST',
       body: JSON.stringify({ action: 'update', id: wsId, is_active: !!newState })
     });
-    if (res && res.ok) {
+    if (!res) return;
+    if (res.ok) {
       const updatedWs = await apiFetch('/api/workspaces');
       if (updatedWs) {
         _ADMIN_DATA.workspaces = updatedWs;
@@ -5768,11 +5773,14 @@ async function toggleDepartmentActive(wsId, newState) {
         refreshAdminDeptDropdowns();
       }
       toast(_admT('dept.toast_saved', null, '✔ Department saved successfully!'), 'ok');
-    } else {
-      alert((res && res.error) || _admT('dept.err_save', null, 'Failed to save department'));
     }
   } catch (err) {
-    toast((_admT('dept.err_save', null, 'Failed to save department') + ': ' + err.message), 'er');
+    let errMsg = err && err.message ? err.message : '';
+    try {
+      const parsed = JSON.parse(errMsg);
+      if (parsed && parsed.error) errMsg = parsed.error;
+    } catch (_) {}
+    toast((_admT('dept.err_save', null, 'Failed to save department') + (errMsg ? ': ' + errMsg : '')), 'er');
   }
 }
 
@@ -5997,6 +6005,11 @@ function renderDepartmentsTable() {
       : `<span class="badge" style="background:#fee2e2;color:#b91c1c;font-weight:700;">${escHtml(_admT('dept.status_inactive', null, 'Inactive'))}</span>`;
     const toggleLbl = isActive ? _admT('dept.btn_deactivate', null, 'Deactivate') : _admT('dept.btn_activate', null, 'Activate');
     const toggleIcon = isActive ? '⏸️' : '▶️';
+    const toggleBtnHtml = isEng
+      ? ''
+      : `<button class="uact-btn" onclick="toggleDepartmentActive('${escHtml(w.id)}', ${isActive ? 'false' : 'true'})" title="${escHtml(toggleLbl)}">
+              <span>${toggleIcon}</span><span>${escHtml(toggleLbl)}</span>
+            </button>`;
     rowsHtml += `
       <tr>
         <td style="font-weight:700;display:flex;align-items:center;gap:10px;">
@@ -6017,9 +6030,7 @@ function renderDepartmentsTable() {
             <button class="uact-btn" onclick="editDepartment('${escHtml(w.id)}')" title="${escHtml(_admT('dept.edit_title', null, 'Edit Department Details'))}">
               <span>✏️</span><span>${escHtml(_admT('admin.btn_edit', null, 'Edit'))}</span>
             </button>
-            <button class="uact-btn" onclick="toggleDepartmentActive('${escHtml(w.id)}', ${isActive ? 'false' : 'true'})" title="${escHtml(toggleLbl)}">
-              <span>${toggleIcon}</span><span>${escHtml(toggleLbl)}</span>
-            </button>
+            ${toggleBtnHtml}
             <a href="/?ws=${encodeURIComponent(w.id)}" class="uact-btn" style="text-decoration:none;" title="${escHtml(_admT('dept.open_title', null, 'Open Department Dashboard'))}">
               <span>👁️</span><span>${escHtml(_admT('admin.btn_open', null, 'Open'))}</span>
             </a>
@@ -7189,7 +7200,7 @@ async function exportUsersCSV() {
         `"${idx + 1}"`,
         `"${String(u.username||'').replace(/"/g, '""')}"`,
         `"${String(u.email||'—').replace(/"/g, '""')}"`,
-        `"${deptName}"`,
+        `"${String(deptName || '').replace(/"/g, '""')}"`,
         `"${(u.role === 'viewer' && u.can_download) ? 'VIEWER (DL)' : String(u.role||'').toUpperCase()}"`,
         ...projCols,
         totalCol,

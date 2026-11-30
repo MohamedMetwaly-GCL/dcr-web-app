@@ -836,9 +836,13 @@ def _ensure_workspaces():
         ]
         for ws_id, code, name, name_ar, icon, ws_type, s_ord, desc in default_depts:
             exe("""INSERT INTO workspaces(id, code, name, name_ar, icon, type, sort_order, is_active, description)
-                   VALUES(%s, %s, %s, %s, %s, %s, %s, TRUE, %s)
+                   SELECT %s, %s, %s, %s, %s, %s, %s, TRUE, %s
+                   WHERE NOT EXISTS (
+                       SELECT 1 FROM workspaces
+                       WHERE UPPER(id) = UPPER(%s) OR UPPER(code) = UPPER(%s) OR LOWER(name) = LOWER(%s)
+                   )
                    ON CONFLICT (id) DO NOTHING""",
-                (ws_id, code, name, name_ar, icon, ws_type, s_ord, desc))
+                (ws_id, code, name, name_ar, icon, ws_type, s_ord, desc, ws_id, code, name))
         exe("UPDATE projects SET workspace_id = 'ENG' WHERE workspace_id IS NULL OR workspace_id = ''")
         exe("""
             INSERT INTO user_workspaces (username, workspace_id, role)
