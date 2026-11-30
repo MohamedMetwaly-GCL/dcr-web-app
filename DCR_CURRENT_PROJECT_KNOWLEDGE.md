@@ -2,8 +2,19 @@
 
 **Repository:** `D:\DCR-dev` (synced with `D:\DCR` and `origin/main`)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone Commit:** `fc0f3c5` (merged `feat/add-modal-layout-polish` `af6d165` into `main`)  
+**Latest Merged Milestone Commit:** `0222b76` (merged `feat/drive-link-permission-and-copy` `1d7129e` into `main`)  
 **Release / Deployment Status:** `main` updated in `D:\DCR-dev` (awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+
+---
+
+## Completed Milestone: Direct Drive Links Permission & Copy (`feat/drive-link-permission-and-copy`, `1d7129e` → `0222b76`)
+- **Per-User Permission & Admin UI (`db.py`, `blueprints/users.py`, `app.py`, `html_render.py`, `i18n.py`):**
+  - Added non-destructive `users.can_view_drive_links BOOLEAN` column and `resolve_can_view_drive_links()` (`superadmin` always `True`, `admin` defaults `True`, `editor`/`viewer` default `False` with Admin/Superadmin per-user override in Add/Edit User & Users table).
+- **Backend URL Stripping (`blueprints/drive_viewer.py`):**
+  - Stripped raw Google Drive URLs (`drive_url`, `drive_embed_url`, `fallback_url`) for non-authorized users while preserving in-app preview (`stream_url`/`office_url`), `Download`, and `Download All (ZIP)`.
+- **Viewer Layout & Quick-Copy UX (`html_render.py`, `i18n.py`):**
+  - Implemented viewport-safe `#doc-viewer-modal` flex layout (`max-height: 92vh/92dvh`), one-click `Copy Folder Link` / `Copy Drive Link` and `Open File` in Document Viewer, and compact `.drv-copy-btn` quick-copy button in the main register table `Drive Link` column (all gated to `CAN_VIEW_DRIVE_LINKS`).
+- **Verification:** Verified by `test_drive_viewer_copy_link.py`, `test_ds_item_table_and_drive_buttons.py`, `test_drive_submit_reply_isolation.py`, `test_i18n.py`, and `py_compile`.
 
 ---
 
