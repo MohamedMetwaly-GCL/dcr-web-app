@@ -3792,6 +3792,8 @@ body.dark .mfoot{background:#101a29}
 .form-section-title{font-size:10px;font-weight:800;color:var(--pr);text-transform:uppercase;letter-spacing:.45px}
 .form-section-sub{font-size:9px;color:var(--mu);line-height:1.3;margin-top:2px}
 .form-section-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;align-items:start}
+.form-section-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.form-section-grid.cols-1{grid-template-columns:1fr}
 .form-section-grid .fg{min-width:0}
 .form-section-grid .fg label{margin-bottom:2px}
 .form-section-grid .fg.span-2{grid-column:span 2}
@@ -3821,7 +3823,7 @@ body.dark .fg input::placeholder,body.dark .fg textarea::placeholder{color:#7f93
   .form-section-header{margin-bottom:5px}
   .form-section-title{font-size:9px}
   .form-section-sub{font-size:9px;line-height:1.25;margin-top:2px}
-  .form-section-grid{grid-template-columns:1fr;gap:8px 10px}
+  .form-section-grid,.form-section-grid.cols-2,.form-section-grid.cols-1{grid-template-columns:1fr;gap:8px 10px}
   .form-section-grid .fg.span-2,.form-section-grid .fg.full{grid-column:1/-1}
   .form-section-grid .fg label{font-size:9px;margin-bottom:2px}
   .fg input,.fg select,.fg textarea{padding:6px 8px;font-size:11px}
@@ -14119,26 +14121,46 @@ body.dark .pr-items-section{{background:#1e3147;color:#dbeafe;border-color:#3042
 @media(max-width:768px){{#sbar-center{{display:none}}}}
 .rz{{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize;z-index:1}}
 .rz:hover,.rz.rzg{{background:var(--ac)}}
-.ms-con{{border:1px solid var(--bd);border-radius:var(--rd);min-height:34px;padding:3px;
-  background:#fff;cursor:pointer;position:relative}}
-.ms-tag{{display:inline-flex;align-items:center;gap:3px;background:var(--pr);color:#fff;
-  border-radius:3px;padding:2px 7px;font-size:10px;margin:2px}}
-.ms-rm{{cursor:pointer;opacity:.7}}
+.ms-con{{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border:1.5px solid #cbd5e1;border-radius:8px;min-height:41px;padding:4px 8px;
+  background:#f8fafc;cursor:text;position:relative;box-sizing:border-box;transition:all 0.2s cubic-bezier(0.4,0,0.2,1);box-shadow:inset 0 1px 2px rgba(0,0,0,0.02)}}
+.ms-con:hover{{background:#ffffff;border-color:#94a3b8}}
+.ms-con:focus-within{{background:#ffffff;border-color:var(--brand-teal,#00b4a6);box-shadow:0 0 0 4px rgba(0,180,166,0.15)}}
+.ms-tag{{display:inline-flex;align-items:center;gap:4px;background:var(--pr);color:#fff;
+  border-radius:5px;padding:3px 8px;font-size:11px;font-weight:600;line-height:1.2;max-width:100%}}
+.ms-rm{{cursor:pointer;opacity:.75;font-size:10px;line-height:1;padding:0 1px}}
+.ms-rm:hover{{opacity:1}}
 .ms-ph{{color:var(--mu);font-size:11px;padding:3px 5px}}
-.ms-dd{{position:absolute;left:0;right:0;top:100%;background:#fff;border:1.5px solid var(--bd);
+.fg .ms-con .ms-inline-input,.ms-con .ms-inline-input{{flex:1 1 80px;min-width:60px;width:auto!important;border:none!important;background:transparent!important;box-shadow:none!important;padding:4px 4px!important;margin:0!important;font-size:13px!important;font-weight:500!important;color:var(--tx,#0f172a)!important;outline:none!important;border-radius:0!important;line-height:1.35!important;min-height:24px!important}}
+.fg .ms-con .ms-inline-input:hover,.fg .ms-con .ms-inline-input:focus,.ms-con .ms-inline-input:hover,.ms-con .ms-inline-input:focus{{border:none!important;background:transparent!important;box-shadow:none!important;outline:none!important}}
+.fg .ms-con .ms-inline-input::placeholder,.ms-con .ms-inline-input::placeholder{{color:var(--mu,#64748b)!important;font-weight:400!important}}
+html[dir="rtl"] .ms-con .ms-inline-input{{text-align:right}}
+.ms-dd{{position:absolute;left:0;right:0;top:calc(100% + 2px);background:#fff;border:1.5px solid var(--bd);
   border-radius:var(--rd);z-index:500;max-height:260px;overflow-y:auto;
-  box-shadow:0 8px 24px rgba(0,0,0,.12);margin-top:2px}}
+  box-shadow:0 8px 24px rgba(0,0,0,.12)}}
 .ms-opt{{padding:9px 12px;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f4f8}}
 .ms-opt:last-child{{border-bottom:none}}
 .ms-opt:hover{{background:#f0f4f8;color:var(--pr)}}
 .ms-opt.sel{{background:#eff6ff}}
-body.dark .ms-con{{background:#101a29;border-color:#304257;color:#e2e8f0}}
+.ms-opt-add{{color:var(--brand-teal,#00998c);font-weight:600;background:#f0fdfa}}
+.ms-opt-add:hover{{background:#ccfbf1;color:#0f766e}}
+.fg .ms-dd .ms-opt input[type="checkbox"]{{width:14px!important;height:14px!important;padding:0!important;margin:0!important;flex-shrink:0;pointer-events:none;box-shadow:none!important}}
+body.dark .ms-con{{background:#0f172a;border-color:#334155;color:#f8fafc}}
+body.dark .ms-con:hover{{background:#1e293b;border-color:#475569}}
+body.dark .ms-con:focus-within{{background:#1e293b;border-color:var(--brand-teal,#00b4a6);box-shadow:0 0 0 4px rgba(0,180,166,0.2)}}
+body.dark .fg .ms-con .ms-inline-input,body.dark .ms-con .ms-inline-input{{background:transparent!important;color:#f8fafc!important;border:none!important;box-shadow:none!important}}
+body.dark .fg .ms-con .ms-inline-input::placeholder,body.dark .ms-con .ms-inline-input::placeholder{{color:#94a3b8!important}}
 body.dark .ms-ph{{color:#9fb0c6}}
 body.dark .ms-dd{{background:#101a29;border-color:#304257;box-shadow:0 14px 36px rgba(0,0,0,.42)}}
 body.dark .ms-opt{{background:#101a29;color:#dbe7f3;border-bottom-color:#253648}}
 body.dark .ms-opt:hover{{background:#1e3147;color:#eef5ff}}
 body.dark .ms-opt.sel{{background:#17314d;color:#eef5ff}}
+body.dark .ms-opt-add{{background:#0f292a;color:#5eead4}}
+body.dark .ms-opt-add:hover{{background:#134e4a;color:#99f6e4}}
 body.dark .ms-opt input{{accent-color:#60a5fa}}
+@media(max-width:768px){{
+  .ms-con{{min-height:36px;padding:3px 6px}}
+  .fg .ms-con .ms-inline-input,.ms-con .ms-inline-input{{font-size:12px!important;min-width:50px}}
+}}
 .letter-flow{{position:relative;padding-left:10px}}
 .letter-flow-line{{position:absolute;left:13px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#d7e0e6,#c7d2da)}}
 .letter-node{{position:relative;padding-left:30px;margin-bottom:14px}}
@@ -14205,10 +14227,17 @@ body.dark #timeline-body [style*="linear-gradient(180deg,#d7e0e6"]{{background:l
 #rec-modal .record-modal{{width:min(96vw,980px)!important;max-width:980px!important}}
 #rec-modal .mbody{{padding:14px 16px 12px}}
 #rec-modal .record-modal-actions{{gap:10px;flex-wrap:wrap;border-top:1px solid rgba(148,163,184,.34);background:linear-gradient(180deg,rgba(248,250,252,.96),#eef4fb);box-shadow:0 -10px 24px rgba(15,23,42,.10);z-index:5}}
-#rec-modal.rec-modal-readonly #rec-save-btn {{ display: none !important; }}
+#rec-modal.rec-modal-readonly #rec-save-btn,
+#rec-modal.rec-modal-readonly #rec-save-add-btn {{ display: none !important; }}
+.btn-add-another{{background:#f0fdfa!important;color:#0f766e!important;border:1.5px solid var(--brand-teal,#00b4a6)!important;box-shadow:0 2px 6px rgba(0,180,166,0.12)!important}}
+.btn-add-another:hover{{background:#ccfbf1!important;color:#115e59!important;border-color:#0d9488!important;transform:translateY(-1px)!important}}
+.btn-add-another:active{{transform:translateY(0)!important}}
+body.dark .btn-add-another{{background:#0f292a!important;color:#5eead4!important;border-color:#14b8a6!important;box-shadow:0 2px 8px rgba(20,184,166,0.18)!important}}
+body.dark .btn-add-another:hover{{background:#134e4a!important;color:#99f6e4!important;border-color:#2dd4bf!important}}
 #rec-modal.rec-modal-readonly .record-modal-actions {{ justify-content: flex-end !important; }}
 #rec-modal.rec-modal-readonly .record-modal-actions #rec-cancel-btn {{ min-width: 120px !important; }}
 #rec-modal.rec-modal-readonly .ms-con {{ pointer-events: none !important; cursor: default !important; background: var(--bg, #f8fafc) !important; }}
+#rec-modal.rec-modal-readonly .ms-inline-input {{ display: none !important; }}
 #rec-modal.rec-modal-readonly .ms-rm {{ display: none !important; }}
 #rec-modal.rec-modal-readonly .ms-dd {{ display: none !important; }}
 #rec-modal.rec-modal-readonly input,
@@ -14603,6 +14632,7 @@ html[dir="rtl"] body.dark #regtbl tbody tr.row-selected td:first-child{{box-shad
     <div class="mbody"><div class="record-form-shell" id="rec-form"></div></div>
     <div class="mfoot record-modal-actions">
       <button class="btn btn-sc" id="rec-cancel-btn" onclick="closeM('rec-modal')">{t("form.cancel", norm)}</button>
+      <button type="button" class="btn btn-add-another" id="rec-save-add-btn" onclick="saveRecord({{addAnother:true}})">{t("form.save_and_add_another", norm)}</button>
       <button class="btn btn-pr" id="rec-save-btn" onclick="saveRecord()">{t("form.save", norm)}</button>
     </div>
   </div>
@@ -16987,7 +17017,7 @@ function isCompactCoreFormField(col){{
   const key=String(col?.col_key||'').toLowerCase();
   const label=String(col?.label||'').toLowerCase();
   const text=(key+' '+label).replace(/[_-]+/g,' ').replace(/\\s+/g,' ').trim();
-  return ['brand','origin','originator','prepared by','preparedby','discipline','sub trade','sub-trade','floor','document no','docno','letter ref','letterref'].some(v=>text.includes(v));
+  return ['brand','origin','originator','prepared by','preparedby','discipline','sub trade','sub-trade','subtype','sub type','legacysubtype','floor','document no','docno','letter ref','letterref'].some(v=>text.includes(v));
 }}
 
 async function fetchPrItems(recordId){{
@@ -17200,6 +17230,42 @@ function buildRevisionDraftFromSelected(){{
   return sanitizeRevisionDraftData(selected,nextDocNo);
 }}
 
+function syncRecordSaveAddBtnVisibility(isReadonly=false){{
+  const addBtn=document.getElementById('rec-save-add-btn');
+  if(!addBtn)return;
+  const canShow=Boolean(CAN_EDIT && !state.editId && !isReadonly && !document.getElementById('rec-modal')?.classList?.contains('rec-modal-readonly'));
+  if(canShow){{
+    addBtn.style.display='';
+    addBtn.classList.remove('hidden');
+  }}else{{
+    if(addBtn.style && typeof addBtn.style.setProperty==='function') addBtn.style.setProperty('display','none','important');
+    else if(addBtn.style) addBtn.style.display='none';
+    addBtn.classList.add('hidden');
+  }}
+}}
+
+function extractStickyFormDefaults(allCols, data){{
+  const sticky={{}};
+  const subCfg=getActiveSubtypeConfig();
+  const activeSubKey=subCfg?subCfg.colKey:'';
+  let preservedSubtype=subCfg?(state.ptwSubtypeFilter||''):'';
+  (allCols||[]).forEach(col=>{{
+    const k=String(col?.col_key||'');
+    if(!k)return;
+    const low=k.toLowerCase().replace(/[^a-z0-9]/g,'');
+    const v=data&&Object.prototype.hasOwnProperty.call(data,k)?String(data[k]||'').trim():'';
+    if(!v)return;
+    if(low==='discipline'||low==='subtrade'||low==='floor'){{
+      sticky[k]=v;
+    }}
+    if(k===activeSubKey||low==='subtype'||low==='legacysubtype'||k.toLowerCase().endsWith('_subtype')){{
+      sticky[k]=v;
+      if(!preservedSubtype||k===activeSubKey)preservedSubtype=v;
+    }}
+  }});
+  return {{ stickyDefaults: sticky, preservedSubtype }};
+}}
+
 function addRecord(){{
   state.editId=null;
   state.revisionDraftActive=false;
@@ -17208,6 +17274,7 @@ function addRecord(){{
   if(modalEl) modalEl.classList.remove('rec-modal-readonly');
   const saveBtn=document.getElementById('rec-save-btn');
   if(saveBtn){{ saveBtn.style.display=''; saveBtn.classList.remove('hidden'); }}
+  syncRecordSaveAddBtnVisibility(false);
   const cBtn=document.getElementById('rec-cancel-btn');
   if(cBtn) cBtn.textContent=window.t('form.cancel');
   const draft=buildRevisionDraftFromSelected();
@@ -17244,6 +17311,7 @@ async function editRec(id){{
   if(modalEl) modalEl.classList.remove('rec-modal-readonly');
   const saveBtn=document.getElementById('rec-save-btn');
   if(saveBtn){{ saveBtn.style.display=''; saveBtn.classList.remove('hidden'); }}
+  syncRecordSaveAddBtnVisibility(false);
   const cBtn=document.getElementById('rec-cancel-btn');
   if(cBtn) cBtn.textContent=window.t('form.cancel');
   const row=state.recs.find(r=>r._id===id);
@@ -17266,6 +17334,7 @@ async function editRec(id){{
   document.getElementById('rec-title').textContent=window.t('form.edit_title');
   await buildForm(row);
   if(saveBtn){{ saveBtn.style.display=''; saveBtn.classList.remove('hidden'); }}
+  syncRecordSaveAddBtnVisibility(false);
   openM('rec-modal');
 }}
 
@@ -17277,6 +17346,7 @@ async function viewRec(id){{
   if(modalEl) modalEl.classList.add('rec-modal-readonly');
   const saveBtn=document.getElementById('rec-save-btn');
   if(saveBtn){{ saveBtn.style.setProperty('display', 'none', 'important'); saveBtn.classList.add('hidden'); }}
+  syncRecordSaveAddBtnVisibility(true);
   const cBtn=document.getElementById('rec-cancel-btn');
   if(cBtn) cBtn.textContent=window.t('form.close');
   const row=state.recs.find(r=>r._id===id);
@@ -17299,16 +17369,25 @@ async function viewRec(id){{
   document.getElementById('rec-title').textContent=window.t('form.view_title');
   await buildForm(row, {{readonly: true}});
   if(saveBtn){{ saveBtn.style.setProperty('display', 'none', 'important'); saveBtn.classList.add('hidden'); }}
+  syncRecordSaveAddBtnVisibility(true);
   openM('rec-modal');
 }}
 
 function setRecordSaveState(isSaving){{
   const btn=document.getElementById('rec-save-btn');
-  if(!btn)return;
-  btn.disabled=!!isSaving;
-  btn.textContent=isSaving?window.t('form.saving'):window.t('form.save');
-  btn.style.opacity=isSaving?'.72':'';
-  btn.style.cursor=isSaving?'wait':'';
+  if(btn){{
+    btn.disabled=!!isSaving;
+    btn.textContent=isSaving?window.t('form.saving'):window.t('form.save');
+    btn.style.opacity=isSaving?'.72':'';
+    btn.style.cursor=isSaving?'wait':'';
+  }}
+  const addBtn=document.getElementById('rec-save-add-btn');
+  if(addBtn){{
+    addBtn.disabled=!!isSaving;
+    addBtn.textContent=isSaving?window.t('form.saving'):window.t('form.save_and_add_another');
+    addBtn.style.opacity=isSaving?'.72':'';
+    addBtn.style.cursor=isSaving?'wait':'';
+  }}
 }}
 
 function releaseRecordSave(){{
@@ -17472,7 +17551,8 @@ async function buildForm(row,opts={{}}){{
     const targetSection=getDynamicFormSection(col,{{isPrTab,isLtrTab,isNocTab}});
     const lbl=document.createElement('label');lbl.textContent=window.tCol?window.tCol(col.col_key,col.label):col.label;grp.appendChild(lbl);
     const ltrRole=isLtrTab?getLTRFieldRole(col):'';
-    const val=(isLtrTab&&ltrRole)?(row?.[key]||getLTRValue(row,allCols,ltrRole)||''):(row?.[key]||'');
+    const stickyVal=(!row && opts && opts.stickyDefaults && Object.prototype.hasOwnProperty.call(opts.stickyDefaults, key)) ? opts.stickyDefaults[key] : '';
+    const val=(isLtrTab&&ltrRole)?(row?.[key]||getLTRValue(row,allCols,ltrRole)||stickyVal||''):(row?.[key]||stickyVal||'');
     if(AUTO.has(col.col_key)||isCalculatedFormField(col)){{
       if(isAddMode)continue;
       const inp=document.createElement('input');inp.id='f-'+key;inp.value=getCalculatedDisplayValue(col,row);
@@ -17582,33 +17662,10 @@ async function buildForm(row,opts={{}}){{
       grp.appendChild(sel);
     }}
     else if(col.col_type==='dropdown'&&col.list_name){{
-      // Add free-text input below multiselect
-      const wrapper=document.createElement('div');
       const isStatusCol = key==='status' || isStatusLikeField(col) || String(col.list_name||'').toLowerCase().includes('status');
       const activeSubCfg=getActiveSubtypeConfig();
       const initDropVal=(!row && activeSubCfg && key===activeSubCfg.colKey && opts.defaultSubtype) ? opts.defaultSubtype : val;
-      wrapper.appendChild(buildMS(key,state.lists[col.list_name]||[],initDropVal,isStatusCol));
-      const freeInp=document.createElement('input');
-      freeInp.id='f-free-'+key;freeInp.placeholder=window.t('form.custom_val_ph');
-      freeInp.style.cssText='margin-top:4px;width:100%;padding:5px 8px;border:1px dashed var(--bd);border-radius:var(--rd);font-size:11px;color:var(--mu);outline:none';
-      freeInp.title=window.t('form.custom_val_title');
-      bindDirectionalInput(freeInp);
-      freeInp.onchange=()=>{{
-        const v=freeInp.value.trim();
-        if(!v)return;
-        const ms=document.getElementById('f-'+key);
-        if(ms&&ms.classList.contains('ms-con')){{
-          const cur=ms.dataset.value||'';
-          const arr=cur?cur.split(', ').filter(Boolean):[];
-          if(!arr.includes(v))arr.push(v);
-          ms.dataset.value=arr.join(', ');
-          // Trigger re-render
-          ms.dispatchEvent(new Event('_update'));
-          freeInp.value='';
-        }}
-      }};
-      wrapper.appendChild(freeInp);
-      grp.appendChild(wrapper);
+      grp.appendChild(buildMS(key,state.lists[col.list_name]||[],initDropVal,isStatusCol));
     }}
     else if(col.col_type==='docno'){{
       const inp=document.createElement('input');inp.id='f-'+key;inp.className='bidi-ltr';
@@ -17722,6 +17779,7 @@ async function buildForm(row,opts={{}}){{
     }};
     formRoot.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('input',syncNoc));
     formRoot.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('change',syncNoc));
+    formRoot.querySelectorAll('.ms-con').forEach(el=>el.addEventListener('change',syncNoc));
     syncNoc();
   }}
   if(isPrTab){{
@@ -17776,7 +17834,7 @@ async function buildForm(row,opts={{}}){{
   }}
   mountIncBodyMapSection(formRoot,sectionBodies,row,opts);
   mountDriveAttachmentsBox(formRoot,sectionBodies,row,opts,{{isNocTab}});
-  if(!isNocTab)compactSingleFieldFormSections(formRoot);
+  if(!isNocTab&&!isLtrTab&&!isPrTab)compactSingleFieldFormSections(formRoot,{{isNocTab,isLtrTab,isPrTab}});
   if(opts && opts.readonly){{
     formRoot.querySelectorAll('input, select, textarea').forEach(el=>{{
       el.disabled=true;
@@ -18334,20 +18392,68 @@ function removeSdItemRow(btn, key) {{
   syncSdItems(key, body);
 }}
 
+function _matchSdPasteStatus(rawCandidate) {{
+  const cand = String(rawCandidate || '').trim();
+  if (!cand) return '';
+  const norm = (s) => String(s || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+  const candNorm = norm(cand);
+  const listStatuses = Array.isArray(state?.lists?.status) ? state.lists.status : [];
+  for (const st of listStatuses) {{
+    const stStr = String(st || '').trim();
+    if (!stStr) continue;
+    if (norm(stStr) === candNorm) return stStr;
+    if (window.tStatus && norm(window.tStatus(stStr)) === candNorm) return stStr;
+  }}
+  return '';
+}}
+
+function _parseSdSmartPasteText(text) {{
+  const NL = String.fromCharCode(10);
+  const raw = String(text || '').replace(/\\r\\n/g, NL).replace(/\\r/g, NL);
+  const lines = raw.split(NL).map(l => l.trim()).filter(Boolean);
+  const out = [];
+  for (const line of lines) {{
+    if (line.includes('\\t')) {{
+      const cols = line.split('\\t').map(c => c.trim());
+      const ref = cols[0] || '';
+      if (!ref) continue;
+      const st = cols.length > 1 ? _matchSdPasteStatus(cols[1]) : '';
+      out.push({{ item_ref: ref, item_status: st }});
+      continue;
+    }}
+    const parenMatch = line.match(/^(.+?)\\s*\\(([^()]+)\\)\\s*$/);
+    if (parenMatch && parenMatch[1].trim()) {{
+      const matched = _matchSdPasteStatus(parenMatch[2]);
+      if (matched) {{
+        out.push({{ item_ref: parenMatch[1].trim(), item_status: matched }});
+        continue;
+      }}
+    }}
+    const parsed = _parseLegacyItemRefToken(line);
+    if (parsed && parsed.item_ref) {{
+      const matched = parsed.item_status ? _matchSdPasteStatus(parsed.item_status) : '';
+      out.push({{ item_ref: parsed.item_ref, item_status: matched }});
+    }}
+  }}
+  return out;
+}}
+
 function addSdItemRow(key, item={{}}, opts={{}}) {{
   const body = (opts && opts.bodyEl) || document.getElementById('sd-items-body-' + key);
   if (!body) return;
   const isRo = Boolean((opts && opts.readonly) || (typeof CAN_EDIT !== 'undefined' && !CAN_EDIT) || document.getElementById('rec-modal')?.classList?.contains('rec-modal-readonly'));
   const tr = document.createElement('tr');
+  const itemRefVal = (item && (item.item_ref !== undefined ? item.item_ref : item.ref)) || '';
+  const itemStatusVal = (item && (item.item_status !== undefined ? item.item_status : item.status)) || '';
   const baseStatuses = [...(state.lists['status'] || [])];
-  if (item && item.item_status && !baseStatuses.includes(item.item_status)) baseStatuses.push(item.item_status);
+  if (itemStatusVal && !baseStatuses.includes(itemStatusVal)) baseStatuses.push(itemStatusVal);
 
   const tdRef = document.createElement('td');
   const inp = document.createElement('input');
   inp.type = 'text';
   inp.className = 'sd-ref bidi-ltr';
   inp.placeholder = window.t ? window.t('form.sd_item_ref_ph') : 'CFC-GCL-... / DWG-0001';
-  inp.value = (item && item.item_ref) || '';
+  inp.value = itemRefVal;
   if (isRo) {{ inp.disabled = true; inp.readOnly = true; }}
   tdRef.appendChild(inp);
 
@@ -18364,7 +18470,7 @@ function addSdItemRow(key, item={{}}, opts={{}}) {{
     opt.textContent = window.tStatus ? window.tStatus(o) : o;
     sel.appendChild(opt);
   }});
-  sel.value = (item && item.item_status) || '';
+  sel.value = itemStatusVal;
   if (isRo) {{ sel.disabled = true; }}
   tdStatus.appendChild(sel);
 
@@ -18387,6 +18493,33 @@ function addSdItemRow(key, item={{}}, opts={{}}) {{
   tr.appendChild(tdStatus);
   tr.appendChild(tdAct);
 
+  if (!isRo) {{
+    inp.addEventListener('paste', (e) => {{
+      if (inp.disabled || inp.readOnly || document.getElementById('rec-modal')?.classList?.contains('rec-modal-readonly')) return;
+      const clipText = (e && e.clipboardData && typeof e.clipboardData.getData === 'function')
+        ? String(e.clipboardData.getData('text/plain') || '')
+        : '';
+      if (!clipText || !/[\\r\\n\\t]/.test(clipText)) return;
+      const parsedRows = _parseSdSmartPasteText(clipText);
+      if (!parsedRows.length) return;
+      if (e.preventDefault) e.preventDefault();
+      let startIdx = 0;
+      if (!String(inp.value || '').trim()) {{
+        inp.value = parsedRows[0].item_ref;
+        sel.value = parsedRows[0].item_status || '';
+        startIdx = 1;
+      }}
+      for (let i = startIdx; i < parsedRows.length; i++) {{
+        addSdItemRow(key, {{ ref: parsedRows[i].item_ref, status: parsedRows[i].item_status }}, {{
+          bodyEl: body,
+          hidEl: opts?.hidEl,
+          readonly: false,
+          skipSync: true
+        }});
+      }}
+      syncSdItems(key, body, opts?.hidEl);
+    }});
+  }}
   inp.addEventListener('input', () => syncSdItems(key, body, opts?.hidEl));
   sel.addEventListener('change', () => syncSdItems(key, body, opts?.hidEl));
   bindDirectionalInput(inp);
@@ -18456,51 +18589,206 @@ function getPrItemsFromEditor(){{
   }}
 
 function buildMS(key,options,init,isStatus){{
+  const optList=Array.isArray(options)?options:[];
   const parseMS=(raw)=>isStatus?splitStatusValues(raw):(raw?String(raw).split(',').map(s=>s.trim()).filter(Boolean):[]);
   let sel=parseMS(init);
   const con=document.createElement('div');con.className='ms-con';con.id='f-'+key;con.dataset.value=init||'';
   const disp=(v)=>isStatus&&window.tStatus?window.tStatus(v):v;
+  const findExactOption=(rawText)=>{{
+    const trimmed=String(rawText||'').trim();
+    if(!trimmed)return '';
+    const low=trimmed.toLowerCase();
+    for(const opt of optList){{
+      if(String(opt).trim().toLowerCase()===low)return opt;
+      if(String(disp(opt)).trim().toLowerCase()===low)return opt;
+    }}
+    if(isStatus){{
+      const statusPool=[];
+      if(typeof SC!=='undefined'&&SC)statusPool.push(...Object.keys(SC));
+      if(typeof state!=='undefined'&&state?.lists?.status&&Array.isArray(state.lists.status))statusPool.push(...state.lists.status);
+      for(const k of statusPool){{
+        if(String(k).trim().toLowerCase()===low)return k;
+        if(String(disp(k)).trim().toLowerCase()===low)return k;
+      }}
+    }}
+    return '';
+  }};
+  const resolveCanonical=(rawText)=>{{
+    const trimmed=String(rawText||'').trim();
+    if(!trimmed)return '';
+    return findExactOption(trimmed)||trimmed;
+  }};
+  const inp=document.createElement('input');
+  inp.type='text';
+  inp.className='ms-inline-input';
+  inp.autocomplete='off';
+  inp.setAttribute('aria-label',key);
+  if(typeof bindDirectionalInput==='function')bindDirectionalInput(inp);
+  con.appendChild(inp);
+  let dd=null;
+  function updatePlaceholder(){{
+    const ph=window.t?window.t('form.ms_placeholder'):'Select or type...';
+    inp.placeholder=sel.length?'':((ph&&ph!=='form.ms_placeholder')?ph:'Select or type...');
+  }}
   function render(){{
-    con.innerHTML='';
+    Array.from(con.children||[]).forEach(ch=>{{
+      if(ch&&ch.classList&&ch.classList.contains('ms-tag')){{
+        if(typeof ch.remove==='function')ch.remove();
+        else if(typeof con.removeChild==='function')con.removeChild(ch);
+      }}
+    }});
     sel.forEach(v=>{{
       const t=document.createElement('span');t.className='ms-tag';
-      t.innerHTML=`${{escHtml(disp(v))}} <span class="ms-rm" data-v="${{escHtml(v)}}">✕</span>`;
-      t.querySelector('.ms-rm').onclick=e=>{{e.stopPropagation();sel.splice(sel.indexOf(v),1);con.dataset.value=sel.join(', ');render();con.dispatchEvent(new Event('change'));}};
-      con.appendChild(t);
+      const lbl=document.createElement('span');lbl.textContent=disp(v);
+      const rm=document.createElement('span');rm.className='ms-rm';rm.dataset.v=v;rm.textContent='✕';
+      rm.onclick=e=>{{
+        if(e&&e.stopPropagation)e.stopPropagation();
+        const idx=sel.indexOf(v);
+        if(idx>=0)sel.splice(idx,1);
+        con.dataset.value=sel.join(', ');
+        render();
+        if(dd)renderDD();
+        con.dispatchEvent(new Event('change',{{bubbles:true}}));
+      }};
+      t.appendChild(lbl);t.appendChild(rm);
+      con.insertBefore(t,inp);
     }});
-    if(!sel.length)con.innerHTML=`<span class="ms-ph">${{escHtml(window.t('form.ms_placeholder'))}}</span>`;
     con.dataset.value=sel.join(', ');
+    updatePlaceholder();
   }}
+  function commitValue(rawText,allowCustom=true){{
+    const trimmed=String(rawText||'').trim();
+    if(!trimmed)return false;
+    const exact=findExactOption(trimmed);
+    if(!exact&&!allowCustom){{
+      inp.value='';
+      updatePlaceholder();
+      return false;
+    }}
+    const canonical=exact||trimmed;
+    const exists=sel.some(v=>String(v).trim().toLowerCase()===canonical.toLowerCase());
+    if(!exists)sel.push(canonical);
+    inp.value='';
+    con.dataset.value=sel.join(', ');
+    render();
+    con.dispatchEvent(new Event('change',{{bubbles:true}}));
+    return true;
+  }}
+  function closeDD(){{
+    if(!dd)return;
+    if(typeof dd.remove==='function')dd.remove();
+    else if(typeof con.removeChild==='function')con.removeChild(dd);
+    dd=null;
+  }}
+  function renderDD(){{
+    const others=document.querySelectorAll?document.querySelectorAll('.ms-dd'):[];
+    Array.from(others||[]).forEach(other=>{{
+      if(other&&other!==dd){{
+        if(typeof other.remove==='function')other.remove();
+        else if(other.parentElement&&typeof other.parentElement.removeChild==='function')other.parentElement.removeChild(other);
+      }}
+    }});
+    if(!dd){{
+      dd=document.createElement('div');dd.className='ms-dd';
+      dd.addEventListener('mousedown',ev=>{{if(ev&&ev.preventDefault)ev.preventDefault();}});
+      con.appendChild(dd);
+    }}
+    dd.innerHTML='';
+    const rawQ=String(inp.value||'').trim();
+    const lowQ=rawQ.toLowerCase();
+    const filtered=optList.filter(opt=>{{
+      if(!lowQ)return true;
+      return String(opt).toLowerCase().includes(lowQ)||String(disp(opt)).toLowerCase().includes(lowQ);
+    }});
+    filtered.forEach(opt=>{{
+      const isSel=sel.some(v=>String(v).trim().toLowerCase()===String(opt).trim().toLowerCase());
+      const it=document.createElement('div');
+      it.className='ms-opt'+(isSel?' sel':'');
+      const chk=document.createElement('input');chk.type='checkbox';chk.checked=isSel;chk.style.cssText='flex-shrink:0;width:14px;height:14px;pointer-events:none';
+      const lbl=document.createElement('span');lbl.textContent=disp(opt);lbl.style.flex='1';
+      it.appendChild(chk);it.appendChild(lbl);
+      it.onclick=ev=>{{
+        if(ev&&ev.stopPropagation)ev.stopPropagation();
+        const idx=sel.findIndex(v=>String(v).trim().toLowerCase()===String(opt).trim().toLowerCase());
+        if(idx>=0)sel.splice(idx,1);else sel.push(opt);
+        inp.value='';
+        con.dataset.value=sel.join(', ');
+        render();
+        renderDD();
+        con.dispatchEvent(new Event('change',{{bubbles:true}}));
+      }};
+      dd.appendChild(it);
+    }});
+    const exactMatch=rawQ&&optList.some(opt=>String(opt).trim().toLowerCase()===lowQ||String(disp(opt)).trim().toLowerCase()===lowQ);
+    if(rawQ&&!exactMatch){{
+      const addRow=document.createElement('div');
+      addRow.className='ms-opt ms-opt-add';
+      const addTpl=window.t?window.t('form.ms_add_custom',{{value:rawQ}}):'';
+      addRow.textContent=(addTpl&&addTpl!=='form.ms_add_custom')?addTpl:`+ Add '${{rawQ}}'`;
+      addRow.onclick=ev=>{{
+        if(ev&&ev.stopPropagation)ev.stopPropagation();
+        commitValue(rawQ);
+        renderDD();
+      }};
+      dd.appendChild(addRow);
+    }}
+  }}
+  function openDD(){{
+    con.style.position='relative';
+    renderDD();
+  }}
+  con._msFlush=()=>commitValue(inp.value,false);
+  con.addEventListener('_flush',()=>{{commitValue(inp.value,false);}});
   con.addEventListener('_update',()=>{{
     const nextVal=String(con.dataset.value||'');
     sel=parseMS(nextVal);
     render();
-    con.dispatchEvent(new Event('change'));
+    if(dd)renderDD();
+    con.dispatchEvent(new Event('change',{{bubbles:true}}));
+  }});
+  inp.addEventListener('focus',()=>{{openDD();}});
+  inp.addEventListener('input',()=>{{openDD();}});
+  inp.addEventListener('keydown',e=>{{
+    if(e.key==='Enter'){{
+      if(e.preventDefault)e.preventDefault();
+      if(e.stopPropagation)e.stopPropagation();
+      if(String(inp.value||'').trim()){{
+        commitValue(inp.value);
+        if(dd)renderDD();
+      }}
+    }}else if(e.key==='Backspace'&&!inp.value&&sel.length){{
+      if(e.preventDefault)e.preventDefault();
+      sel.pop();
+      con.dataset.value=sel.join(', ');
+      render();
+      if(dd)renderDD();
+      con.dispatchEvent(new Event('change',{{bubbles:true}}));
+    }}else if(e.key==='Escape'){{
+      if(e.stopPropagation)e.stopPropagation();
+      closeDD();
+    }}
+  }});
+  inp.addEventListener('blur',()=>{{
+    if(String(inp.value||'').trim())commitValue(inp.value,false);
+    else inp.value='';
+    closeDD();
   }});
   con.onclick=e=>{{
-    if(e.target.classList.contains('ms-rm'))return;
-    const ex=document.querySelector('.ms-dd');if(ex){{ex.remove();return;}}
-    const dd=document.createElement('div');dd.className='ms-dd';
-    dd.style.cssText='position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:500;max-height:260px;overflow-y:auto';
-    options.forEach(opt=>{{
-      const it=document.createElement('div');
-      it.className='ms-opt'+(sel.includes(opt)?' sel':'');
-      const chk=document.createElement('input');chk.type='checkbox';chk.checked=sel.includes(opt);chk.style.cssText='flex-shrink:0;width:14px;height:14px;pointer-events:none';
-      const lbl=document.createElement('span');lbl.textContent=disp(opt);lbl.style.flex='1';
-      it.appendChild(chk);it.appendChild(lbl);
-      it.onclick=ev=>{{
-        ev.stopPropagation();
-        if(sel.includes(opt))sel.splice(sel.indexOf(opt),1);else sel.push(opt);
-        con.dataset.value=sel.join(', ');render();
-        chk.checked=sel.includes(opt);
-        it.classList.toggle('sel',sel.includes(opt));
-        con.dispatchEvent(new Event('change'));
-      }};
-      dd.appendChild(it);
-    }});
-    con.style.position='relative';con.appendChild(dd);
+    if(e&&e.target&&e.target.classList&&e.target.classList.contains('ms-rm'))return;
+    if(dd&&((e&&e.target===dd)||(dd.contains&&dd.contains(e&&e.target))))return;
+    if(typeof inp.focus==='function')inp.focus();
+    openDD();
   }};
-  document.addEventListener('click',e=>{{if(!con.contains(e.target))con.querySelector('.ms-dd')?.remove();}},true);
+  const onDocClick=e=>{{
+    if(!con.isConnected){{document.removeEventListener('click',onDocClick,true);return;}}
+    const tgt=e?e.target:null;
+    if(tgt===con||tgt===inp||(con.contains&&con.contains(tgt)))return;
+    if(dd&&(tgt===dd||(dd.contains&&dd.contains(tgt))))return;
+    if(String(inp.value||'').trim())commitValue(inp.value,false);
+    else inp.value='';
+    closeDD();
+  }};
+  document.addEventListener('click',onDocClick,true);
   render();return con;
 }}
 
@@ -18578,11 +18866,45 @@ function getFormSectionOrder(title){{
   return idx>=0?idx:FORM_SECTION_ORDER.length;
 }}
 
-function compactSingleFieldFormSections(root){{
+function compactSingleFieldFormSections(root, opts={{}}){{
+  if(opts?.isNocTab||opts?.isLtrTab||opts?.isPrTab)return;
   (root||document).querySelectorAll('.form-section').forEach(sec=>{{
-    const fields=[...sec.querySelectorAll('.form-section-grid > .fg')];
-    const compact=fields.length===1&&!fields[0].classList.contains('full')&&!fields[0].classList.contains('span-2');
-    sec.classList.toggle('compact-one',compact);
+    const grid=sec.querySelector('.form-section-grid');
+    if(!grid)return;
+    const fields=[...grid.children].filter(el=>el.classList&&el.classList.contains('fg'));
+    grid.classList.remove('cols-2','cols-1');
+    if(fields.length===1){{
+      const f=fields[0];
+      const isDateOnly=Boolean(f.querySelector('input[type="date"]'));
+      if(isDateOnly){{
+        grid.classList.add('cols-2');
+      }}else if(!f.classList.contains('full')){{
+        f.classList.remove('span-2');
+        f.classList.add('full');
+      }}
+      sec.classList.add('compact-one');
+      return;
+    }}
+    sec.classList.remove('compact-one');
+    if(fields.length===2&&fields.every(f=>!f.classList.contains('full')&&!f.classList.contains('span-2'))){{
+      grid.classList.add('cols-2');
+      return;
+    }}
+    let colIdx=0;
+    for(let i=0;i<fields.length;i++){{
+      const f=fields[i];
+      const span=f.classList.contains('full')?3:(f.classList.contains('span-2')?2:1);
+      if(colIdx+span>3)colIdx=0;
+      colIdx+=span;
+      const next=fields[i+1];
+      const nextSpan=next?(next.classList.contains('full')?3:(next.classList.contains('span-2')?2:1)):0;
+      if(f.classList.contains('span-2')&&colIdx===2&&(!next||colIdx+nextSpan>3)){{
+        f.classList.remove('span-2');
+        f.classList.add('full');
+        colIdx=3;
+      }}
+      if(colIdx>=3)colIdx=0;
+    }}
   }});
 }}
 
@@ -18630,7 +18952,10 @@ function isGenericCoreField(col){{
   const text=getFormFieldText(col);
   if(isGenericTimelineField(col)||isGenericWorkflowField(col)||isGenericFileNoteField(col)||isGenericCommercialField(col)||isCalculatedFormField(col))return false;
   if(hasFormTerm(text,['originating document']))return false;
-  return hasFormTerm(text,['docno','document no','letter ref','noc no','pr no','discipline','sub trade','trade','title','subject','floor','location','brand','origin','originator','prepared by','preparedby','company','responsible party','client','consultant','contractor','recipient']);
+  const key=String(col?.col_key||'').toLowerCase();
+  const listName=String(col?.list_name||'').toLowerCase();
+  if(key==='legacysubtype'||key==='subtype'||key.endsWith('_subtype')||listName.endsWith('_subtype')||listName==='subtype')return true;
+  return hasFormTerm(text,['docno','document no','letter ref','noc no','pr no','discipline','sub trade','trade','subtype','sub type','title','subject','floor','location','brand','origin','originator','prepared by','preparedby','company','responsible party','client','consultant','contractor','recipient']);
 }}
 
 function classifyFormFieldSemantic(col, ctx={{}}){{
@@ -22755,7 +23080,8 @@ async function startBatchDriveUpload(){{
   }}
 }}
 
-async function saveRecord(){{
+async function saveRecord(opts={{}}){{
+  const addAnother=Boolean(opts&&opts.addAnother&&!state.editId);
   if(!CAN_EDIT){{toast(window.t('form.err_view_only'), 'wa');return;}}
   if(state.activeDriveUploads>0){{toast(window.t('form.err_upload_active'),'wa');return;}}
   if(state.savingRecord)return;
@@ -22767,7 +23093,11 @@ async function saveRecord(){{
   for(const col of allCols){{
     if(AUTO.has(col.col_key))continue;
     const el=document.getElementById('f-'+col.col_key);if(!el)continue;
-      if(el.classList.contains('ms-con'))data[col.col_key]=el.dataset.value||'';
+      if(el.classList.contains('ms-con')){{
+        if(typeof el._msFlush==='function')el._msFlush();
+        else el.dispatchEvent(new Event('_flush'));
+        data[col.col_key]=el.dataset.value||'';
+      }}
       else if(el.classList.contains('json-data-field')) {{
         const v = el.value.trim();
         if(v.startsWith('[')) {{ try {{ data[col.col_key] = JSON.parse(v); }} catch(e) {{ data[col.col_key] = v; }} }}
@@ -22780,7 +23110,15 @@ async function saveRecord(){{
     for(const extraKey of ['bodyPart','bodyRegion','bodyCoords']){{
       if(Object.prototype.hasOwnProperty.call(data, extraKey))continue;
       const exEl=document.getElementById('f-'+extraKey);
-      if(exEl)data[extraKey]=exEl.classList.contains('ms-con')?(exEl.dataset.value||''):(exEl.value||'').trim();
+      if(exEl){{
+        if(exEl.classList.contains('ms-con')){{
+          if(typeof exEl._msFlush==='function')exEl._msFlush();
+          else exEl.dispatchEvent(new Event('_flush'));
+          data[extraKey]=exEl.dataset.value||'';
+        }}else{{
+          data[extraKey]=(exEl.value||'').trim();
+        }}
+      }}
     }}
   }}
   if(isLTRTab()){{
@@ -22835,7 +23173,58 @@ async function saveRecord(){{
     }}
     if(wasRevisionDraft)clearSel();
     state.revisionDraftActive=false;
-    closeM('rec-modal');const savedTab=state.tab;await loadRecords();await refreshCounts();toast(state.editId?window.t('form.updated'):window.t('form.added'),'ok');releaseRecordSave();
+    if(addAnother){{
+      try{{
+        const {{ stickyDefaults, preservedSubtype }} = extractStickyFormDefaults(allCols, data);
+        toast(window.t('form.toast_saved_add_next'),'ok');
+        await loadRecords();
+        await refreshCounts();
+        state.editId=null;
+        state.revisionDraftActive=false;
+        state.pendingDriveAttachments={{}};
+        let nextDocNo='';
+        if(isHsePtwTab()){{
+          nextDocNo=preservedSubtype?computeNextPtwDocNoClient(preservedSubtype):'';
+        }}else{{
+          try{{
+            const nextRes=await apiFetch('/api/next_doc_no/'+PID+'/'+state.tab);
+            nextDocNo=(nextRes&&nextRes.next)?String(nextRes.next).trim():'';
+          }}catch(nextErr){{
+            console.warn('next_doc_no fetch failed after save:',nextErr);
+            nextDocNo='';
+          }}
+          if(!nextDocNo&&typeof suggestNextDocNoFromVisibleRows==='function'){{
+            nextDocNo=suggestNextDocNoFromVisibleRows()||'';
+          }}
+        }}
+        const titleEl=document.getElementById('rec-title');
+        if(titleEl)titleEl.textContent=window.t('form.add_title');
+        await buildForm(null,{{
+          defaultSubtype:preservedSubtype,
+          suggestedDocNo:nextDocNo,
+          stickyDefaults
+        }});
+        syncRecordSaveAddBtnVisibility(false);
+        const modalBody=document.querySelector('#rec-modal .mbody');
+        if(modalBody)modalBody.scrollTop=0;
+        const docEl=document.getElementById('f-docNo');
+        const focusTarget=(docEl&&!String(docEl.value||'').trim())
+          ? docEl
+          : (document.getElementById('f-title')||document.getElementById('f-subject')||docEl);
+        if(focusTarget&&typeof focusTarget.focus==='function')focusTarget.focus();
+      }}catch(postErr){{
+        console.warn('Post-save Save & Add Another reset failed:',postErr);
+        state.editId=null;
+        state.revisionDraftActive=false;
+        state.pendingDriveAttachments={{}};
+        toast(window.t('form.added'),'ok');
+        if(typeof closeM==='function')closeM('rec-modal');
+      }}finally{{
+        releaseRecordSave();
+      }}
+    }}else{{
+      closeM('rec-modal');const savedTab=state.tab;await loadRecords();await refreshCounts();toast(state.editId?window.t('form.updated'):window.t('form.added'),'ok');releaseRecordSave();
+    }}
   }}
   else {{toast(window.t('form.err_save'),'er');releaseRecordSave();}}
   }}catch(e){{
