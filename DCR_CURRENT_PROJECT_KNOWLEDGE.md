@@ -2,8 +2,19 @@
 
 **Repository:** `D:\DCR-dev` (synced with `D:\DCR` and `origin/main`)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone Commit:** `f7ed0fa` (merged via `fix/persist-all-departments-on-deploy` into `main`)  
+**Latest Merged Milestone Commit:** `fc0f3c5` (merged `feat/add-modal-layout-polish` `af6d165` into `main`)  
 **Release / Deployment Status:** `main` updated in `D:\DCR-dev` (awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+
+---
+
+## Completed Milestone: Add / Edit Document Modal UX Upgrade (`feat/add-modal-layout-polish`, `af6d165` → `fc0f3c5`)
+- **Phase 1 — Layout & Adaptive Grid (`html_render.py`):**
+  - Routed `subtype` / `legacySubtype` into `Core Register Fields` and introduced adaptive `.form-section-grid` rules (`.cols-2`, single-field full-width expansion, and orphan `span-2` promotion) while preserving `PR`, `LTR`, `NOC`, and `PTW` layouts.
+- **Phase 2 — Inline Tag Combobox (`html_render.py`, `i18n.py`):**
+  - Replaced `#f-free-*` inputs with a compact inline tag combobox inside `.ms-con` featuring live EN/AR filtering, explicit `Enter`/`+ Add` custom creation, exact-match-only blur/outside-click commit, canonical English status keys, self-cleaning document listeners, and readonly/RTL/Dark/mobile parity.
+- **Phase 3 — Smart Paste & Save & Add Another (`html_render.py`, `i18n.py`):**
+  - Added Smart Paste for Excel/Word multiline and tab-separated rows in `.sd-table`, and Add-mode-only `Save & Add Another` (`#rec-save-add-btn`) with sticky classification context, isolated post-save error handling, and automatic next `Doc No.` generation.
+- **Verification & Review:** Hardened with review fixes `M1`/`M2`/`L1`; verified by `test_add_modal_layout_polish.py`, `test_add_modal_combobox.py`, `test_add_modal_productivity.py`, `test_ds_item_table_and_drive_buttons.py`, `test_ptw_subtypes_structure.py`, `test_i18n.py`, and `py_compile`.
 
 ---
 
