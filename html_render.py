@@ -14121,26 +14121,46 @@ body.dark .pr-items-section{{background:#1e3147;color:#dbeafe;border-color:#3042
 @media(max-width:768px){{#sbar-center{{display:none}}}}
 .rz{{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize;z-index:1}}
 .rz:hover,.rz.rzg{{background:var(--ac)}}
-.ms-con{{border:1px solid var(--bd);border-radius:var(--rd);min-height:34px;padding:3px;
-  background:#fff;cursor:pointer;position:relative}}
-.ms-tag{{display:inline-flex;align-items:center;gap:3px;background:var(--pr);color:#fff;
-  border-radius:3px;padding:2px 7px;font-size:10px;margin:2px}}
-.ms-rm{{cursor:pointer;opacity:.7}}
+.ms-con{{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border:1.5px solid #cbd5e1;border-radius:8px;min-height:41px;padding:4px 8px;
+  background:#f8fafc;cursor:text;position:relative;box-sizing:border-box;transition:all 0.2s cubic-bezier(0.4,0,0.2,1);box-shadow:inset 0 1px 2px rgba(0,0,0,0.02)}}
+.ms-con:hover{{background:#ffffff;border-color:#94a3b8}}
+.ms-con:focus-within{{background:#ffffff;border-color:var(--brand-teal,#00b4a6);box-shadow:0 0 0 4px rgba(0,180,166,0.15)}}
+.ms-tag{{display:inline-flex;align-items:center;gap:4px;background:var(--pr);color:#fff;
+  border-radius:5px;padding:3px 8px;font-size:11px;font-weight:600;line-height:1.2;max-width:100%}}
+.ms-rm{{cursor:pointer;opacity:.75;font-size:10px;line-height:1;padding:0 1px}}
+.ms-rm:hover{{opacity:1}}
 .ms-ph{{color:var(--mu);font-size:11px;padding:3px 5px}}
-.ms-dd{{position:absolute;left:0;right:0;top:100%;background:#fff;border:1.5px solid var(--bd);
+.fg .ms-con .ms-inline-input,.ms-con .ms-inline-input{{flex:1 1 80px;min-width:60px;width:auto!important;border:none!important;background:transparent!important;box-shadow:none!important;padding:4px 4px!important;margin:0!important;font-size:13px!important;font-weight:500!important;color:var(--tx,#0f172a)!important;outline:none!important;border-radius:0!important;line-height:1.35!important;min-height:24px!important}}
+.fg .ms-con .ms-inline-input:hover,.fg .ms-con .ms-inline-input:focus,.ms-con .ms-inline-input:hover,.ms-con .ms-inline-input:focus{{border:none!important;background:transparent!important;box-shadow:none!important;outline:none!important}}
+.fg .ms-con .ms-inline-input::placeholder,.ms-con .ms-inline-input::placeholder{{color:var(--mu,#64748b)!important;font-weight:400!important}}
+html[dir="rtl"] .ms-con .ms-inline-input{{text-align:right}}
+.ms-dd{{position:absolute;left:0;right:0;top:calc(100% + 2px);background:#fff;border:1.5px solid var(--bd);
   border-radius:var(--rd);z-index:500;max-height:260px;overflow-y:auto;
-  box-shadow:0 8px 24px rgba(0,0,0,.12);margin-top:2px}}
+  box-shadow:0 8px 24px rgba(0,0,0,.12)}}
 .ms-opt{{padding:9px 12px;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f4f8}}
 .ms-opt:last-child{{border-bottom:none}}
 .ms-opt:hover{{background:#f0f4f8;color:var(--pr)}}
 .ms-opt.sel{{background:#eff6ff}}
-body.dark .ms-con{{background:#101a29;border-color:#304257;color:#e2e8f0}}
+.ms-opt-add{{color:var(--brand-teal,#00998c);font-weight:600;background:#f0fdfa}}
+.ms-opt-add:hover{{background:#ccfbf1;color:#0f766e}}
+.fg .ms-dd .ms-opt input[type="checkbox"]{{width:14px!important;height:14px!important;padding:0!important;margin:0!important;flex-shrink:0;pointer-events:none;box-shadow:none!important}}
+body.dark .ms-con{{background:#0f172a;border-color:#334155;color:#f8fafc}}
+body.dark .ms-con:hover{{background:#1e293b;border-color:#475569}}
+body.dark .ms-con:focus-within{{background:#1e293b;border-color:var(--brand-teal,#00b4a6);box-shadow:0 0 0 4px rgba(0,180,166,0.2)}}
+body.dark .fg .ms-con .ms-inline-input,body.dark .ms-con .ms-inline-input{{background:transparent!important;color:#f8fafc!important;border:none!important;box-shadow:none!important}}
+body.dark .fg .ms-con .ms-inline-input::placeholder,body.dark .ms-con .ms-inline-input::placeholder{{color:#94a3b8!important}}
 body.dark .ms-ph{{color:#9fb0c6}}
 body.dark .ms-dd{{background:#101a29;border-color:#304257;box-shadow:0 14px 36px rgba(0,0,0,.42)}}
 body.dark .ms-opt{{background:#101a29;color:#dbe7f3;border-bottom-color:#253648}}
 body.dark .ms-opt:hover{{background:#1e3147;color:#eef5ff}}
 body.dark .ms-opt.sel{{background:#17314d;color:#eef5ff}}
+body.dark .ms-opt-add{{background:#0f292a;color:#5eead4}}
+body.dark .ms-opt-add:hover{{background:#134e4a;color:#99f6e4}}
 body.dark .ms-opt input{{accent-color:#60a5fa}}
+@media(max-width:768px){{
+  .ms-con{{min-height:36px;padding:3px 6px}}
+  .fg .ms-con .ms-inline-input,.ms-con .ms-inline-input{{font-size:12px!important;min-width:50px}}
+}}
 .letter-flow{{position:relative;padding-left:10px}}
 .letter-flow-line{{position:absolute;left:13px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#d7e0e6,#c7d2da)}}
 .letter-node{{position:relative;padding-left:30px;margin-bottom:14px}}
@@ -14211,6 +14231,7 @@ body.dark #timeline-body [style*="linear-gradient(180deg,#d7e0e6"]{{background:l
 #rec-modal.rec-modal-readonly .record-modal-actions {{ justify-content: flex-end !important; }}
 #rec-modal.rec-modal-readonly .record-modal-actions #rec-cancel-btn {{ min-width: 120px !important; }}
 #rec-modal.rec-modal-readonly .ms-con {{ pointer-events: none !important; cursor: default !important; background: var(--bg, #f8fafc) !important; }}
+#rec-modal.rec-modal-readonly .ms-inline-input {{ display: none !important; }}
 #rec-modal.rec-modal-readonly .ms-rm {{ display: none !important; }}
 #rec-modal.rec-modal-readonly .ms-dd {{ display: none !important; }}
 #rec-modal.rec-modal-readonly input,
@@ -17584,33 +17605,10 @@ async function buildForm(row,opts={{}}){{
       grp.appendChild(sel);
     }}
     else if(col.col_type==='dropdown'&&col.list_name){{
-      // Add free-text input below multiselect
-      const wrapper=document.createElement('div');
       const isStatusCol = key==='status' || isStatusLikeField(col) || String(col.list_name||'').toLowerCase().includes('status');
       const activeSubCfg=getActiveSubtypeConfig();
       const initDropVal=(!row && activeSubCfg && key===activeSubCfg.colKey && opts.defaultSubtype) ? opts.defaultSubtype : val;
-      wrapper.appendChild(buildMS(key,state.lists[col.list_name]||[],initDropVal,isStatusCol));
-      const freeInp=document.createElement('input');
-      freeInp.id='f-free-'+key;freeInp.placeholder=window.t('form.custom_val_ph');
-      freeInp.style.cssText='margin-top:4px;width:100%;padding:5px 8px;border:1px dashed var(--bd);border-radius:var(--rd);font-size:11px;color:var(--mu);outline:none';
-      freeInp.title=window.t('form.custom_val_title');
-      bindDirectionalInput(freeInp);
-      freeInp.onchange=()=>{{
-        const v=freeInp.value.trim();
-        if(!v)return;
-        const ms=document.getElementById('f-'+key);
-        if(ms&&ms.classList.contains('ms-con')){{
-          const cur=ms.dataset.value||'';
-          const arr=cur?cur.split(', ').filter(Boolean):[];
-          if(!arr.includes(v))arr.push(v);
-          ms.dataset.value=arr.join(', ');
-          // Trigger re-render
-          ms.dispatchEvent(new Event('_update'));
-          freeInp.value='';
-        }}
-      }};
-      wrapper.appendChild(freeInp);
-      grp.appendChild(wrapper);
+      grp.appendChild(buildMS(key,state.lists[col.list_name]||[],initDropVal,isStatusCol));
     }}
     else if(col.col_type==='docno'){{
       const inp=document.createElement('input');inp.id='f-'+key;inp.className='bidi-ltr';
@@ -17724,6 +17722,7 @@ async function buildForm(row,opts={{}}){{
     }};
     formRoot.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('input',syncNoc));
     formRoot.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('change',syncNoc));
+    formRoot.querySelectorAll('.ms-con').forEach(el=>el.addEventListener('change',syncNoc));
     syncNoc();
   }}
   if(isPrTab){{
@@ -18458,51 +18457,191 @@ function getPrItemsFromEditor(){{
   }}
 
 function buildMS(key,options,init,isStatus){{
+  const optList=Array.isArray(options)?options:[];
   const parseMS=(raw)=>isStatus?splitStatusValues(raw):(raw?String(raw).split(',').map(s=>s.trim()).filter(Boolean):[]);
   let sel=parseMS(init);
   const con=document.createElement('div');con.className='ms-con';con.id='f-'+key;con.dataset.value=init||'';
   const disp=(v)=>isStatus&&window.tStatus?window.tStatus(v):v;
+  const resolveCanonical=(rawText)=>{{
+    const trimmed=String(rawText||'').trim();
+    if(!trimmed)return '';
+    const low=trimmed.toLowerCase();
+    for(const opt of optList){{
+      if(String(opt).trim().toLowerCase()===low)return opt;
+      if(String(disp(opt)).trim().toLowerCase()===low)return opt;
+    }}
+    if(isStatus){{
+      const statusPool=[];
+      if(typeof SC!=='undefined'&&SC)statusPool.push(...Object.keys(SC));
+      if(typeof state!=='undefined'&&state?.lists?.status&&Array.isArray(state.lists.status))statusPool.push(...state.lists.status);
+      for(const k of statusPool){{
+        if(String(k).trim().toLowerCase()===low)return k;
+        if(String(disp(k)).trim().toLowerCase()===low)return k;
+      }}
+    }}
+    return trimmed;
+  }};
+  const inp=document.createElement('input');
+  inp.type='text';
+  inp.className='ms-inline-input';
+  inp.autocomplete='off';
+  inp.setAttribute('aria-label',key);
+  if(typeof bindDirectionalInput==='function')bindDirectionalInput(inp);
+  con.appendChild(inp);
+  let dd=null;
+  function updatePlaceholder(){{
+    const ph=window.t?window.t('form.ms_placeholder'):'Select or type...';
+    inp.placeholder=sel.length?'':((ph&&ph!=='form.ms_placeholder')?ph:'Select or type...');
+  }}
   function render(){{
-    con.innerHTML='';
+    Array.from(con.children||[]).forEach(ch=>{{
+      if(ch&&ch.classList&&ch.classList.contains('ms-tag')){{
+        if(typeof ch.remove==='function')ch.remove();
+        else if(typeof con.removeChild==='function')con.removeChild(ch);
+      }}
+    }});
     sel.forEach(v=>{{
       const t=document.createElement('span');t.className='ms-tag';
-      t.innerHTML=`${{escHtml(disp(v))}} <span class="ms-rm" data-v="${{escHtml(v)}}">✕</span>`;
-      t.querySelector('.ms-rm').onclick=e=>{{e.stopPropagation();sel.splice(sel.indexOf(v),1);con.dataset.value=sel.join(', ');render();con.dispatchEvent(new Event('change'));}};
-      con.appendChild(t);
+      const lbl=document.createElement('span');lbl.textContent=disp(v);
+      const rm=document.createElement('span');rm.className='ms-rm';rm.dataset.v=v;rm.textContent='✕';
+      rm.onclick=e=>{{
+        if(e&&e.stopPropagation)e.stopPropagation();
+        const idx=sel.indexOf(v);
+        if(idx>=0)sel.splice(idx,1);
+        con.dataset.value=sel.join(', ');
+        render();
+        if(dd)renderDD();
+        con.dispatchEvent(new Event('change',{{bubbles:true}}));
+      }};
+      t.appendChild(lbl);t.appendChild(rm);
+      con.insertBefore(t,inp);
     }});
-    if(!sel.length)con.innerHTML=`<span class="ms-ph">${{escHtml(window.t('form.ms_placeholder'))}}</span>`;
     con.dataset.value=sel.join(', ');
+    updatePlaceholder();
   }}
+  function commitValue(rawText){{
+    const trimmed=String(rawText||'').trim();
+    if(!trimmed)return false;
+    const canonical=resolveCanonical(trimmed);
+    const exists=sel.some(v=>String(v).trim().toLowerCase()===canonical.toLowerCase());
+    if(!exists)sel.push(canonical);
+    inp.value='';
+    con.dataset.value=sel.join(', ');
+    render();
+    con.dispatchEvent(new Event('change',{{bubbles:true}}));
+    return true;
+  }}
+  function closeDD(){{
+    if(!dd)return;
+    if(typeof dd.remove==='function')dd.remove();
+    else if(typeof con.removeChild==='function')con.removeChild(dd);
+    dd=null;
+  }}
+  function renderDD(){{
+    const others=document.querySelectorAll?document.querySelectorAll('.ms-dd'):[];
+    Array.from(others||[]).forEach(other=>{{
+      if(other&&other!==dd){{
+        if(typeof other.remove==='function')other.remove();
+        else if(other.parentElement&&typeof other.parentElement.removeChild==='function')other.parentElement.removeChild(other);
+      }}
+    }});
+    if(!dd){{
+      dd=document.createElement('div');dd.className='ms-dd';
+      dd.addEventListener('mousedown',ev=>{{if(ev&&ev.preventDefault)ev.preventDefault();}});
+      con.appendChild(dd);
+    }}
+    dd.innerHTML='';
+    const rawQ=String(inp.value||'').trim();
+    const lowQ=rawQ.toLowerCase();
+    const filtered=optList.filter(opt=>{{
+      if(!lowQ)return true;
+      return String(opt).toLowerCase().includes(lowQ)||String(disp(opt)).toLowerCase().includes(lowQ);
+    }});
+    filtered.forEach(opt=>{{
+      const isSel=sel.some(v=>String(v).trim().toLowerCase()===String(opt).trim().toLowerCase());
+      const it=document.createElement('div');
+      it.className='ms-opt'+(isSel?' sel':'');
+      const chk=document.createElement('input');chk.type='checkbox';chk.checked=isSel;chk.style.cssText='flex-shrink:0;width:14px;height:14px;pointer-events:none';
+      const lbl=document.createElement('span');lbl.textContent=disp(opt);lbl.style.flex='1';
+      it.appendChild(chk);it.appendChild(lbl);
+      it.onclick=ev=>{{
+        if(ev&&ev.stopPropagation)ev.stopPropagation();
+        const idx=sel.findIndex(v=>String(v).trim().toLowerCase()===String(opt).trim().toLowerCase());
+        if(idx>=0)sel.splice(idx,1);else sel.push(opt);
+        inp.value='';
+        con.dataset.value=sel.join(', ');
+        render();
+        renderDD();
+        con.dispatchEvent(new Event('change',{{bubbles:true}}));
+      }};
+      dd.appendChild(it);
+    }});
+    const exactMatch=rawQ&&optList.some(opt=>String(opt).trim().toLowerCase()===lowQ||String(disp(opt)).trim().toLowerCase()===lowQ);
+    if(rawQ&&!exactMatch){{
+      const addRow=document.createElement('div');
+      addRow.className='ms-opt ms-opt-add';
+      const addTpl=window.t?window.t('form.ms_add_custom',{{value:rawQ}}):'';
+      addRow.textContent=(addTpl&&addTpl!=='form.ms_add_custom')?addTpl:`+ Add '${{rawQ}}'`;
+      addRow.onclick=ev=>{{
+        if(ev&&ev.stopPropagation)ev.stopPropagation();
+        commitValue(rawQ);
+        renderDD();
+      }};
+      dd.appendChild(addRow);
+    }}
+  }}
+  function openDD(){{
+    con.style.position='relative';
+    renderDD();
+  }}
+  con._msFlush=()=>commitValue(inp.value);
+  con.addEventListener('_flush',()=>{{commitValue(inp.value);}});
   con.addEventListener('_update',()=>{{
     const nextVal=String(con.dataset.value||'');
     sel=parseMS(nextVal);
     render();
-    con.dispatchEvent(new Event('change'));
+    if(dd)renderDD();
+    con.dispatchEvent(new Event('change',{{bubbles:true}}));
+  }});
+  inp.addEventListener('focus',()=>{{openDD();}});
+  inp.addEventListener('input',()=>{{openDD();}});
+  inp.addEventListener('keydown',e=>{{
+    if(e.key==='Enter'){{
+      if(e.preventDefault)e.preventDefault();
+      if(e.stopPropagation)e.stopPropagation();
+      if(String(inp.value||'').trim()){{
+        commitValue(inp.value);
+        if(dd)renderDD();
+      }}
+    }}else if(e.key==='Backspace'&&!inp.value&&sel.length){{
+      if(e.preventDefault)e.preventDefault();
+      sel.pop();
+      con.dataset.value=sel.join(', ');
+      render();
+      if(dd)renderDD();
+      con.dispatchEvent(new Event('change',{{bubbles:true}}));
+    }}else if(e.key==='Escape'){{
+      if(e.stopPropagation)e.stopPropagation();
+      closeDD();
+    }}
+  }});
+  inp.addEventListener('blur',()=>{{
+    if(String(inp.value||'').trim())commitValue(inp.value);
+    closeDD();
   }});
   con.onclick=e=>{{
-    if(e.target.classList.contains('ms-rm'))return;
-    const ex=document.querySelector('.ms-dd');if(ex){{ex.remove();return;}}
-    const dd=document.createElement('div');dd.className='ms-dd';
-    dd.style.cssText='position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:500;max-height:260px;overflow-y:auto';
-    options.forEach(opt=>{{
-      const it=document.createElement('div');
-      it.className='ms-opt'+(sel.includes(opt)?' sel':'');
-      const chk=document.createElement('input');chk.type='checkbox';chk.checked=sel.includes(opt);chk.style.cssText='flex-shrink:0;width:14px;height:14px;pointer-events:none';
-      const lbl=document.createElement('span');lbl.textContent=disp(opt);lbl.style.flex='1';
-      it.appendChild(chk);it.appendChild(lbl);
-      it.onclick=ev=>{{
-        ev.stopPropagation();
-        if(sel.includes(opt))sel.splice(sel.indexOf(opt),1);else sel.push(opt);
-        con.dataset.value=sel.join(', ');render();
-        chk.checked=sel.includes(opt);
-        it.classList.toggle('sel',sel.includes(opt));
-        con.dispatchEvent(new Event('change'));
-      }};
-      dd.appendChild(it);
-    }});
-    con.style.position='relative';con.appendChild(dd);
+    if(e&&e.target&&e.target.classList&&e.target.classList.contains('ms-rm'))return;
+    if(dd&&((e&&e.target===dd)||(dd.contains&&dd.contains(e&&e.target))))return;
+    if(typeof inp.focus==='function')inp.focus();
+    openDD();
   }};
-  document.addEventListener('click',e=>{{if(!con.contains(e.target))con.querySelector('.ms-dd')?.remove();}},true);
+  document.addEventListener('click',e=>{{
+    const tgt=e?e.target:null;
+    if(tgt===con||tgt===inp||(con.contains&&con.contains(tgt)))return;
+    if(dd&&(tgt===dd||(dd.contains&&dd.contains(tgt))))return;
+    if(String(inp.value||'').trim())commitValue(inp.value);
+    closeDD();
+  }},true);
   render();return con;
 }}
 
@@ -22806,7 +22945,11 @@ async function saveRecord(){{
   for(const col of allCols){{
     if(AUTO.has(col.col_key))continue;
     const el=document.getElementById('f-'+col.col_key);if(!el)continue;
-      if(el.classList.contains('ms-con'))data[col.col_key]=el.dataset.value||'';
+      if(el.classList.contains('ms-con')){{
+        if(typeof el._msFlush==='function')el._msFlush();
+        else el.dispatchEvent(new Event('_flush'));
+        data[col.col_key]=el.dataset.value||'';
+      }}
       else if(el.classList.contains('json-data-field')) {{
         const v = el.value.trim();
         if(v.startsWith('[')) {{ try {{ data[col.col_key] = JSON.parse(v); }} catch(e) {{ data[col.col_key] = v; }} }}
@@ -22819,7 +22962,15 @@ async function saveRecord(){{
     for(const extraKey of ['bodyPart','bodyRegion','bodyCoords']){{
       if(Object.prototype.hasOwnProperty.call(data, extraKey))continue;
       const exEl=document.getElementById('f-'+extraKey);
-      if(exEl)data[extraKey]=exEl.classList.contains('ms-con')?(exEl.dataset.value||''):(exEl.value||'').trim();
+      if(exEl){{
+        if(exEl.classList.contains('ms-con')){{
+          if(typeof exEl._msFlush==='function')exEl._msFlush();
+          else exEl.dispatchEvent(new Event('_flush'));
+          data[extraKey]=exEl.dataset.value||'';
+        }}else{{
+          data[extraKey]=(exEl.value||'').trim();
+        }}
+      }}
     }}
   }}
   if(isLTRTab()){{
