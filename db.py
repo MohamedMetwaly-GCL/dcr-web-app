@@ -408,6 +408,7 @@ ALTER TABLE projects ADD COLUMN IF NOT EXISTS workspace_id TEXT DEFAULT 'ENG';
 CREATE INDEX IF NOT EXISTS idx_projects_workspace ON projects(workspace_id);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_workspace TEXT DEFAULT 'ENG';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS can_download BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS can_view_drive_links BOOLEAN;
 """
 
 DEFAULT_OM_DOC_TYPES = [
@@ -903,16 +904,45 @@ def verify_pw(username: str, pw: str) -> bool:
         return True
     return False
 
+def resolve_can_view_drive_links(role, raw_value=None):
+    """Single source-of-truth resolver for per-user Direct Drive Links permission.
+
+    Policy:
+      - superadmin: always True
+      - explicit boolean value (raw_value is not None): bool(raw_value)
+      - NULL / legacy rows: True if role == 'admin' else False
+    """
+    r = str(role or "").strip().lower()
+    if r == "superadmin":
+        return True
+    if raw_value is not None:
+        return bool(raw_value)
+    return r == "admin"
+
 def get_user(username):
     return q("SELECT * FROM users WHERE username=%s", (username,), one=True)
 
 def get_all_users():
-    return q("SELECT username, role, email, COALESCE(primary_workspace, 'ENG') as primary_workspace, COALESCE(can_download, FALSE) as can_download FROM users ORDER BY username")
+    rows = q(
+        "SELECT username, role, email, COALESCE(primary_workspace, 'ENG') as primary_workspace, "
+        "COALESCE(can_download, FALSE) as can_download, can_view_drive_links "
+        "FROM users ORDER BY username"
+    )
+    for r in (rows or []):
+        if isinstance(r, dict):
+            r["can_view_drive_links"] = resolve_can_view_drive_links(r.get("role"), r.get("can_view_drive_links"))
+    return rows
 
-def add_user(username, pw, role="viewer", email=None, primary_workspace="ENG", can_download=False):
+def add_user(username, pw, role="viewer", email=None, primary_workspace="ENG", can_download=False, can_view_drive_links=None):
+    if can_view_drive_links is not None and not isinstance(can_view_drive_links, bool):
+        raise ValueError("can_view_drive_links must be a boolean")
     ws = primary_workspace or "ENG"
-    exe("INSERT INTO users(username,pw_hash,role,email,primary_workspace,can_download) VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
-        (username, hash_pw(pw), role, email, ws, bool(can_download)))
+    resolved_drive = resolve_can_view_drive_links(role, can_view_drive_links)
+    exe(
+        "INSERT INTO users(username,pw_hash,role,email,primary_workspace,can_download,can_view_drive_links) "
+        "VALUES(%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+        (username, hash_pw(pw), role, email, ws, bool(can_download), resolved_drive),
+    )
     assign_user_workspace(username, ws, role)
 
 def delete_user(username):
@@ -938,6 +968,30 @@ def set_user_email(username, email):
 def set_user_can_download(username, can_download=False):
     exe("UPDATE users SET can_download=%s WHERE username=%s", (bool(can_download), username))
     return True
+
+def set_user_can_view_drive_links(username, can_view_drive_links):
+    if not isinstance(can_view_drive_links, bool):
+        raise ValueError("can_view_drive_links must be a boolean")
+    exe("UPDATE users SET can_view_drive_links=%s WHERE username=%s", (can_view_drive_links, username))
+    return True
+
+def can_user_view_drive_links(username=None, user_obj=None):
+    """Check if a user is permitted to view/copy direct Google Drive links."""
+    try:
+        u = None
+        if isinstance(user_obj, dict) and "can_view_drive_links" in user_obj:
+            u = user_obj
+        else:
+            uname = username or (user_obj.get("username") if isinstance(user_obj, dict) else None)
+            if uname:
+                u = get_user(uname)
+            if not u and isinstance(user_obj, dict):
+                u = user_obj
+        if not u or not isinstance(u, dict):
+            return False
+        return resolve_can_view_drive_links(u.get("role"), u.get("can_view_drive_links"))
+    except Exception:
+        return False
 
 def can_user_download(username, project_id=None):
     """Check if a user is permitted to download files (workspace-aware when project_id is provided)."""
@@ -1177,9 +1231,10 @@ def get_users_for_admin(admin_username):
     if not u:
         return []
     if str(u.get("role", "")).strip().lower() == "superadmin":
-        return q("""
+        rows = q("""
             SELECT u.username, u.role, u.email, COALESCE(u.primary_workspace, 'ENG') as primary_workspace,
                    COALESCE(u.can_download, FALSE) as can_download,
+                   u.can_view_drive_links,
                    COALESCE(
                        (SELECT json_agg(json_build_object('workspace_id', uw.workspace_id, 'role', uw.role))
                         FROM user_workspaces uw WHERE uw.username = u.username), '[]'::json
@@ -1187,6 +1242,10 @@ def get_users_for_admin(admin_username):
             FROM users u
             ORDER BY u.username
         """)
+        for r in (rows or []):
+            if isinstance(r, dict):
+                r["can_view_drive_links"] = resolve_can_view_drive_links(r.get("role"), r.get("can_view_drive_links"))
+        return rows
 
     admin_ws = get_admin_workspaces_for_user(admin_username)
     if not admin_ws:
@@ -1195,6 +1254,7 @@ def get_users_for_admin(admin_username):
     rows = q("""
         SELECT u.username, u.role, u.email, COALESCE(u.primary_workspace, 'ENG') as primary_workspace,
                COALESCE(u.can_download, FALSE) as can_download,
+               u.can_view_drive_links,
                COALESCE(
                    (SELECT json_agg(json_build_object('workspace_id', uw.workspace_id, 'role', uw.role))
                     FROM user_workspaces uw WHERE uw.username = u.username), '[]'::json
@@ -1210,6 +1270,9 @@ def get_users_for_admin(admin_username):
           )
         ORDER BY u.username
     """, (admin_ws, admin_ws))
+    for r in (rows or []):
+        if isinstance(r, dict):
+            r["can_view_drive_links"] = resolve_can_view_drive_links(r.get("role"), r.get("can_view_drive_links"))
     return rows
 
 # ── Sessions ──────────────────────────────────────────────────

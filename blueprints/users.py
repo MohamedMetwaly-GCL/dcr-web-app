@@ -100,6 +100,9 @@ def api_users():
         if allowed_pids is not None:
             projs = [p for p in projs if p.get("project_id") in allowed_pids]
         usr["projects"] = projs
+        usr["can_view_drive_links"] = db.resolve_can_view_drive_links(
+            usr.get("role"), usr.get("can_view_drive_links")
+        )
     return jsonify(users)
 
 
@@ -147,10 +150,22 @@ def api_users_action():
             return jsonify(ok=False, error="User already exists"), 409
 
         can_dl = bool(data.get("can_download", False))
-        db.add_user(uname, pw, role, email, primary_workspace=ws_id, can_download=can_dl)
+        raw_drive = data.get("can_view_drive_links", None)
+        if "can_view_drive_links" in data and raw_drive is not None:
+            if not isinstance(raw_drive, bool):
+                return jsonify(ok=False, error="can_view_drive_links must be a boolean"), 400
+            can_drive = True if role == "superadmin" else raw_drive
+        else:
+            can_drive = db.resolve_can_view_drive_links(role, None)
+        db.add_user(
+            uname, pw, role, email,
+            primary_workspace=ws_id,
+            can_download=can_dl,
+            can_view_drive_links=can_drive,
+        )
         db.log_action(u["username"], "USER_CREATE",
-                      detail=f"Created user '{uname}' (Role: {role}, Dept: {ws_id}, Email: {email or '—'})")
-        return jsonify(ok=True)
+                      detail=f"Created user '{uname}' (Role: {role}, Dept: {ws_id}, DriveLinks: {can_drive}, Email: {email or '—'})")
+        return jsonify(ok=True, can_view_drive_links=can_drive)
 
     if action == "delete":
         uname = str(data.get("username") or "").strip().lower()
@@ -186,6 +201,26 @@ def api_users_action():
         db.log_action(u["username"], "DOWNLOAD_PERM_UPDATE",
                       detail=f"Set file download permission for '{uname}' to {status_txt}")
         return jsonify(ok=True, can_download=can_dl)
+
+    if action in ("toggle_drive_links_permission", "update_drive_links_permission"):
+        uname = str(data.get("username") or "").strip().lower()
+        raw_drive = data.get("can_view_drive_links")
+        if not isinstance(raw_drive, bool):
+            return jsonify(ok=False, error="can_view_drive_links must be a boolean"), 400
+        target_user = db.get_user(uname)
+        if not target_user:
+            return jsonify(ok=False, error="User not found"), 404
+        if target_user.get("role") == "superadmin" or uname == "admin":
+            return jsonify(ok=False, error="Superadmin permissions cannot be modified"), 400
+        allowed, err_resp = _can_manage_target_user(u, target_user, admin_ws_upper, require_exclusive_workspace=True)
+        if not allowed:
+            return err_resp
+
+        db.set_user_can_view_drive_links(uname, raw_drive)
+        status_txt = "Enabled" if raw_drive else "Disabled"
+        db.log_action(u["username"], "DRIVE_LINKS_PERM_UPDATE",
+                      detail=f"Set direct Google Drive links permission for '{uname}' to {status_txt}")
+        return jsonify(ok=True, can_view_drive_links=raw_drive)
 
     if action == "change_password":
         uname = str(data.get("username") or "").strip().lower()
@@ -391,6 +426,38 @@ def api_users_action():
     return jsonify(ok=False, error="Unknown action"), 400
 
 
+@users_bp.route("/api/users/<username>", methods=["PUT", "PATCH"])
+@require_admin
+def api_user_update(username):
+    data = request.get_json(silent=True) or {}
+    uname = str(username or "").strip().lower()
+    u = current_user() or {"username": "admin"}
+    is_super = is_superadmin(u)
+    admin_ws = db.get_admin_workspaces_for_user(u["username"]) if not is_super else []
+    admin_ws_upper = [str(w).strip().upper() for w in (admin_ws or []) if str(w).strip()]
+
+    target_user = db.get_user(uname)
+    if not target_user:
+        return jsonify(ok=False, error="User not found"), 404
+
+    if "can_view_drive_links" in data:
+        raw_drive = data.get("can_view_drive_links")
+        if not isinstance(raw_drive, bool):
+            return jsonify(ok=False, error="can_view_drive_links must be a boolean"), 400
+        if target_user.get("role") == "superadmin" or uname == "admin":
+            return jsonify(ok=False, error="Superadmin permissions cannot be modified"), 400
+        allowed, err_resp = _can_manage_target_user(u, target_user, admin_ws_upper, require_exclusive_workspace=True)
+        if not allowed:
+            return err_resp
+        db.set_user_can_view_drive_links(uname, raw_drive)
+        status_txt = "Enabled" if raw_drive else "Disabled"
+        db.log_action(u["username"], "DRIVE_LINKS_PERM_UPDATE",
+                      detail=f"Set direct Google Drive links permission for '{uname}' to {status_txt}")
+        return jsonify(ok=True, username=uname, can_view_drive_links=raw_drive)
+
+    return jsonify(ok=False, error="No supported fields provided"), 400
+
+
 @users_bp.route("/api/users/<username>/projects")
 @require_admin
 def api_user_projects(username):
@@ -516,15 +583,16 @@ def api_workspaces():
 def api_whoami():
     u = current_user()
     if not u:
-        return jsonify(username="guest", role="guest", is_superadmin=False, projects=[], dc_projects=[], workspaces=[])
+        return jsonify(username="guest", role="guest", is_superadmin=False, can_view_drive_links=False, projects=[], dc_projects=[], workspaces=[])
     projs = get_allowed_project_ids(u)
     user_ws = db.get_user_workspaces(u["username"])
     is_super = is_superadmin(u)
+    can_drive = bool(db.can_user_view_drive_links(u.get("username"), user_obj=u))
     if u["role"] in ("superadmin", "admin"):
-        return jsonify(username=u["username"], role=u["role"], is_superadmin=is_super, projects=projs, dc_projects=[], workspaces=user_ws)
+        return jsonify(username=u["username"], role=u["role"], is_superadmin=is_super, can_view_drive_links=can_drive, projects=projs, dc_projects=[], workspaces=user_ws)
     user_projects = db.get_user_projects(u["username"])
     dc_projects = [p["project_id"] for p in user_projects if p.get("is_dc")]
-    return jsonify(username=u["username"], role=u["role"], is_superadmin=is_super, projects=projs, dc_projects=dc_projects, workspaces=user_ws)
+    return jsonify(username=u["username"], role=u["role"], is_superadmin=is_super, can_view_drive_links=can_drive, projects=projs, dc_projects=dc_projects, workspaces=user_ws)
 
 
 @users_bp.route("/api/change_password", methods=["POST"])

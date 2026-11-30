@@ -137,17 +137,24 @@ def _context(record_id, slot):
             selected_rev = want_rev
             is_current_rev = False
 
+    can_drive = bool(db.can_user_view_drive_links(u.get("username"), user_obj=u))
     url = str(entry.get("url") or "")
     if entry.get("is_folder") or "/folders/" in url:
         m = re.search(r"/folders/([a-zA-Z0-9_-]+)", url)
         target_id = entry.get("folder_id") or entry.get("file_id") or (m.group(1) if m else "")
         kind = "folder"
+        canonical_url = url if (url and "/folders/" in url) else (
+            f"https://drive.google.com/drive/folders/{target_id}" if target_id else ""
+        )
     else:
         target_id = entry.get("file_id") or attachments.extract_file_id(url)
         kind = "file"
+        canonical_url = url if url else (
+            f"https://drive.google.com/file/d/{target_id}/view" if target_id else ""
+        )
     if not target_id:
         return None, (jsonify(error="Attachment has no Drive id",
-                              fallback_url=url if (is_superadmin(u) or entry.get("legacy")) else ""), 404)
+                              fallback_url=url if can_drive else ""), 404)
 
     can_dl = bool(can_edit(pid) or _is_workspace_admin(u, pid) or (hasattr(db, "can_user_download") and db.can_user_download(u.get("username"), pid)))
     rev_query = None if is_current_rev else str(selected_rev)
@@ -168,7 +175,7 @@ def _context(record_id, slot):
     ]
     ctx = dict(
         user=u, rec=rec, pid=pid, dt_id=dt_id, slot=slot, entry=entry, kind=kind, target_id=target_id,
-        can_download=can_dl, can_open_drive=_is_workspace_admin(u, pid), url=url,
+        can_download=can_dl, can_open_drive=can_drive, url=canonical_url,
         rev=selected_rev, rev_label=attachments.format_rev_label(selected_rev),
         is_current_rev=is_current_rev, rev_query=rev_query, revisions=revisions_summary,
     )
@@ -239,7 +246,7 @@ def _list_folder(token, http, folder_id, doc_no="", stored_files=None):
     return out[:MAX_FOLDER_FILES]
 
 
-def _file_dict(f, rid, slot, can_dl, rev_query=None):
+def _file_dict(f, rid, slot, can_dl, rev_query=None, can_open_drive=False):
     kind = preview_kind(f.get("name"), f.get("mimeType"))
     fid_q = quote(str(f["id"]), safe="")
     rid_q = quote(rid, safe="")
@@ -252,7 +259,7 @@ def _file_dict(f, rid, slot, can_dl, rev_query=None):
     dl_url = ""
     if can_dl:
         dl_url = base + "?dl=1" + ("&" + rev_q if rev_q else "")
-    drive_embed_url = "https://drive.google.com/file/d/%s/preview" % fid_q
+    drive_embed_url = ("https://drive.google.com/file/d/%s/preview" % fid_q) if can_open_drive else ""
     return {
         "id": f["id"],
         "name": fname,
@@ -322,7 +329,7 @@ def api_view_info(record_id, slot):
             files = [meta]
     except drive_upload.DriveUploadError as e:
         return jsonify(ok=False, error=str(e), hint=e.hint,
-                       fallback_url=ctx["url"] if (ctx["can_open_drive"] or ctx["entry"].get("legacy")) else ""), 502
+                       fallback_url=ctx["url"] if ctx["can_open_drive"] else ""), 502
     entry = ctx["entry"]
     name = entry.get("folder_name") or entry.get("file_name") or (files[0].get("name") if files else "Document")
     rev_q = ctx.get("rev_query")
@@ -336,7 +343,7 @@ def api_view_info(record_id, slot):
         ok=True, kind=ctx["kind"], slot=ctx["slot"], name=name,
         rev=ctx.get("rev", 0), rev_label=ctx.get("rev_label", "REV00"),
         is_current_rev=ctx.get("is_current_rev", True), revisions=ctx.get("revisions", []),
-        files=[_file_dict(f, rid, ctx["slot"], ctx["can_download"], rev_query=rev_q) for f in files],
+        files=[_file_dict(f, rid, ctx["slot"], ctx["can_download"], rev_query=rev_q, can_open_drive=ctx["can_open_drive"]) for f in files],
         total_size=sum(int(f.get("size") or 0) for f in files),
         can_download=ctx["can_download"], can_open_drive=ctx["can_open_drive"],
         drive_url=ctx["url"] if ctx["can_open_drive"] else "",

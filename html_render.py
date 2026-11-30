@@ -3307,6 +3307,16 @@ body.dark .uact-btn.dl-restricted {
   color: #cbd5e1 !important;
   border-color: #334155 !important;
 }
+body.dark .uact-btn.adm-drive-toggle.drive-on, body.dark .user-tbl .adm-drive-badge.adm-drive-on {
+  background: rgba(37, 99, 235, 0.22) !important;
+  color: #93c5fd !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+}
+body.dark .uact-btn.adm-drive-toggle.drive-off, body.dark .user-tbl .adm-drive-badge.adm-drive-off {
+  background: rgba(100, 116, 139, 0.16) !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
 body.dark .user-tbl .badge[style*="#f1f5f9"] {
   background: #1e293b !important;
   color: #cbd5e1 !important;
@@ -5322,10 +5332,21 @@ async function openAdmin() {
             <span>${escHtml(_admT('admin.lbl_allow_dl', null, 'Allow 📥'))}</span>
           </label>
         </div>
+        <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_drive_links', null, 'Direct Drive Links'))}</label>
+          <label style="display:flex;align-items:center;gap:4px;height:28px;font-size:11px;font-weight:600;cursor:pointer;background:var(--bg,#f8fafc);border:1px solid var(--bd,#cbd5e1);padding:0 8px;border-radius:4px;white-space:nowrap;">
+            <input type="checkbox" id="nu-can-drive-links" style="cursor:pointer;margin:0;">
+            <span>🔗 ${escHtml(_admT('admin.lbl_drive_links', null, 'Direct Drive Links'))}</span>
+          </label>
+        </div>
         <button class="btn btn-pr btn-sm" onclick="submitAddUser()" style="height:30px;padding:0 12px;">${escHtml(_admT('common.create', null, 'Create'))}</button>
       </div>
     `;
     usersView.appendChild(addCard);
+    const nuRoleSel = addCard.querySelector('#nu-role');
+    if (nuRoleSel) {
+      nuRoleSel.addEventListener('change', () => syncAddUserDriveLinkDefault());
+    }
+    syncAddUserDriveLinkDefault();
     
     // 3. Collapsible Sequence Gap Audit Card
     const auditCard = document.createElement('div');
@@ -5383,12 +5404,23 @@ async function openAdmin() {
   }
 }
 
+function syncAddUserDriveLinkDefault() {
+  const roleSel = document.getElementById('nu-role');
+  const chk = document.getElementById('nu-can-drive-links');
+  if (!roleSel || !chk) return;
+  const r = String(roleSel.value || 'viewer').trim().toLowerCase();
+  const isDefaultOn = (r === 'admin' || r === 'superadmin');
+  chk.checked = isDefaultOn;
+  chk.disabled = (r === 'superadmin');
+}
+
 function toggleAddUserCard() {
   const card = document.getElementById('admin-add-card');
   if (card) {
     const isHidden = card.style.display === 'none';
     card.style.display = isHidden ? 'block' : 'none';
     if (isHidden) {
+      syncAddUserDriveLinkDefault();
       const nameInput = document.getElementById('nu-name');
       if (nameInput) nameInput.focus();
     }
@@ -6348,8 +6380,24 @@ function renderAdminTable() {
               ? _admT('admin.lock_admin', null, '🔒 Admin')
               : _admT('admin.badge_multi_dept', null, '🌐 Multi-Dept')));
 
+    const canDriveLinks = (u.role === 'superadmin' || u.username === 'admin')
+      ? true
+      : (typeof u.can_view_drive_links === 'boolean' ? u.can_view_drive_links : (effectiveRole === 'admin'));
+    const drivePill = (isSuperAdminUser || u.username === 'admin')
+      ? `<span class="badge adm-drive-badge adm-drive-on" title="${escHtml(_admT('admin.drive_links_always_title', null, 'Direct Drive Links are always enabled for Super Admin'))}" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:10px;padding:2px 6px;font-weight:700;">${escHtml(_admT('admin.drive_links_always', null, '🔗 Drive: Always'))}</span>`
+      : (canEditGlobalAccount
+        ? `<button type="button" class="uact-btn adm-drive-toggle ${canDriveLinks ? 'drive-on' : 'drive-off'}"
+                 onclick="toggleUserDriveLinksPerm('${escHtml(u.username)}', ${!canDriveLinks})"
+                 title="${escHtml(canDriveLinks ? _admT('admin.drive_links_on_title', null, 'Direct Drive Links: Enabled (Click to Disable)') : _admT('admin.drive_links_off_title', null, 'Direct Drive Links: Disabled (Click to Enable)'))}"
+                 style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;font-size:10.5px;font-weight:700;border-radius:6px;cursor:pointer;${canDriveLinks ? 'background:#eff6ff;color:#1d4ed8;border:1px solid #60a5fa;' : 'background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;'}">
+           <span>${canDriveLinks ? '🔗' : '🚫'}</span>
+           <span>${escHtml(canDriveLinks ? _admT('admin.drive_links_on', null, 'Drive Links: ON') : _admT('admin.drive_links_off', null, 'Drive Links: OFF'))}</span>
+         </button>`
+        : `<span class="badge adm-drive-badge ${canDriveLinks ? 'adm-drive-on' : 'adm-drive-off'}" title="${escHtml(_admT('admin.drive_links_global_title', null, 'Direct Drive Links setting managed by Super Admin'))}" style="background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};color:${canDriveLinks ? '#1d4ed8' : '#64748b'};border:1px solid ${canDriveLinks ? '#bfdbfe' : '#cbd5e1'};font-size:10px;padding:2px 6px;font-weight:700;">${canDriveLinks ? '🔗 ' : '🚫 '}${escHtml(canDriveLinks ? _admT('admin.drive_links_on', null, 'Drive Links: ON') : _admT('admin.drive_links_off', null, 'Drive Links: OFF'))}</span>`);
+
     let actionsHtml = `
-      <div class="user-tbl-actions-cell" style="display:flex;gap:6px;justify-content:flex-end;align-items:center;">
+      <div class="user-tbl-actions-cell" style="display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap;">
+        ${drivePill}
         ${dlPill}
         ${canManagePerms ? `
           <button class="uact-btn uact-btn-perm" id="perm-btn-${escHtml(u.username)}" onclick="openPermissionsModal('${escHtml(u.username)}')" title="${escHtml(_admT('admin.btn_permissions_title', null, 'Manage project & contract permissions'))}">
@@ -6421,6 +6469,44 @@ async function toggleUserDownloadPerm(username, canDownload, fromModal = false) 
     if (fromModal) {
       const chk = document.getElementById('perm-modal-dl-toggle');
       if (chk) chk.checked = !canDownload;
+    }
+  }
+}
+
+async function toggleUserDriveLinksPerm(username, canViewDriveLinks, fromModal = false) {
+  try {
+    const r = await apiFetch('/api/users', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'toggle_drive_links_permission',
+        username: username,
+        can_view_drive_links: !!canViewDriveLinks
+      })
+    });
+    if (r && r.ok) {
+      const u = (_ADMIN_DATA.users || []).find(x => x.username === username);
+      if (u) {
+        u.can_view_drive_links = !!canViewDriveLinks;
+      }
+      toast(canViewDriveLinks
+        ? _admT('admin.toast_drive_links_enabled', { user: username }, '🔗 Direct Drive Links enabled for ' + username)
+        : _admT('admin.toast_drive_links_disabled', { user: username }, '🔒 Direct Drive Links disabled for ' + username), 'ok');
+      renderAdminTable();
+      if (fromModal && window._ACTIVE_PERM_USER === username) {
+        openPermissionsModal(username);
+      }
+    } else {
+      toast((r && r.error) || _admT('admin.err_drive_links_update', null, 'Failed to update Direct Drive Links permission'), 'er');
+      if (fromModal) {
+        const chk = document.getElementById('perm-modal-drive-toggle');
+        if (chk) chk.checked = !canViewDriveLinks;
+      }
+    }
+  } catch (err) {
+    toast(_admT('admin.err_drive_links_update', null, 'Failed to update Direct Drive Links permission') + ': ' + err.message, 'er');
+    if (fromModal) {
+      const chk = document.getElementById('perm-modal-drive-toggle');
+      if (chk) chk.checked = !canViewDriveLinks;
     }
   }
 }
@@ -6606,7 +6692,18 @@ function openPermissionsModal(username) {
            <span>${escHtml(_admT('perm.dl_allow_chk', null, '📥 Allow File Downloads'))}</span>
          </label>`
       : `<span class="badge" style="background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;font-size:10px;padding:2px 7px;font-weight:700;margin-inline-start:6px;">${escHtml(canDl ? _admT('admin.dl_on_badge', null, '📥 Downloads: ON') : _admT('admin.dl_view_only_badge', null, '🔒 View Only'))} ${escHtml(_admT('perm.dl_shared_suffix', null, '(Shared Account)'))}</span>`);
-  document.getElementById('perm-subtitle').innerHTML = `${deptBadge} ${dlToggleHtml} <span style="margin-inline-start:6px;color:var(--mu);">${escHtml(_admT('perm.scoped_strictly', null, "Scoped strictly to user's assigned department(s)"))}</span>`;
+  const canDriveLinks = (u.role === 'superadmin' || u.username === 'admin')
+    ? true
+    : (typeof u.can_view_drive_links === 'boolean' ? u.can_view_drive_links : (effectiveRole === 'admin'));
+  const driveToggleHtml = (u.role === 'superadmin' || u.username === 'admin')
+    ? `<span class="badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:10px;padding:2px 7px;font-weight:700;margin-inline-start:6px;">${escHtml(_admT('admin.drive_links_always', null, '🔗 Drive: Always'))}</span>`
+    : (canEditGlobalAccount
+      ? `<label style="display:inline-flex;align-items:center;gap:5px;background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};border:1px solid ${canDriveLinks ? '#60a5fa' : '#cbd5e1'};color:${canDriveLinks ? '#1d4ed8' : '#475569'};padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-inline-start:6px;">
+           <input type="checkbox" id="perm-modal-drive-toggle" ${canDriveLinks ? 'checked' : ''} onchange="toggleUserDriveLinksPerm('${escHtml(u.username)}', this.checked, true)" style="cursor:pointer;margin:0;">
+           <span>🔗 ${escHtml(_admT('admin.lbl_drive_links', null, 'Direct Drive Links'))}</span>
+         </label>`
+      : `<span class="badge" style="background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};color:${canDriveLinks ? '#1d4ed8' : '#64748b'};border:1px solid ${canDriveLinks ? '#bfdbfe' : '#cbd5e1'};font-size:10px;padding:2px 7px;font-weight:700;margin-inline-start:6px;">${canDriveLinks ? '🔗 ' : '🚫 '}${escHtml(canDriveLinks ? _admT('admin.drive_links_on', null, 'Drive Links: ON') : _admT('admin.drive_links_off', null, 'Drive Links: OFF'))}</span>`);
+  document.getElementById('perm-subtitle').innerHTML = `${deptBadge} ${dlToggleHtml} ${driveToggleHtml} <span style="margin-inline-start:6px;color:var(--mu);">${escHtml(_admT('perm.scoped_strictly', null, "Scoped strictly to user's assigned department(s)"))}</span>`;
   
   // Filter projects strictly to user's assigned departments AND actor's allowed workspaces (No cross-department leakage)
   let scopedProjects = _ADMIN_DATA.projects.filter(p => {
@@ -6982,6 +7079,7 @@ async function submitAddUser() {
   const role = document.getElementById('nu-role')?.value || 'viewer';
   const pw = document.getElementById('nu-pw')?.value;
   const canDl = !!document.getElementById('nu-can-dl')?.checked;
+  const canDriveLinks = !!document.getElementById('nu-can-drive-links')?.checked;
   
   if (!name || !pw) return toast(_admT('admin.err_user_pw_req', null, 'Username and password required'), 'er');
   
@@ -6995,7 +7093,8 @@ async function submitAddUser() {
         workspace_id: dept,
         role: role,
         password: pw,
-        can_download: canDl
+        can_download: canDl,
+        can_view_drive_links: canDriveLinks
       })
     });
     if (r && r.ok) {
@@ -13819,6 +13918,7 @@ def render_register(u, proj, active_ws_id=None, lang=None):
     role     = u["role"]     if u else "guest"
     editable = can_edit(pid)
     can_dl   = bool(editable or (hasattr(db, "can_user_download") and db.can_user_download(uname, pid)))
+    can_view_drive_links = bool(u and hasattr(db, "can_user_view_drive_links") and db.can_user_view_drive_links(uname, user_obj=u))
     btns, _, rlbl, rbg = _user_info_html(u, lang=norm)
     sc_json  = json.dumps(STATUS_COLORS)
     custom_sc_json = json.dumps(proj.get("status_colors", {}))
@@ -14301,6 +14401,12 @@ body.dark .drv-view-pill:hover{{filter:brightness(1.12);box-shadow:0 1px 5px rgb
 .drv-dl-btn:focus-visible{{outline:2px solid #0d9488;outline-offset:1px}}
 body.dark .drv-dl-btn{{background:#162438;border-color:#334155;color:#cbd5e1}}
 body.dark .drv-dl-btn:hover{{background:#0d9488;border-color:#2dd4bf;color:#ffffff!important;box-shadow:0 2px 6px rgba(20,184,166,.32)}}
+.drv-copy-btn{{display:inline-flex;align-items:center;justify-content:center;width:21px;height:20px;padding:0;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;cursor:pointer;flex-shrink:0;font-size:11px;font-weight:700;transition:background .14s ease,color .14s ease,border-color .14s ease,transform .12s ease,box-shadow .14s ease}}
+.drv-copy-btn:hover{{background:#2563eb;border-color:#1d4ed8;color:#ffffff!important;transform:translateY(-0.5px);box-shadow:0 2px 5px rgba(37,99,235,.28)}}
+.drv-copy-btn:focus-visible{{outline:2px solid #2563eb;outline-offset:1px}}
+.drv-copy-btn.is-copied{{background:#16a34a!important;border-color:#15803d!important;color:#ffffff!important}}
+body.dark .drv-copy-btn{{background:#162438;border-color:#334155;color:#cbd5e1}}
+body.dark .drv-copy-btn:hover{{background:#2563eb;border-color:#60a5fa;color:#ffffff!important;box-shadow:0 2px 6px rgba(59,130,246,.32)}}
 #pr-items-editor{{overflow-x:auto;padding-bottom:2px}}
 .pr-items-editor table{{min-width:560px}}
 @media(max-width:1200px){{
@@ -15052,6 +15158,15 @@ html[dir="rtl"] body.dark #regtbl tbody tr.row-selected td:first-child{{box-shad
 <style>
   #doc-viewer-modal {{ z-index:10600 !important; }}
   #doc-viewer-modal.hidden {{ display: none !important; }}
+  #doc-viewer-modal .modal {{ max-height:92vh !important; max-height:92dvh !important; height:min(88vh, 88dvh) !important; display:flex !important; flex-direction:column !important; overflow:hidden !important; }}
+  #doc-viewer-modal .mhdr {{ flex-shrink:0 !important; }}
+  #doc-viewer-modal #dv-body-wrap {{ flex:1 1 auto !important; min-height:0 !important; overflow:hidden !important; }}
+  #doc-viewer-modal .mfoot {{ flex-shrink:0 !important; }}
+  .dv-copy-drive-btn.is-copied {{ background:#16a34a !important; border-color:#15803d !important; color:#ffffff !important; }}
+  body.dark #doc-viewer-modal .mfoot {{ background:#0f172a !important; border-top-color:#334155 !important; }}
+  body.dark #doc-viewer-modal #dv-rev-bar {{ background:#0f172a !important; border-bottom-color:#334155 !important; }}
+  body.dark #doc-viewer-modal #dv-side {{ background:#0f172a !important; border-color:#334155 !important; }}
+  body.dark #doc-viewer-modal #dv-pane {{ background:#0b1220 !important; }}
   #doc-viewer-modal.dv-fs .modal {{ width:100vw !important; max-width:100vw !important; height:100vh !important; max-height:100vh !important; border-radius:0 !important; margin:0 !important; }}
   #doc-viewer-modal.dv-fs .modal .mhdr {{ padding:4px 12px !important; min-height:32px !important; }}
   #doc-viewer-modal.dv-fs .modal .mfoot {{ display:none !important; }}
@@ -15322,6 +15437,7 @@ html[dir="rtl"] body.dark #regtbl tbody tr.row-selected td:first-child{{box-shad
 <script>
 window._ACCESSIBLE_PROJECTS = {projs_json};
 const PID='{pid}', PROJ_CODE='{pcode}', PROJ_NAME='{pname}', PROJ_PTW_PREFIX={ptw_prefix_json}, DEFAULT_PTW_SUBTYPE_CODES={ptw_codes_json}, WS_ID='{active_ws}', ROLE='{role}', CAN_EDIT={'true' if editable else 'false'}, CAN_DOWNLOAD={'true' if can_dl else 'false'};
+const CAN_VIEW_DRIVE_LINKS={'true' if can_view_drive_links else 'false'};
 const SC_DEFAULTS={{...{sc_json},
   'Approved':['166534','ffffff'],
   'Completed':['bbf7d0','166534'],
@@ -16463,18 +16579,38 @@ function renderRows(){{
             sp.appendChild(v);
             rowWrap.appendChild(sp);
             const dh=canDownloadUI()?docDownloadHref(row._id,_effSlot,entry):'';
+            const isFolderEntry=Boolean(entry.folder_id||entry.is_folder||String(entry.url||'').indexOf('/folders/')>-1);
             if(dh){{
               const d=document.createElement('a');
               d.className='drv-dl-btn dl-file-icon';
               d.href=dh;
               d.setAttribute('download','');
-              const isFolderEntry=Boolean(entry.folder_id||entry.is_folder||String(entry.url||'').indexOf('/folders/')>-1);
               const dlTitle=window.t(isFolderEntry?'drive.chip_dl_zip_title':'drive.chip_dl_title',{{name}});
               d.title=dlTitle;
               d.setAttribute('aria-label',dlTitle);
               d.innerHTML=_dl;
               d.addEventListener('click',(ev)=>{{ev.stopPropagation();}});
               rowWrap.appendChild(d);
+            }}
+            if(canViewDriveLinksUI()){{
+              const copyUrl=resolveEntryDriveUrl(entry);
+              if(copyUrl){{
+                const _cpSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+                const cBtn=document.createElement('button');
+                cBtn.type='button';
+                cBtn.className='drv-copy-btn';
+                const copyTitle=window.t(isFolderEntry?'drive.copy_folder_link':'drive.copy_drive_link');
+                cBtn.title=copyTitle;
+                cBtn.setAttribute('aria-label',copyTitle);
+                cBtn.dataset.driveUrl=copyUrl;
+                cBtn.innerHTML=_cpSvg;
+                cBtn.addEventListener('click',(ev)=>{{
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  copyDriveUrlToClipboard(copyUrl, cBtn);
+                }});
+                rowWrap.appendChild(cBtn);
+              }}
             }}
             return rowWrap;
           }};
@@ -19160,6 +19296,65 @@ function canDownloadUI(){{
   if(typeof CAN_DOWNLOAD !== 'undefined') return !!CAN_DOWNLOAD;
   return (typeof CAN_EDIT!=='undefined') && !!CAN_EDIT;
 }}
+function canViewDriveLinksUI(){{
+  return (typeof CAN_VIEW_DRIVE_LINKS !== 'undefined') && !!CAN_VIEW_DRIVE_LINKS;
+}}
+function resolveEntryDriveUrl(entry){{
+  if(!entry || typeof entry !== 'object') return '';
+  const rawUrl = String(entry.url || '').trim();
+  const isFolder = Boolean(entry.is_folder || entry.folder_id || rawUrl.indexOf('/folders/') > -1);
+  if(isFolder){{
+    if(rawUrl && rawUrl.indexOf('/folders/') > -1) return rawUrl;
+    const fid = String(entry.folder_id || entry.file_id || '').trim();
+    if(fid) return 'https://drive.google.com/drive/folders/' + encodeURIComponent(fid);
+    return rawUrl;
+  }}
+  if(rawUrl) return rawUrl;
+  const fileId = String(entry.file_id || '').trim();
+  if(fileId) return 'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/view';
+  return '';
+}}
+function copyDriveUrlToClipboard(url, btnEl){{
+  const cleanUrl = String(url || '').trim();
+  if(!cleanUrl) return Promise.resolve(false);
+  const onCopied = () => {{
+    if(typeof toast === 'function') toast(window.t('drive.copy_link_toast'), 'ok');
+    if(btnEl){{
+      if(!btnEl.dataset.origHtml) btnEl.dataset.origHtml = btnEl.innerHTML;
+      btnEl.classList.add('is-copied');
+      if(btnEl.classList.contains('drv-copy-btn')){{
+        btnEl.innerHTML = '✓';
+      }}else{{
+        btnEl.textContent = window.t('drive.copied_btn');
+      }}
+      clearTimeout(btnEl._copyTimer);
+      btnEl._copyTimer = setTimeout(() => {{
+        btnEl.innerHTML = btnEl.dataset.origHtml || btnEl.innerHTML;
+        btnEl.classList.remove('is-copied');
+      }}, 1600);
+    }}
+    return true;
+  }};
+  const fallbackCopy = () => {{
+    try{{
+      const ta = document.createElement('textarea');
+      ta.value = cleanUrl;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = Boolean(document.execCommand && document.execCommand('copy'));
+      document.body.removeChild(ta);
+      if(ok) return onCopied();
+    }}catch(e){{}}
+    return false;
+  }};
+  if(typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){{
+    return navigator.clipboard.writeText(cleanUrl).then(() => onCopied()).catch(() => fallbackCopy());
+  }}
+  return Promise.resolve(fallbackCopy());
+}}
 function dtHasReplyCycle(dt, wsId){{
   dt = dt || {{}};
   if(typeof dt.has_reply_cycle === 'boolean') return dt.has_reply_cycle;
@@ -20778,9 +20973,10 @@ function dvSelect(i){{
     const pdfSrc=(pdfMode==='cloud'&&f.drive_embed_url)?f.drive_embed_url:(f.stream_url+(noCopy?'#toolbar=0&navpanes=0&view=FitH':'#view=FitH'));
     const toggleBtn=f.drive_embed_url?`<button type="button" class="btn btn-sc btn-sm" onclick="dvTogglePdfMode('${{f.id}}')" style="padding:2px 8px;font-size:11px;font-weight:600">${{escHtml(pdfMode==='cloud'?window.t('drive.dv_direct_stream'):window.t('drive.dv_cloud_preview'))}}</button>`:'';
     const subLabel=f.subfolder?` <span class="bidi-ltr" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:600;margin-inline-start:4px">📁 ${{escHtml(f.subfolder)}}</span>`:'';
+    const canDrive=Boolean(j.can_open_drive && (typeof CAN_VIEW_DRIVE_LINKS==='undefined' || CAN_VIEW_DRIVE_LINKS));
     const pdfTools = `<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">`
       +toggleBtn
-      +(!noCopy?`<a href="${{f.stream_url}}" target="_blank" rel="noopener" class="btn btn-sc btn-sm" style="padding:2px 8px;font-size:11px;text-decoration:none">${{escHtml(window.t('drive.dv_open_pdf'))}}</a>`:'')
+      +((!noCopy && canDrive)?`<a id="dv-open-file-btn" href="${{f.stream_url}}" target="_blank" rel="noopener" class="btn btn-sc btn-sm" style="padding:2px 8px;font-size:11px;text-decoration:none">${{escHtml(window.t('drive.dv_open_pdf'))}}</a>`:'')
       +`</div>`;
     pane.innerHTML='<div style="padding:4px 10px;border-bottom:1px solid var(--bd);background:#fff;font-size:11.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0;min-height:30px">'
       +'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:4px;min-width:0">'+mobBack+_dvIcon(f)+' <span class="bidi-ltr" style="color:#0f172a">'+escHtml(f.name)+'</span>'+subLabel+' <span class="bidi-ltr" style="color:var(--mu);font-weight:500;white-space:nowrap;font-size:10.5px">('+_dvFmt(f.size)+')</span></span>'+pdfTools+'</div>'
@@ -20837,7 +21033,28 @@ function _dvRenderFooter(){{
   const f=j.files[DV.cur];
   if(f&&f.download_url&&j.files.length>1)mk(window.t('drive.dv_dl_this'),f.download_url,'btn-sc',false);
   if(f&&f.download_url&&j.files.length===1)mk(window.t('drive.dv_dl'),f.download_url,'btn-pr',false);
-  if(j.can_open_drive&&j.drive_url)mk(window.t('drive.dv_open_drive'),j.drive_url,'btn-sc',true);
+  const canDrive=Boolean(j.can_open_drive && (typeof CAN_VIEW_DRIVE_LINKS==='undefined' || CAN_VIEW_DRIVE_LINKS));
+  if(canDrive && j.drive_url){{
+    const openA=document.createElement('a');
+    openA.id='dv-open-drive-btn';
+    openA.className='btn btn-sc';
+    openA.href=j.drive_url;
+    openA.target='_blank';
+    openA.rel='noopener';
+    openA.textContent=window.t('drive.dv_open_drive');
+    box.appendChild(openA);
+
+    const copyBtn=document.createElement('button');
+    copyBtn.type='button';
+    copyBtn.id='dv-copy-drive-btn';
+    copyBtn.className='btn btn-sc dv-copy-drive-btn';
+    const copyLbl=window.t(j.kind==='folder'?'drive.copy_folder_link':'drive.copy_drive_link');
+    copyBtn.textContent='📋 '+copyLbl;
+    copyBtn.title=copyLbl;
+    copyBtn.dataset.driveUrl=j.drive_url;
+    copyBtn.onclick=()=>copyDriveUrlToClipboard(j.drive_url, copyBtn);
+    box.appendChild(copyBtn);
+  }}
   if(!j.can_download){{
     const n=document.createElement('span');n.style.cssText='font-size:11px;color:var(--mu)';
     n.textContent=window.t('drive.dv_view_only_note');box.appendChild(n);
