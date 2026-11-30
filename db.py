@@ -824,17 +824,9 @@ def _ensure_admin():
 
 def _ensure_workspaces():
     try:
-        exe("""INSERT INTO workspaces(id, code, name, name_ar, icon, type, sort_order, is_active, description)
-               VALUES('ENG', 'ENG', 'Engineering & Projects', 'المشروعات الهندسية', '🏗️', 'engineering', 1, TRUE, 'EPC & Site Submittals')
-               ON CONFLICT (id) DO UPDATE SET code = 'ENG', name = 'Engineering & Projects'""")
-        exe("""INSERT INTO workspaces(id, code, name, name_ar, icon, type, sort_order, is_active, description)
-               VALUES('OM', 'O&M', 'Operation & Maintenance (O&M)', 'الصيانة والتشغيل', '⚙️', 'om', 2, TRUE, 'Facilities & Maintenance Contracts')
-               ON CONFLICT (id) DO UPDATE SET code = 'O&M', name = 'Operation & Maintenance (O&M)'""")
-        exe("UPDATE workspaces SET description = 'EPC & Site Submittals' WHERE id = 'ENG' AND description IS NULL")
-        exe("UPDATE workspaces SET description = 'Facilities & Maintenance Contracts' WHERE id = 'OM' AND description IS NULL")
-        exe("UPDATE workspaces SET sort_order = 1 WHERE id = 'ENG'")
-        exe("UPDATE workspaces SET sort_order = 2 WHERE id = 'OM'")
         default_depts = [
+            ('ENG', 'ENG', 'Engineering & Projects', 'المشروعات الهندسية', '🏗️', 'engineering', 1, 'EPC & Site Submittals'),
+            ('OM', 'O&M', 'Operation & Maintenance (O&M)', 'الصيانة والتشغيل', '⚙️', 'om', 2, 'Facilities & Maintenance Contracts'),
             ('HR', 'HR', 'Human Resources', 'الموارد البشرية', '👥', 'hr', 3, 'Personnel archives, employee onboarding, credential files, attendance and corporate policies.'),
             ('FIN', 'FIN', 'Finance & Accounting', 'المالية والحسابات', '💰', 'finance', 4, 'Interim Payment Certificates (IPC), subcontractor invoices, project budgets and cost audits.'),
             ('PROC', 'PROC', 'Procurement', 'المشتريات والتعاقدات', '🛒', 'procurement', 5, 'Purchase Orders (PO), vendor quotations, material requisition packages and approved suppliers.'),
@@ -843,32 +835,10 @@ def _ensure_workspaces():
             ('TND', 'TND', 'Tendering', 'العطاءات والمناقصات', '📑', 'tendering', 8, 'Tender submissions, BOQ bill of quantities, tender addendums, commercial bids and award tracking.'),
         ]
         for ws_id, code, name, name_ar, icon, ws_type, s_ord, desc in default_depts:
-            existing = q(
-                "SELECT id, description, icon FROM workspaces WHERE UPPER(id) = %s OR UPPER(code) = %s OR LOWER(name) = LOWER(%s) LIMIT 1",
-                (ws_id, code, name),
-                one=True
-            )
-            if not existing:
-                exe("""INSERT INTO workspaces(id, code, name, name_ar, icon, type, sort_order, is_active, description)
-                       VALUES(%s, %s, %s, %s, %s, %s, %s, TRUE, %s)
-                       ON CONFLICT (id) DO NOTHING""",
-                    (ws_id, code, name, name_ar, icon, ws_type, s_ord, desc))
-            else:
-                if not (existing.get("description") or "").strip():
-                    exe("UPDATE workspaces SET description = %s WHERE id = %s", (desc, existing["id"]))
-                if not (existing.get("icon") or "").strip() or existing.get("icon") == "📁":
-                    exe("UPDATE workspaces SET icon = %s WHERE id = %s", (icon, existing["id"]))
-        exe("""
-            WITH ranked AS (
-                SELECT id, ROW_NUMBER() OVER (ORDER BY created_at, id) + 2 as new_order
-                FROM workspaces
-                WHERE id NOT IN ('ENG', 'OM')
-            )
-            UPDATE workspaces w
-            SET sort_order = r.new_order
-            FROM ranked r
-            WHERE w.id = r.id AND (w.sort_order IS NULL OR w.sort_order <= 2)
-        """)
+            exe("""INSERT INTO workspaces(id, code, name, name_ar, icon, type, sort_order, is_active, description)
+                   VALUES(%s, %s, %s, %s, %s, %s, %s, TRUE, %s)
+                   ON CONFLICT (id) DO NOTHING""",
+                (ws_id, code, name, name_ar, icon, ws_type, s_ord, desc))
         exe("UPDATE projects SET workspace_id = 'ENG' WHERE workspace_id IS NULL OR workspace_id = ''")
         exe("""
             INSERT INTO user_workspaces (username, workspace_id, role)
@@ -1052,6 +1022,7 @@ def get_user_workspaces(username):
 
     rows = q("""
         SELECT w.id, w.code, w.name, w.name_ar, w.icon, w.type, w.sort_order, w.is_active,
+               COALESCE(w.description, '') as description,
                COALESCE(uw.role, u.role, 'viewer') as user_role,
                FALSE as is_superadmin
         FROM workspaces w

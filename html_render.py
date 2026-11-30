@@ -5754,6 +5754,28 @@ async function submitDepartmentForm() {
   }
 }
 
+async function toggleDepartmentActive(wsId, newState) {
+  try {
+    const res = await apiFetch('/api/workspaces', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'update', id: wsId, is_active: !!newState })
+    });
+    if (res && res.ok) {
+      const updatedWs = await apiFetch('/api/workspaces');
+      if (updatedWs) {
+        _ADMIN_DATA.workspaces = updatedWs;
+        renderDepartmentsTable();
+        refreshAdminDeptDropdowns();
+      }
+      toast(_admT('dept.toast_saved', null, '✔ Department saved successfully!'), 'ok');
+    } else {
+      alert((res && res.error) || _admT('dept.err_save', null, 'Failed to save department'));
+    }
+  } catch (err) {
+    toast((_admT('dept.err_save', null, 'Failed to save department') + ': ' + err.message), 'er');
+  }
+}
+
 async function moveDepartmentOrder(wsId, dir) {
   const workspaces = _ADMIN_DATA.workspaces || [];
   const idx = workspaces.findIndex(x => x.id === wsId);
@@ -5969,6 +5991,12 @@ function renderDepartmentsTable() {
       ? _admT('dept.count_contracts', { count: pCount }, pCount + ' Contracts')
       : _admT('dept.count_projects', { count: pCount }, pCount + ' Projects');
     
+    const isActive = (w.is_active !== false);
+    const statusBadge = isActive
+      ? `<span class="badge" style="background:#dcfce7;color:#15803d;font-weight:700;">${escHtml(_admT('dept.status_active', null, 'Active'))}</span>`
+      : `<span class="badge" style="background:#fee2e2;color:#b91c1c;font-weight:700;">${escHtml(_admT('dept.status_inactive', null, 'Inactive'))}</span>`;
+    const toggleLbl = isActive ? _admT('dept.btn_deactivate', null, 'Deactivate') : _admT('dept.btn_activate', null, 'Activate');
+    const toggleIcon = isActive ? '⏸️' : '▶️';
     rowsHtml += `
       <tr>
         <td style="font-weight:700;display:flex;align-items:center;gap:10px;">
@@ -5981,13 +6009,16 @@ function renderDepartmentsTable() {
         <td><span class="bidi-ltr" style="font-family:monospace;font-weight:800;color:var(--brand-teal);font-size:12.5px;">${escHtml(w.code || w.id)}</span></td>
         <td style="font-size:11.5px;color:var(--mu);max-width:280px;">${descDisplay}</td>
         <td style="text-align:center;"><span class="badge" style="background:#eff6ff;color:#1d4ed8;font-weight:700;">${escHtml(pCountLbl)}</span></td>
-        <td style="text-align:center;"><span class="badge" style="background:#dcfce7;color:#15803d;font-weight:700;">${escHtml(_admT('dept.status_active', null, 'Active'))}</span></td>
+        <td style="text-align:center;">${statusBadge}</td>
         <td>
           <div style="display:flex;gap:4px;align-items:center;">
             <button class="uact-btn" onclick="moveDepartmentOrder('${escHtml(w.id)}', -1)" title="${escHtml(_admT('dept.move_up_title', null, 'Move Up'))}" ${idx === 0 ? 'disabled style="opacity:0.3;cursor:not-allowed;"' : ''}>▲</button>
             <button class="uact-btn" onclick="moveDepartmentOrder('${escHtml(w.id)}', 1)" title="${escHtml(_admT('dept.move_down_title', null, 'Move Down'))}" ${idx === workspaces.length - 1 ? 'disabled style="opacity:0.3;cursor:not-allowed;"' : ''}>▼</button>
             <button class="uact-btn" onclick="editDepartment('${escHtml(w.id)}')" title="${escHtml(_admT('dept.edit_title', null, 'Edit Department Details'))}">
               <span>✏️</span><span>${escHtml(_admT('admin.btn_edit', null, 'Edit'))}</span>
+            </button>
+            <button class="uact-btn" onclick="toggleDepartmentActive('${escHtml(w.id)}', ${isActive ? 'false' : 'true'})" title="${escHtml(toggleLbl)}">
+              <span>${toggleIcon}</span><span>${escHtml(toggleLbl)}</span>
             </button>
             <a href="/?ws=${encodeURIComponent(w.id)}" class="uact-btn" style="text-decoration:none;" title="${escHtml(_admT('dept.open_title', null, 'Open Department Dashboard'))}">
               <span>👁️</span><span>${escHtml(_admT('admin.btn_open', null, 'Open'))}</span>
@@ -6536,10 +6567,6 @@ function openPermissionsModal(username) {
     const icon = (w && w.icon) || fb.icon;
     const code = (w && w.code) || fb.code;
     let name = _admWsLabel(w) || (w && w.name) || _admT('ws.' + id + '.name', null, fb.name);
-    if (window.DCR_LANG !== 'ar') {
-      if (id === 'HSE' && !name.includes('(HSE)')) name = `${name} (HSE)`;
-      if (id === 'OM' && !name.includes('(O&M)')) name = `${name} (O&M)`;
-    }
     return { id, icon, code, name, cls: fb.cls, style: fb.style };
   };
 
@@ -7151,7 +7178,9 @@ async function exportUsersCSV() {
         return '"—"';
       });
       
-      const deptName = (u.primary_workspace || 'ENG') === 'OM' ? 'Operation & Maintenance' : 'Engineering & Projects';
+      const pWsId = String(u.primary_workspace || 'ENG').toUpperCase();
+      const pWsObj = (_ADMIN_DATA.workspaces || []).find(w => String(w.id || '').toUpperCase() === pWsId);
+      const deptName = _admWsLabel(pWsObj) || (pWsObj && pWsObj.name) || pWsId;
       const totalCol = isGlobal ? `"${projects.length} (All)"` : `"${assignedCount}"`;
       const dcList = isGlobal ? 'Global (Admin)' : (uProjs.filter(p => p.is_dc).map(p => pCodeMap[p.project_id] || p.project_id).join(' | ') || 'No');
       const projDetailedList = isGlobal ? 'All Projects (Global Access)' : (uProjs.map(p => pNameMap[p.project_id] || p.project_id).join(' | ') || 'None');
@@ -10304,10 +10333,14 @@ def render_launchpad(u, lang=None):
         ws_name = loc_meta["name"] or meta["name"]
 
         ws_icon = str(ws.get("icon") or "").strip()
-        if not ws_icon or ws_icon == "📁":
+        if not ws_icon:
             ws_icon = meta["icon"]
 
         ws_desc = loc_meta["desc"] or meta["desc"]
+        ws_code_esc = _html_escape(ws_code)
+        ws_name_esc = _html_escape(ws_name)
+        ws_desc_esc = _html_escape(ws_desc)
+        ws_icon_esc = _html_escape(ws_icon)
 
         is_lit = (ws_id_up in allowed_ids) or is_super
         is_primary = (ws_id_up == primary_ws)
@@ -10349,20 +10382,20 @@ def render_launchpad(u, lang=None):
           <div>
             <div class="hc-top">
               <div class="hc-icon-title">
-                <div class="hc-icon">{ws_icon}</div>
+                <div class="hc-icon">{ws_icon_esc}</div>
                 <div class="hc-meta">
                   <div style="display:flex;align-items:center;gap:5px;">
-                    <span class="hc-code bidi-ltr">{ws_code}</span>
+                    <span class="hc-code bidi-ltr">{ws_code_esc}</span>
                     {primary_badge}
                   </div>
-                  <span class="hc-title">{ws_name}</span>
+                  <span class="hc-title">{ws_name_esc}</span>
                 </div>
               </div>
               <div style="flex-shrink:0;">
                 {status_badge}
               </div>
             </div>
-            <div class="hc-desc">{ws_desc}</div>
+            <div class="hc-desc">{ws_desc_esc}</div>
             <div class="hc-kpi-row">
               <div class="hc-kpi-cell">
                 <div class="hc-kpi-num bidi-ltr">{val1}</div>
