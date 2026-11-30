@@ -269,6 +269,8 @@ function createEnv(jsSource, arMode = false) {
   let callOrder = [];
   let nextDocCounter = 1;
   let forceApiError = false;
+  let forceNextDocNoError = false;
+  let forceLoadRecordsError = false;
   let closedCount = 0;
   let toasts = [];
   let lockSnapshots = [];
@@ -322,6 +324,7 @@ function createEnv(jsSource, arMode = false) {
     if (url.startsWith('/api/doc_types/')) return initDtList;
     if (url.startsWith('/api/next_doc_no/')) {
       callOrder.push('next_doc_no');
+      if (forceNextDocNoError) throw new Error('Simulated next_doc_no network failure');
       nextDocCounter += 1;
       return { next: 'SD-00' + nextDocCounter + ' REV00' };
     }
@@ -345,7 +348,10 @@ function createEnv(jsSource, arMode = false) {
   sandbox._customToast = (msg, lvl) => { toasts.push({ msg, lvl }); };
   sandbox._customCloseM = () => { closedCount++; };
   sandbox._customOpenM = () => {};
-  sandbox._customLoadRecords = async () => { callOrder.push('loadRecords'); };
+  sandbox._customLoadRecords = async () => {
+    callOrder.push('loadRecords');
+    if (forceLoadRecordsError) throw new Error('Simulated post-save loadRecords failure');
+  };
   sandbox._customRefreshCounts = async () => { callOrder.push('refreshCounts'); };
   sandbox._customFinalizeDrive = async () => { callOrder.push('finalizeDrive'); };
   vm.runInContext(`
@@ -359,6 +365,7 @@ function createEnv(jsSource, arMode = false) {
     refreshCounts = _customRefreshCounts;
     finalizePendingDriveAttachments = _customFinalizeDrive;
     validateDocNo = () => null;
+    suggestNextDocNoFromVisibleRows = () => 'SD-FALLBACK-009';
     mountDriveAttachmentsBox = () => {};
     mountDriveAttachmentsReadonlyBox = () => {};
     buildRevisionDraftFromSelected = () => null;
@@ -371,11 +378,14 @@ function createEnv(jsSource, arMode = false) {
     setTab: (t) => { sandbox._t = t; vm.runInContext('state.tab = _t; state.dtList = _initDtList;', sandbox); },
     setMockCols: (c) => { mockCols = c; },
     setForceApiError: (v) => { forceApiError = v; },
+    setForceNextDocNoError: (v) => { forceNextDocNoError = v; },
+    setForceLoadRecordsError: (v) => { forceLoadRecordsError = v; },
     getSavedPayloads: () => savedPayloads,
     getCallOrder: () => callOrder,
     resetCallOrder: () => { callOrder.length = 0; },
     getClosedCount: () => closedCount,
     getToasts: () => toasts,
+    clearToasts: () => { toasts.length = 0; },
     getLockSnapshots: () => lockSnapshots,
   };
 }
@@ -535,6 +545,46 @@ function createEnv(jsSource, arMode = false) {
   assert.strictEqual(env.doc.getElementById('f-title').value, 'Unsaved Draft Title', 'API error must preserve user inputs and keep modal open');
   assert.strictEqual(env.getClosedCount(), 0);
   assert.strictEqual(env.saveAddBtn.disabled, false);
+
+  // 2g. M2: /api/next_doc_no failure after save falls back cleanly and rebuilds fresh form without err_save_detail
+  env.setForceApiError(false);
+  env.setForceNextDocNoError(true);
+  env.clearToasts();
+  await env.sandbox.saveRecord({ addAnother: true });
+  env.setForceNextDocNoError(false);
+  assert.strictEqual(env.getClosedCount(), 0, 'next_doc_no failure must keep modal open and rebuild form');
+  assert.strictEqual(
+    env.getToasts().some(t => String(t.msg).startsWith('form.err_save_detail')),
+    false,
+    'next_doc_no failure must NOT show form.err_save_detail'
+  );
+  assert(
+    env.getToasts().some(t => t.msg === 'form.toast_saved_add_next' && t.lvl === 'ok'),
+    'next_doc_no failure must still show saved toast'
+  );
+  assert.strictEqual(env.doc.getElementById('f-docNo').value, 'SD-FALLBACK-009', 'must fall back to suggestNextDocNoFromVisibleRows()');
+  assert.strictEqual(env.doc.getElementById('f-title').value, '', 'fresh form must clear title');
+  assert.strictEqual(env.saveAddBtn.disabled, false);
+
+  // 2h. M2: unexpected post-save error (e.g. loadRecords() rejects) must NOT show err_save_detail, shows saved toast, and closes modal safely
+  env.doc.getElementById('f-docNo').value = 'SD-010 REV00';
+  env.doc.getElementById('f-title').value = 'Record Ten';
+  env.setForceLoadRecordsError(true);
+  env.clearToasts();
+  await env.sandbox.saveRecord({ addAnother: true });
+  env.setForceLoadRecordsError(false);
+  assert.strictEqual(
+    env.getToasts().some(t => String(t.msg).startsWith('form.err_save_detail')),
+    false,
+    'post-save reset failure must NOT show form.err_save_detail'
+  );
+  assert(
+    env.getToasts().some(t => t.msg === 'form.added' && t.lvl === 'ok'),
+    'post-save reset failure must show saved confirmation toast (form.added)'
+  );
+  assert.strictEqual(env.getClosedCount(), 1, 'post-save reset failure must safely close modal');
+  assert.strictEqual(env.saveAddBtn.disabled, false, 'save lock must be released after post-save error');
+  assert.strictEqual(vm.runInContext('state.savingRecord', env.sandbox), false, 'state.savingRecord must be cleared after post-save error');
 
   console.log('ALL_PRODUCTIVITY_NODE_TESTS_PASSED');
   process.exit(0);

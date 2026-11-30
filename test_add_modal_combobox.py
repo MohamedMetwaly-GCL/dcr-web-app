@@ -152,7 +152,18 @@ class MockElement {
   get innerHTML() { return this._innerHTML; }
   set innerHTML(v) {
     this._innerHTML = String(v || '');
-    if (this._innerHTML === '') this.children = [];
+    if (this._innerHTML === '') {
+      this.children.forEach(ch => { ch.parentElement = null; });
+      this.children = [];
+    }
+  }
+  get isConnected() {
+    let cur = this;
+    while (cur) {
+      if (cur._isRoot) return true;
+      cur = cur.parentElement;
+    }
+    return false;
   }
   appendChild(child) {
     if (!child) return child;
@@ -216,9 +227,11 @@ function createEnv(jsSource, wsId, arMode = false) {
   const byId = {};
   const rootForm = new MockElement('div');
   rootForm.id = 'rec-form';
+  rootForm._isRoot = true;
   byId['rec-form'] = rootForm;
   const modalEl = new MockElement('div');
   modalEl.id = 'rec-modal';
+  modalEl._isRoot = true;
   byId['rec-modal'] = modalEl;
 
   const doc = {
@@ -242,9 +255,14 @@ function createEnv(jsSource, wsId, arMode = false) {
     querySelector: (sel) => rootForm.querySelector(sel),
     querySelectorAll: (sel) => rootForm.querySelectorAll(sel),
     addEventListener: (ev, fn) => { (docListeners[ev] = docListeners[ev] || []).push(fn); },
-    _fireClick: (target) => {
-      (docListeners['click'] || []).forEach(fn => fn({ target }));
+    removeEventListener: (ev, fn) => {
+      if (!docListeners[ev]) return;
+      docListeners[ev] = docListeners[ev].filter(f => f !== fn);
     },
+    _fireClick: (target) => {
+      (docListeners['click'] || []).slice().forEach(fn => fn({ target }));
+    },
+    _getDocClickListenerCount: () => (docListeners['click'] || []).length,
   };
 
   const arStatusMap = {
@@ -428,11 +446,44 @@ function createEnv(jsSource, wsId, arMode = false) {
   discInp.dispatchEvent({ type: 'keydown', key: 'Backspace', preventDefault() {} });
   assert.strictEqual(discEl.dataset.value, 'Electrical');
 
-  // Blur with non-empty custom text commits it and closes .ms-dd
-  discInp.value = 'BMS';
+  // Blur with unmatched partial text ("Appr") must discard input and NOT add a custom tag
+  discEl.onclick({ target: discEl });
+  discInp.value = 'Appr';
   discInp.dispatchEvent({ type: 'blur' });
-  assert.strictEqual(discEl.dataset.value, 'Electrical, BMS');
+  assert.strictEqual(discEl.dataset.value, 'Electrical', 'blur must NOT commit unmatched partial text');
+  assert.strictEqual(discInp.value, '', 'blur must clear unmatched inline input text');
   assert.strictEqual(discEl.querySelector('.ms-dd'), null, 'blur must close .ms-dd');
+
+  // Blur with exact option match (case-insensitive) commits canonical option and closes .ms-dd
+  discEl.onclick({ target: discEl });
+  discInp.value = 'plumbing';
+  discInp.dispatchEvent({ type: 'blur' });
+  assert.strictEqual(discEl.dataset.value, 'Electrical, Plumbing', 'blur must commit exact option match canonically');
+  assert.strictEqual(discEl.querySelector('.ms-dd'), null, 'blur must close .ms-dd');
+
+  // Outside-click with unmatched partial text discards input & closes .ms-dd
+  discEl.onclick({ target: discEl });
+  discInp.value = 'Elec';
+  env.doc._fireClick({ id: 'outside' });
+  assert.strictEqual(discEl.dataset.value, 'Electrical, Plumbing', 'outside-click must NOT commit unmatched partial text');
+  assert.strictEqual(discInp.value, '', 'outside-click must clear unmatched inline input text');
+  assert.strictEqual(discEl.querySelector('.ms-dd'), null, 'outside-click must close .ms-dd');
+
+  // Outside-click with exact option match commits canonical option & closes .ms-dd
+  discEl.onclick({ target: discEl });
+  discInp.value = 'hvac';
+  env.doc._fireClick({ id: 'outside' });
+  assert.strictEqual(discEl.dataset.value, 'Electrical, Plumbing, HVAC', 'outside-click must commit exact option match');
+  assert.strictEqual(discEl.querySelector('.ms-dd'), null, 'outside-click must close .ms-dd');
+
+  // Clicking "+ Add '<value>'" row (.ms-opt-add) still creates a custom tag
+  discEl.onclick({ target: discEl });
+  discInp.value = 'BMS';
+  discInp.dispatchEvent({ type: 'input', target: discInp });
+  const addRowOpt = discEl.querySelector('.ms-dd').querySelectorAll('.ms-opt').find(o => o.classList.contains('ms-opt-add'));
+  assert(addRowOpt, '+ Add row must appear for unmatched text');
+  addRowOpt.onclick({ stopPropagation() {} });
+  assert.strictEqual(discEl.dataset.value, 'Electrical, Plumbing, HVAC, BMS');
 
   // External _update event (used by body-map sync) still updates tags & dataset.value
   discEl.dataset.value = 'HVAC';
@@ -440,12 +491,29 @@ function createEnv(jsSource, wsId, arMode = false) {
   assert.strictEqual(discEl.dataset.value, 'HVAC');
   assert.strictEqual(discEl.querySelectorAll('.ms-tag').length, 1);
 
-  // Defensive flush on saveRecord(): uncommitted text in .ms-inline-input is flushed before saving
-  discInp.value = 'Civil';
+  // Defensive flush on saveRecord(): unmatched partial text is cleared, exact match is committed
+  discInp.value = 'Civ';
   await env.sandbox.saveRecord();
-  const payload = env.getSavedPayload();
+  let payload = env.getSavedPayload();
   assert(payload, 'saveRecord should submit payload');
-  assert.strictEqual(payload.discipline, 'HVAC, Civil', 'uncommitted inline text must be flushed on save');
+  assert.strictEqual(payload.discipline, 'HVAC', 'unmatched partial text must NOT be resurrected on save');
+  assert.strictEqual(discInp.value, '', 'unmatched inline text must be cleared on save flush');
+
+  discInp.value = 'electrical';
+  await env.sandbox.saveRecord();
+  payload = env.getSavedPayload();
+  assert.strictEqual(payload.discipline, 'HVAC, Electrical', 'exact match in inline input must be flushed on save');
+
+  // L1: Detached-node guard removes stale document click listeners after form rebuild
+  const listenerCountBeforeRebuild = env.doc._getDocClickListenerCount();
+  assert(listenerCountBeforeRebuild >= 2, 'expected click listeners for mounted .ms-con fields');
+  await env.sandbox.buildForm(null, { suggestedDocNo: 'SD-003 REV00' });
+  env.doc._fireClick({ id: 'outside' });
+  assert.strictEqual(
+    env.doc._getDocClickListenerCount(),
+    listenerCountBeforeRebuild,
+    'detached .ms-con document click listeners must self-remove on next click'
+  );
 
   // === 2. Arabic isStatus mapping: displays Arabic labels, filters by Arabic, stores raw English keys ===
   const envAr = createEnv(mainJs, 'ENG', true);
@@ -471,6 +539,17 @@ function createEnv(jsSource, wsId, arMode = false) {
   stInp.value = 'ب - معتمد مع ملاحظات';
   stInp.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(stEl.dataset.value, 'A - Approved, B - Approved as Noted', 'Arabic status commit must store raw English key');
+
+  // Blur with unmatched partial Arabic text must discard input and NOT add tag
+  stInp.value = 'تعد';
+  stInp.dispatchEvent({ type: 'blur' });
+  assert.strictEqual(stEl.dataset.value, 'A - Approved, B - Approved as Noted', 'blur must not commit partial Arabic filter text');
+  assert.strictEqual(stInp.value, '');
+
+  // Blur with exact Arabic status label must map to canonical English key
+  stInp.value = 'ج - تعديل وإعادة تقديم';
+  stInp.dispatchEvent({ type: 'blur' });
+  assert.strictEqual(stEl.dataset.value, 'A - Approved, B - Approved as Noted, C - Revise & Resubmit', 'blur with exact Arabic status must store canonical English key');
 
   // === 3. LTR and PTW single-select fields remain untouched ===
   env.setTab('LTR');

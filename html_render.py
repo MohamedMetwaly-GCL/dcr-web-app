@@ -18594,7 +18594,7 @@ function buildMS(key,options,init,isStatus){{
   let sel=parseMS(init);
   const con=document.createElement('div');con.className='ms-con';con.id='f-'+key;con.dataset.value=init||'';
   const disp=(v)=>isStatus&&window.tStatus?window.tStatus(v):v;
-  const resolveCanonical=(rawText)=>{{
+  const findExactOption=(rawText)=>{{
     const trimmed=String(rawText||'').trim();
     if(!trimmed)return '';
     const low=trimmed.toLowerCase();
@@ -18611,7 +18611,12 @@ function buildMS(key,options,init,isStatus){{
         if(String(disp(k)).trim().toLowerCase()===low)return k;
       }}
     }}
-    return trimmed;
+    return '';
+  }};
+  const resolveCanonical=(rawText)=>{{
+    const trimmed=String(rawText||'').trim();
+    if(!trimmed)return '';
+    return findExactOption(trimmed)||trimmed;
   }};
   const inp=document.createElement('input');
   inp.type='text';
@@ -18651,10 +18656,16 @@ function buildMS(key,options,init,isStatus){{
     con.dataset.value=sel.join(', ');
     updatePlaceholder();
   }}
-  function commitValue(rawText){{
+  function commitValue(rawText,allowCustom=true){{
     const trimmed=String(rawText||'').trim();
     if(!trimmed)return false;
-    const canonical=resolveCanonical(trimmed);
+    const exact=findExactOption(trimmed);
+    if(!exact&&!allowCustom){{
+      inp.value='';
+      updatePlaceholder();
+      return false;
+    }}
+    const canonical=exact||trimmed;
     const exists=sel.some(v=>String(v).trim().toLowerCase()===canonical.toLowerCase());
     if(!exists)sel.push(canonical);
     inp.value='';
@@ -18726,8 +18737,8 @@ function buildMS(key,options,init,isStatus){{
     con.style.position='relative';
     renderDD();
   }}
-  con._msFlush=()=>commitValue(inp.value);
-  con.addEventListener('_flush',()=>{{commitValue(inp.value);}});
+  con._msFlush=()=>commitValue(inp.value,false);
+  con.addEventListener('_flush',()=>{{commitValue(inp.value,false);}});
   con.addEventListener('_update',()=>{{
     const nextVal=String(con.dataset.value||'');
     sel=parseMS(nextVal);
@@ -18758,7 +18769,8 @@ function buildMS(key,options,init,isStatus){{
     }}
   }});
   inp.addEventListener('blur',()=>{{
-    if(String(inp.value||'').trim())commitValue(inp.value);
+    if(String(inp.value||'').trim())commitValue(inp.value,false);
+    else inp.value='';
     closeDD();
   }});
   con.onclick=e=>{{
@@ -18767,13 +18779,16 @@ function buildMS(key,options,init,isStatus){{
     if(typeof inp.focus==='function')inp.focus();
     openDD();
   }};
-  document.addEventListener('click',e=>{{
+  const onDocClick=e=>{{
+    if(!con.isConnected){{document.removeEventListener('click',onDocClick,true);return;}}
     const tgt=e?e.target:null;
     if(tgt===con||tgt===inp||(con.contains&&con.contains(tgt)))return;
     if(dd&&(tgt===dd||(dd.contains&&dd.contains(tgt))))return;
-    if(String(inp.value||'').trim())commitValue(inp.value);
+    if(String(inp.value||'').trim())commitValue(inp.value,false);
+    else inp.value='';
     closeDD();
-  }},true);
+  }};
+  document.addEventListener('click',onDocClick,true);
   render();return con;
 }}
 
@@ -23159,39 +23174,54 @@ async function saveRecord(opts={{}}){{
     if(wasRevisionDraft)clearSel();
     state.revisionDraftActive=false;
     if(addAnother){{
-      const {{ stickyDefaults, preservedSubtype }} = extractStickyFormDefaults(allCols, data);
-      toast(window.t('form.toast_saved_add_next'),'ok');
-      await loadRecords();
-      await refreshCounts();
-      state.editId=null;
-      state.revisionDraftActive=false;
-      state.pendingDriveAttachments={{}};
-      let nextDocNo='';
-      if(isHsePtwTab()){{
-        nextDocNo=preservedSubtype?computeNextPtwDocNoClient(preservedSubtype):'';
-      }}else{{
-        const nextRes=await apiFetch('/api/next_doc_no/'+PID+'/'+state.tab);
-        nextDocNo=(nextRes&&nextRes.next)?String(nextRes.next).trim():'';
-        if(!nextDocNo&&typeof suggestNextDocNoFromVisibleRows==='function'){{
-          nextDocNo=suggestNextDocNoFromVisibleRows()||'';
+      try{{
+        const {{ stickyDefaults, preservedSubtype }} = extractStickyFormDefaults(allCols, data);
+        toast(window.t('form.toast_saved_add_next'),'ok');
+        await loadRecords();
+        await refreshCounts();
+        state.editId=null;
+        state.revisionDraftActive=false;
+        state.pendingDriveAttachments={{}};
+        let nextDocNo='';
+        if(isHsePtwTab()){{
+          nextDocNo=preservedSubtype?computeNextPtwDocNoClient(preservedSubtype):'';
+        }}else{{
+          try{{
+            const nextRes=await apiFetch('/api/next_doc_no/'+PID+'/'+state.tab);
+            nextDocNo=(nextRes&&nextRes.next)?String(nextRes.next).trim():'';
+          }}catch(nextErr){{
+            console.warn('next_doc_no fetch failed after save:',nextErr);
+            nextDocNo='';
+          }}
+          if(!nextDocNo&&typeof suggestNextDocNoFromVisibleRows==='function'){{
+            nextDocNo=suggestNextDocNoFromVisibleRows()||'';
+          }}
         }}
+        const titleEl=document.getElementById('rec-title');
+        if(titleEl)titleEl.textContent=window.t('form.add_title');
+        await buildForm(null,{{
+          defaultSubtype:preservedSubtype,
+          suggestedDocNo:nextDocNo,
+          stickyDefaults
+        }});
+        syncRecordSaveAddBtnVisibility(false);
+        const modalBody=document.querySelector('#rec-modal .mbody');
+        if(modalBody)modalBody.scrollTop=0;
+        const docEl=document.getElementById('f-docNo');
+        const focusTarget=(docEl&&!String(docEl.value||'').trim())
+          ? docEl
+          : (document.getElementById('f-title')||document.getElementById('f-subject')||docEl);
+        if(focusTarget&&typeof focusTarget.focus==='function')focusTarget.focus();
+      }}catch(postErr){{
+        console.warn('Post-save Save & Add Another reset failed:',postErr);
+        state.editId=null;
+        state.revisionDraftActive=false;
+        state.pendingDriveAttachments={{}};
+        toast(window.t('form.added'),'ok');
+        if(typeof closeM==='function')closeM('rec-modal');
+      }}finally{{
+        releaseRecordSave();
       }}
-      const titleEl=document.getElementById('rec-title');
-      if(titleEl)titleEl.textContent=window.t('form.add_title');
-      await buildForm(null,{{
-        defaultSubtype:preservedSubtype,
-        suggestedDocNo:nextDocNo,
-        stickyDefaults
-      }});
-      syncRecordSaveAddBtnVisibility(false);
-      const modalBody=document.querySelector('#rec-modal .mbody');
-      if(modalBody)modalBody.scrollTop=0;
-      const docEl=document.getElementById('f-docNo');
-      const focusTarget=(docEl&&!String(docEl.value||'').trim())
-        ? docEl
-        : (document.getElementById('f-title')||document.getElementById('f-subject')||docEl);
-      if(focusTarget&&typeof focusTarget.focus==='function')focusTarget.focus();
-      releaseRecordSave();
     }}else{{
       closeM('rec-modal');const savedTab=state.tab;await loadRecords();await refreshCounts();toast(state.editId?window.t('form.updated'):window.t('form.added'),'ok');releaseRecordSave();
     }}
