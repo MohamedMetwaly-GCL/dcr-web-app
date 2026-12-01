@@ -8443,46 +8443,58 @@ html[dir="rtl"] #om-aud-tbl td {{
   <!-- TAB PANE: AUDIT LOG -->
   <div id="tab-om-audit" class="tab-pane" style="display:none;">
     <div class="panel">
-      <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
         <span>{t("om.aud_title", norm, ws_name=ws_name)}</span>
         <div style="display:flex;gap:8px;align-items:center;">
           <button class="tbtn" onclick="loadOmAudit(true)">{t("hse.refresh_btn", norm)}</button>
         </div>
       </div>
       <!-- Filters -->
-      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+      <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
         <input type="search" id="om-aud-q" oninput="debouncedOmAudit()"
           placeholder="{t("dash.aud_search_placeholder", norm)}"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:210px;flex:1 1 210px;max-width:300px;background:var(--bg);color:var(--tx)">
+          style="padding:5px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:150px;flex:1.6 1 180px;background:var(--bg);color:var(--tx)">
         <select id="om-aud-pid" onchange="loadOmAudit(true)"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:150px;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("om.aud_all_contracts", norm)}</option>
         </select>
         <select id="om-aud-user" onchange="loadOmAudit(true)"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_users", norm)}</option>
         </select>
         <select id="om-aud-action" onchange="loadOmAudit(true)"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_actions", norm)}</option>
         </select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu)">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap">
           <span>{t("dash.aud_date_from", norm)}</span>
           <input type="date" id="om-aud-from" onchange="loadOmAudit(true)"
-            style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;background:var(--bg);color:var(--tx)">
+            style="padding:4px 6px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;width:122px;background:var(--bg);color:var(--tx)">
         </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu)">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap">
           <span>{t("dash.aud_date_to", norm)}</span>
           <input type="date" id="om-aud-to" onchange="loadOmAudit(true)"
-            style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;background:var(--bg);color:var(--tx)">
+            style="padding:4px 6px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;width:122px;background:var(--bg);color:var(--tx)">
         </label>
-        <button type="button" id="om-aud-clear" class="tbtn" onclick="clearOmAuditFilters()" style="font-size:11px">{t("dash.aud_clear", norm)}</button>
+        <button type="button" id="om-aud-clear" class="tbtn" onclick="clearOmAuditFilters()" style="font-size:11px;padding:5px 10px;flex:0 0 auto;white-space:nowrap">{t("dash.aud_clear", norm)}</button>
       </div>
       <!-- Table -->
       <style>
-        #om-aud-tbl th{{position:sticky;top:0;z-index:15;background:var(--brand-navy,#1a2f4e);color:#fff;overflow:visible;box-shadow:0 1px 0 rgba(0,0,0,.15);padding:8px 10px}}
-        body.dark #om-aud-tbl th{{background:#1e3a5f;color:#e2e8f0;box-shadow:0 1px 0 rgba(255,255,255,.08)}}
+        #om-aud-tbl thead th{{position:sticky;top:0;z-index:3;background:var(--brand-navy,#1a2f4e);color:#fff;overflow:visible;box-shadow:0 1px 0 rgba(0,0,0,.15);padding:8px 10px}}
+        #om-aud-tbl thead th:first-child{{position:sticky;top:0;inset-inline-start:0;z-index:4;background:var(--brand-navy,#1a2f4e);border-inline-end:1px solid rgba(255,255,255,.14)!important;box-shadow:2px 0 6px -2px rgba(0,0,0,.22),0 1px 0 rgba(0,0,0,.15)}}
+        body.dark #om-aud-tbl thead th{{background:#1e3a5f!important;color:#e2e8f0!important;box-shadow:0 1px 0 rgba(255,255,255,.08)!important}}
+        body.dark #om-aud-tbl thead th:first-child{{background:#1e3a5f!important;border-inline-end-color:rgba(255,255,255,.14)!important;box-shadow:2px 0 6px -2px rgba(0,0,0,.38),0 1px 0 rgba(255,255,255,.08)!important}}
         #om-aud-tbl td{{padding:6px 8px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+        #om-aud-tbl tbody td:first-child{{position:sticky;inset-inline-start:0;z-index:2;background:#fff;border-inline-end:1px solid #cbd5e1!important;box-shadow:2px 0 6px -2px rgba(15,23,42,.12)}}
+        #om-aud-tbl tbody tr:nth-child(even) td:first-child,#om-aud-tbl tbody tr.alt td:first-child{{background:#f8fafc}}
+        #om-aud-tbl tbody tr:hover td:first-child{{background:#eef5ff}}
+        body.dark #om-aud-tbl tbody td:first-child{{background:#162132!important;border-inline-end-color:#334155!important;box-shadow:2px 0 6px -2px rgba(0,0,0,.35)}}
+        body.dark #om-aud-tbl tbody tr:nth-child(even) td:first-child,body.dark #om-aud-tbl tbody tr.alt td:first-child{{background:#121c2b!important}}
+        body.dark #om-aud-tbl tbody tr:hover td:first-child{{background:#1a2a3d!important}}
+        html[dir="rtl"] #om-aud-tbl thead th:first-child{{left:auto;right:0;box-shadow:-2px 0 6px -2px rgba(0,0,0,.22),0 1px 0 rgba(0,0,0,.15)}}
+        html[dir="rtl"] body.dark #om-aud-tbl thead th:first-child{{box-shadow:-2px 0 6px -2px rgba(0,0,0,.38),0 1px 0 rgba(255,255,255,.08)!important}}
+        html[dir="rtl"] #om-aud-tbl tbody td:first-child{{left:auto;right:0;box-shadow:-2px 0 6px -2px rgba(15,23,42,.12)}}
+        html[dir="rtl"] body.dark #om-aud-tbl tbody td:first-child{{box-shadow:-2px 0 6px -2px rgba(0,0,0,.35)}}
       </style>
       <div style="overflow:auto;max-height:calc(100vh - 270px);border:1px solid var(--bd);border-radius:var(--rd);background:var(--wh)">
         <table class="dt-tbl" id="om-aud-tbl" style="min-width:1050px;width:100%;table-layout:fixed">
@@ -8504,7 +8516,7 @@ html[dir="rtl"] #om-aud-tbl td {{
           </tbody>
         </table>
       </div>
-      <div id="om-aud-footer" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--mu)">
+      <div id="om-aud-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-inline-end:80px;font-size:11px;color:var(--mu)">
         <span id="om-aud-count"></span>
         <div style="display:flex;gap:8px">
           <button id="om-aud-prev" class="tbtn" onclick="omAuditPage(-1)" disabled>{t("dash.aud_prev", norm)}</button>
@@ -9124,6 +9136,49 @@ html[dir="rtl"] .hse-kpi-lbl, html[dir="rtl"] .om-kpi-lbl {
 }
 html[dir="rtl"] .user-tbl th, html[dir="rtl"] .user-tbl td, html[dir="rtl"] .dt-tbl th, html[dir="rtl"] .dt-tbl td {
   text-align:right;
+}
+#tab-hse-audit .dt-tbl thead th {
+  position:sticky; top:0; z-index:3; background:var(--brand-navy,#1a2f4e); color:#fff;
+  box-shadow:0 1px 0 rgba(0,0,0,.15);
+}
+#tab-hse-audit .dt-tbl thead th:first-child {
+  position:sticky; top:0; inset-inline-start:0; z-index:4; background:var(--brand-navy,#1a2f4e);
+  border-inline-end:1px solid rgba(255,255,255,.14)!important;
+  box-shadow:2px 0 6px -2px rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.15);
+}
+body.dark #tab-hse-audit .dt-tbl thead th {
+  background:#1e3a5f!important; color:#e2e8f0!important; box-shadow:0 1px 0 rgba(255,255,255,.08)!important;
+}
+body.dark #tab-hse-audit .dt-tbl thead th:first-child {
+  background:#1e3a5f!important; border-inline-end-color:rgba(255,255,255,.14)!important;
+  box-shadow:2px 0 6px -2px rgba(0,0,0,.38), 0 1px 0 rgba(255,255,255,.08)!important;
+}
+#tab-hse-audit .dt-tbl tbody td:first-child {
+  position:sticky; inset-inline-start:0; z-index:2; background:#fff;
+  border-inline-end:1px solid #cbd5e1!important;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.12);
+}
+#tab-hse-audit .dt-tbl tbody tr:nth-child(even) td:first-child,
+#tab-hse-audit .dt-tbl tbody tr.alt td:first-child { background:#f8fafc; }
+#tab-hse-audit .dt-tbl tbody tr:hover td:first-child { background:#eef5ff; }
+body.dark #tab-hse-audit .dt-tbl tbody td:first-child {
+  background:#162132!important; border-inline-end-color:#334155!important;
+  box-shadow:2px 0 6px -2px rgba(0,0,0,.35);
+}
+body.dark #tab-hse-audit .dt-tbl tbody tr:nth-child(even) td:first-child,
+body.dark #tab-hse-audit .dt-tbl tbody tr.alt td:first-child { background:#121c2b!important; }
+body.dark #tab-hse-audit .dt-tbl tbody tr:hover td:first-child { background:#1a2a3d!important; }
+html[dir="rtl"] #tab-hse-audit .dt-tbl thead th:first-child {
+  left:auto; right:0; box-shadow:-2px 0 6px -2px rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.15);
+}
+html[dir="rtl"] body.dark #tab-hse-audit .dt-tbl thead th:first-child {
+  box-shadow:-2px 0 6px -2px rgba(0,0,0,.38), 0 1px 0 rgba(255,255,255,.08)!important;
+}
+html[dir="rtl"] #tab-hse-audit .dt-tbl tbody td:first-child {
+  left:auto; right:0; box-shadow:-2px 0 6px -2px rgba(15,23,42,.12);
+}
+html[dir="rtl"] body.dark #tab-hse-audit .dt-tbl tbody td:first-child {
+  box-shadow:-2px 0 6px -2px rgba(0,0,0,.35);
 }
 """
 
@@ -10148,20 +10203,20 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
         <div class="hse-panel-title">{t("hse.aud_title", norm)}</div>
         <button class="tbtn" onclick="loadHseAudit(true)">{t("hse.refresh_btn", norm)}</button>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
-        <input type="search" id="hse-aud-q" oninput="debouncedHseAudit()" placeholder="{t("dash.aud_search_placeholder", norm)}" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;min-width:200px;flex:1 1 200px;max-width:300px;outline:none;">
-        <select id="hse-aud-pid" onchange="loadHseAudit(true)" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;"><option value="">{t("hse.aud_all_sites", norm)}</option></select>
-        <select id="hse-aud-user" onchange="loadHseAudit(true)" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;"><option value="">{t("dash.aud_all_users", norm)}</option></select>
-        <select id="hse-aud-action" onchange="loadHseAudit(true)" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;"><option value="">{t("dash.aud_all_actions", norm)}</option></select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);">
+      <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+        <input type="search" id="hse-aud-q" oninput="debouncedHseAudit()" placeholder="{t("dash.aud_search_placeholder", norm)}" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;min-width:150px;flex:1.6 1 180px;outline:none;">
+        <select id="hse-aud-pid" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("hse.aud_all_sites", norm)}</option></select>
+        <select id="hse-aud-user" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("dash.aud_all_users", norm)}</option></select>
+        <select id="hse-aud-action" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("dash.aud_all_actions", norm)}</option></select>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap;">
           <span>{t("dash.aud_date_from", norm)}</span>
-          <input type="date" id="hse-aud-from" onchange="loadHseAudit(true)" style="padding:4px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:11px;">
+          <input type="date" id="hse-aud-from" onchange="loadHseAudit(true)" style="padding:4px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:11px;width:122px;">
         </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap;">
           <span>{t("dash.aud_date_to", norm)}</span>
-          <input type="date" id="hse-aud-to" onchange="loadHseAudit(true)" style="padding:4px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:11px;">
+          <input type="date" id="hse-aud-to" onchange="loadHseAudit(true)" style="padding:4px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:11px;width:122px;">
         </label>
-        <button type="button" id="hse-aud-clear" class="tbtn" onclick="clearHseAuditFilters()" style="font-size:11px;">{t("dash.aud_clear", norm)}</button>
+        <button type="button" id="hse-aud-clear" class="tbtn" onclick="clearHseAuditFilters()" style="font-size:11px;padding:5px 10px;flex:0 0 auto;white-space:nowrap;">{t("dash.aud_clear", norm)}</button>
       </div>
       <div style="overflow:auto;max-height:calc(100vh - 280px);border:1px solid var(--bd);border-radius:var(--rd);">
         <table class="dt-tbl" style="width:100%;">
@@ -10169,7 +10224,7 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
           <tbody id="hse-aud-tbody"></tbody>
         </table>
       </div>
-      <div id="hse-aud-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--mu);flex-wrap:wrap;">
+      <div id="hse-aud-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-inline-end:80px;font-size:11px;color:var(--mu);flex-wrap:wrap;">
         <span id="hse-aud-count"></span>
         <div style="display:flex;gap:8px;align-items:center;">
           <button id="hse-aud-prev" class="tbtn" onclick="hseAuditPage(-1)" disabled>{t("dash.aud_prev", norm)}</button>
@@ -12535,46 +12590,62 @@ html[dir="rtl"] #aud-tbl td {{
   <!-- TAB: AUDIT LOG -->
   <div id="tab-audit" class="tab-pane">
     <div class="panel">
-      <div class="panel-title">{t("dash.aud_title", norm)}</div>
+      <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <span>{t("dash.aud_title", norm)}</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="tbtn" onclick="resetAuditColWidths()" title="{t("dash.aud_reset_widths_title", norm)}" style="font-size:11px">{t("dash.aud_reset_widths", norm)}</button>
+          <button class="tbtn" onclick="loadAudit(true)">{t("dash.aud_refresh", norm)}</button>
+        </div>
+      </div>
       <!-- Filters -->
-      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+      <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
         <input type="search" id="aud-q" oninput="debouncedAudit()"
           placeholder="{t("dash.aud_search_placeholder", norm)}"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:210px;flex:1 1 210px;max-width:300px;background:var(--bg);color:var(--tx)">
-        {f'<select id="aud-ws" onchange="loadAudit(true)" style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)"><option value="">{t("dash.aud_all_workspaces", norm)}</option></select>' if role == 'superadmin' else ''}
+          style="padding:5px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:150px;flex:1.6 1 180px;background:var(--bg);color:var(--tx)">
+        {f'<select id="aud-ws" onchange="loadAudit(true)" style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)"><option value="">{t("dash.aud_all_workspaces", norm)}</option></select>' if role == 'superadmin' else ''}
         <select id="aud-pid" onchange="loadAudit(true)"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:150px;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_projects", norm)}</option>
         </select>
         <select id="aud-user" onchange="loadAudit(true)"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_users", norm)}</option>
         </select>
         <select id="aud-action" onchange="loadAudit(true)"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_actions", norm)}</option>
         </select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu)">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap">
           <span>{t("dash.aud_date_from", norm)}</span>
           <input type="date" id="aud-from" onchange="loadAudit(true)"
-            style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;background:var(--bg);color:var(--tx)">
+            style="padding:4px 6px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;width:122px;background:var(--bg);color:var(--tx)">
         </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu)">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap">
           <span>{t("dash.aud_date_to", norm)}</span>
           <input type="date" id="aud-to" onchange="loadAudit(true)"
-            style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;background:var(--bg);color:var(--tx)">
+            style="padding:4px 6px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;width:122px;background:var(--bg);color:var(--tx)">
         </label>
-        <button type="button" id="aud-clear" class="tbtn" onclick="clearAuditFilters()" style="font-size:11px">{t("dash.aud_clear", norm)}</button>
-        <button class="tbtn" onclick="resetAuditColWidths()" title="{t("dash.aud_reset_widths_title", norm)}" style="font-size:11px;margin-inline-start:auto">{t("dash.aud_reset_widths", norm)}</button>
-        <button class="tbtn" onclick="loadAudit(true)">{t("dash.aud_refresh", norm)}</button>
+        <button type="button" id="aud-clear" class="tbtn" onclick="clearAuditFilters()" style="font-size:11px;padding:5px 10px;flex:0 0 auto;white-space:nowrap">{t("dash.aud_clear", norm)}</button>
       </div>
       <!-- Table -->
       <style>
-        #aud-tbl th{{position:sticky;top:0;z-index:15;background:var(--brand-navy,#1a2f4e);color:#fff;overflow:visible;box-shadow:0 1px 0 rgba(0,0,0,.15);padding:8px 10px}}
-        body.dark #aud-tbl th{{background:#1e3a5f;color:#e2e8f0;box-shadow:0 1px 0 rgba(255,255,255,.08)}}
+        #aud-tbl thead th{{position:sticky;top:0;z-index:3;background:var(--brand-navy,#1a2f4e);color:#fff;overflow:visible;box-shadow:0 1px 0 rgba(0,0,0,.15);padding:8px 10px}}
+        #aud-tbl thead th:first-child{{position:sticky;top:0;inset-inline-start:0;z-index:4;background:var(--brand-navy,#1a2f4e);border-inline-end:1px solid rgba(255,255,255,.14)!important;box-shadow:2px 0 6px -2px rgba(0,0,0,.22),0 1px 0 rgba(0,0,0,.15)}}
+        body.dark #aud-tbl thead th{{background:#1e3a5f!important;color:#e2e8f0!important;box-shadow:0 1px 0 rgba(255,255,255,.08)!important}}
+        body.dark #aud-tbl thead th:first-child{{background:#1e3a5f!important;border-inline-end-color:rgba(255,255,255,.14)!important;box-shadow:2px 0 6px -2px rgba(0,0,0,.38),0 1px 0 rgba(255,255,255,.08)!important}}
         #aud-tbl th .aud-rz{{position:absolute;right:0;top:0;bottom:0;width:7px;cursor:col-resize;z-index:20;user-select:none}}
         #aud-tbl th .aud-rz:hover,#aud-tbl th .aud-rz.rzg{{background:var(--brand-teal,#00b4a6);opacity:.85}}
         #aud-tbl td{{padding:6px 8px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+        #aud-tbl tbody td:first-child{{position:sticky;inset-inline-start:0;z-index:2;background:#fff;border-inline-end:1px solid #cbd5e1!important;box-shadow:2px 0 6px -2px rgba(15,23,42,.12)}}
+        #aud-tbl tbody tr:nth-child(even) td:first-child,#aud-tbl tbody tr.alt td:first-child{{background:#f8fafc}}
+        #aud-tbl tbody tr:hover td:first-child{{background:#eef5ff}}
+        body.dark #aud-tbl tbody td:first-child{{background:#162132!important;border-inline-end-color:#334155!important;box-shadow:2px 0 6px -2px rgba(0,0,0,.35)}}
+        body.dark #aud-tbl tbody tr:nth-child(even) td:first-child,body.dark #aud-tbl tbody tr.alt td:first-child{{background:#121c2b!important}}
+        body.dark #aud-tbl tbody tr:hover td:first-child{{background:#1a2a3d!important}}
+        html[dir="rtl"] #aud-tbl thead th:first-child{{left:auto;right:0;box-shadow:-2px 0 6px -2px rgba(0,0,0,.22),0 1px 0 rgba(0,0,0,.15)}}
+        html[dir="rtl"] body.dark #aud-tbl thead th:first-child{{box-shadow:-2px 0 6px -2px rgba(0,0,0,.38),0 1px 0 rgba(255,255,255,.08)!important}}
+        html[dir="rtl"] #aud-tbl tbody td:first-child{{left:auto;right:0;box-shadow:-2px 0 6px -2px rgba(15,23,42,.12)}}
+        html[dir="rtl"] body.dark #aud-tbl tbody td:first-child{{box-shadow:-2px 0 6px -2px rgba(0,0,0,.35)}}
       </style>
       <div style="overflow:auto;max-height:calc(100vh - 270px);border:1px solid var(--bd);border-radius:var(--rd)">
         <table class="dt-tbl" id="aud-tbl" style="min-width:1050px;table-layout:fixed">
@@ -12594,7 +12665,7 @@ html[dir="rtl"] #aud-tbl td {{
           <tbody id="aud-tbody"></tbody>
         </table>
       </div>
-      <div id="aud-footer" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--mu)">
+      <div id="aud-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-inline-end:80px;font-size:11px;color:var(--mu)">
         <span id="aud-count"></span>
         <div style="display:flex;gap:8px">
           <button id="aud-prev" class="tbtn" onclick="auditPage(-1)" disabled>{t("dash.aud_prev", norm)}</button>
