@@ -1,6 +1,6 @@
 """db.py - DCR Flask - Clean PostgreSQL database layer"""
 import logging
-import os, json, uuid, datetime, hashlib, secrets, re, threading
+import os, json, uuid, datetime, hashlib, secrets, re, threading, time
 from contextlib import contextmanager
 import bcrypt as _bcrypt
 import psycopg2
@@ -4210,11 +4210,62 @@ def ensure_audit_schema():
     except Exception as e:
         logger.warning("ensure_audit_schema pg_trgm skipped: %s", e)
 
+AUDIT_DEDUP_ACTIONS = frozenset({
+    "FILE_VIEW",
+    "FILE_DOWNLOAD",
+    "DRIVE_LINK_CLICK",
+    "DRIVE_LINK_COPY",
+    "DRIVE_OPEN_EXTERNAL",
+})
+AUDIT_DEDUP_TTL_SEC = 6.0
+AUDIT_DEDUP_MAX_SIZE = 2048
+_audit_dedup_lock = threading.Lock()
+_audit_dedup_cache = {}
+
+
+def _clear_audit_dedup_cache():
+    with _audit_dedup_lock:
+        _audit_dedup_cache.clear()
+
+
+def _should_dedup_audit(username, action, project_id=None, record_id=None, detail=None,
+                        ttl_sec=AUDIT_DEDUP_TTL_SEC, max_size=AUDIT_DEDUP_MAX_SIZE, now=None):
+    """Thread-safe TTL deduplication guard for high-frequency view/download/beacon actions."""
+    act = str(action or "").strip().upper()
+    if act not in AUDIT_DEDUP_ACTIONS:
+        return False
+    ts = time.monotonic() if now is None else float(now)
+    key = (
+        str(username or "").strip(),
+        act,
+        str(project_id or "").strip(),
+        str(record_id or "").strip(),
+        str(detail or "").strip()[:250],
+    )
+    with _audit_dedup_lock:
+        prev = _audit_dedup_cache.get(key)
+        if prev is not None and (ts - prev) < ttl_sec:
+            return True
+        if len(_audit_dedup_cache) >= max_size:
+            cutoff = ts - ttl_sec
+            expired = [k for k, v in _audit_dedup_cache.items() if v <= cutoff]
+            for k in expired:
+                _audit_dedup_cache.pop(k, None)
+            if len(_audit_dedup_cache) >= max_size:
+                overflow = len(_audit_dedup_cache) - max_size + 1
+                for k, _ in sorted(_audit_dedup_cache.items(), key=lambda kv: kv[1])[:overflow]:
+                    _audit_dedup_cache.pop(k, None)
+        _audit_dedup_cache[key] = ts
+    return False
+
+
 def log_action(username, action, project_id=None, dt_id=None, record_id=None,
                doc_no=None, field_name=None, old_value=None, new_value=None, detail=None,
                ip_address=None, user_agent=None, device=None):
     """Write one audit entry with automatic IP & device extraction. Never raises — silently ignores errors."""
     try:
+        if _should_dedup_audit(username, action, project_id=project_id, record_id=record_id, detail=detail):
+            return
         if ip_address is None and user_agent is None:
             try:
                 from flask import request, has_request_context

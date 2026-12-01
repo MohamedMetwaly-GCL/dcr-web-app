@@ -426,21 +426,33 @@ def api_audit_log_event():
         return jsonify(error="LOGIN_REQUIRED"), 403
     data = request.get_json(silent=True) or {}
     event_type = str(data.get("event") or "").strip().upper()
-    ALLOWED_EVENTS = {"DOC_VIEW", "DRIVE_LINK_CLICK", "TAB_VIEW", "FILE_DOWNLOAD"}
+    ALLOWED_EVENTS = {
+        "DOC_VIEW",
+        "DRIVE_LINK_CLICK",
+        "TAB_VIEW",
+        "FILE_DOWNLOAD",
+        "FILE_VIEW",
+        "DRIVE_LINK_COPY",
+        "DRIVE_OPEN_EXTERNAL",
+    }
     if event_type not in ALLOWED_EVENTS:
         return jsonify(error="Invalid event"), 400
-    pid = data.get("project_id")
-    dt_id = data.get("dt_id")
-    doc_no = data.get("doc_no")
-    detail = data.get("detail")
+    pid = str(data.get("project_id") or "").strip()[:100] or None
+    if pid and not can_view_project(pid, u):
+        return jsonify(error="Forbidden"), 403
+    dt_id = str(data.get("dt_id") or "").strip()[:100] or None
+    record_id = str(data.get("record_id") or "").strip()[:100] or None
+    doc_no = str(data.get("doc_no") or "").strip()[:150] or None
+    detail = str(data.get("detail") or "").strip()[:250] or None
     try:
         db.log_action(
             username=u.get("username", ""),
             action=event_type,
             project_id=pid,
             dt_id=dt_id,
+            record_id=record_id,
             doc_no=doc_no,
-            detail=str(detail)[:250] if detail else None
+            detail=detail,
         )
     except Exception:
         pass
@@ -724,6 +736,15 @@ def api_drive_sync(pid):
     ).start()
     
     last_diag = get_last_sync_diagnostics(pid)
+    try:
+        db.log_action(
+            username=u.get("username", ""),
+            action="DRIVE_SYNC",
+            project_id=pid,
+            detail=f"Started Drive sync (folder={clean_fid}, reclassify={reclassify_legacy_links})",
+        )
+    except Exception:
+        pass
     return jsonify(
         ok=True,
         reclassify_legacy_links=reclassify_legacy_links,
@@ -739,6 +760,17 @@ def api_drive_reclassify_legacy(pid):
         return jsonify(error="Forbidden"), 403
     from drive_service import reclassify_project_legacy_reply_links
     summary = reclassify_project_legacy_reply_links(pid, inspect_parents=True)
+    try:
+        reclassified = summary.get("reclassified_count", 0) if isinstance(summary, dict) else 0
+        scanned = summary.get("scanned_count", summary.get("total_checked", 0)) if isinstance(summary, dict) else 0
+        db.log_action(
+            username=u.get("username", ""),
+            action="DRIVE_SYNC",
+            project_id=pid,
+            detail=f"Reclassified legacy Drive reply links (reclassified={reclassified}, scanned={scanned})",
+        )
+    except Exception:
+        pass
     return jsonify(ok=True, **summary)
 
 # ── Distribution Matrix API ──────────────────────────────────────
@@ -818,6 +850,16 @@ def update_project_settings_route(pid):
             has_master_root = bool(db.get_master_drive_root_id()) if hasattr(db, "get_master_drive_root_id") else False
             if body.get("drive_folder_id") or has_master_root:
                 drive_routing.provision_project_drive_structure(pid)
+        except Exception:
+            pass
+        try:
+            changed_keys = ", ".join(sorted(str(k) for k in body.keys())[:10]) if isinstance(body, dict) else ""
+            db.log_action(
+                username=u.get("username", ""),
+                action="PROJECT_EDIT",
+                project_id=pid,
+                detail=f"Updated project settings ({changed_keys})" if changed_keys else "Updated project settings",
+            )
         except Exception:
             pass
         return jsonify(ok=True)

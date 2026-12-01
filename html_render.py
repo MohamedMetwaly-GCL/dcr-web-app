@@ -13823,17 +13823,22 @@ async function delProject(pid,name){{
 // Admin functions loaded from SHARED_JS
 let _auditOffset=0,_auditHasMore=true;
 const ACTION_COLORS={{
-  'ADD':'#166534','EDIT':'#1d4ed8','DELETE':'#991b1b',
+  'ADD':'#166534','EDIT':'#1d4ed8','DELETE':'#991b1b','BULK_SUBTAB':'#1d4ed8',
   'LOGIN':'#475569','LOGIN_FAIL':'#dc2626','LOGOUT':'#64748b',
-  'PROJECT VIEW':'#0284c7','TAB_VIEW':'#0284c7','DOC_VIEW':'#0891b2','DRIVE_LINK_CLICK':'#0891b2','FILE_DOWNLOAD':'#7c3aed',
+  'PROJECT VIEW':'#0284c7','TAB_VIEW':'#0284c7','DOC_VIEW':'#0891b2',
+  'FILE_VIEW':'#0891b2','DRIVE_LINK_CLICK':'#0891b2','DRIVE_LINK_COPY':'#0d9488','DRIVE_OPEN_EXTERNAL':'#0284c7',
+  'FILE_DOWNLOAD':'#7c3aed','FILE_UPLOAD':'#059669',
   'SECURITY_ALERT':'#b91c1c','BRUTE_FORCE_BLOCKED':'#991b1b','LOGIN_LOCKOUT':'#dc2626','FILE_REJECTED':'#c2410c',
   'SEARCH':'#d97706','AI QUERY':'#8b5cf6',
   'ACCESS DENIED':'#ef4444',
   'EXPORT_EXCEL':'#7c3aed','EXPORT_PDF':'#b91c1c',
   'IMPORT_EXCEL':'#059669','IMPORT_PROJECT':'#059669',
-  'USER_CREATE':'#15803d','USER_DELETE':'#b91c1c','USER_EDIT':'#d97706',
+  'USER_ADD':'#15803d','USER_CREATE':'#15803d','USER_DELETE':'#b91c1c','USER_EDIT':'#d97706','USER_UPDATE':'#d97706',
   'ROLE_UPDATE':'#d97706','PASSWORD_CHANGE':'#4338ca',
-  'PROJECT_ASSIGN':'#0284c7','PROJECT_UNASSIGN':'#b45309'
+  'WORKSPACE_CREATE':'#15803d','WORKSPACE_UPDATE':'#1d4ed8',
+  'PROJECT_CREATE':'#15803d','PROJECT_EDIT':'#1d4ed8','PROJECT_DELETE':'#b91c1c',
+  'PROJECT_ASSIGN':'#0284c7','PROJECT_UNASSIGN':'#b45309',
+  'PR_ITEMS_SAVE':'#0f766e','PR_DOCX_IMPORT':'#059669','DRIVE_SYNC':'#6366f1'
 }};
 
 const AUD_COL_KEY='dcr_audit_col_widths_v2';
@@ -16813,7 +16818,13 @@ function renderRows(){{
                 cBtn.addEventListener('click',(ev)=>{{
                   ev.preventDefault();
                   ev.stopPropagation();
-                  copyDriveUrlToClipboard(copyUrl, cBtn);
+                  copyDriveUrlToClipboard(copyUrl, cBtn, {{
+                    project_id: (typeof PID !== 'undefined' ? PID : ''),
+                    dt_id: (typeof state !== 'undefined' && state.tab ? state.tab : ''),
+                    record_id: row._id || '',
+                    doc_no: row.docNo || row.nocNo || '',
+                    detail: 'Copied Drive link (' + _effSlot + ': ' + (name || copyUrl) + ')'
+                  }});
                 }});
                 rowWrap.appendChild(cBtn);
               }}
@@ -19520,10 +19531,40 @@ function resolveEntryDriveUrl(entry){{
   if(fileId) return 'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/view';
   return '';
 }}
-function copyDriveUrlToClipboard(url, btnEl){{
+function _emitAuditBeacon(eventType, ctx){{
+  try{{
+    const c = ctx || {{}};
+    const payload = JSON.stringify({{
+      event: eventType,
+      project_id: c.project_id || (typeof PID !== 'undefined' ? PID : ''),
+      dt_id: c.dt_id || (typeof state !== 'undefined' && state.tab ? state.tab : ''),
+      record_id: c.record_id || '',
+      doc_no: c.doc_no || '',
+      detail: c.detail || ''
+    }});
+    if(typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function'){{
+      const blob = new Blob([payload], {{type: 'application/json'}});
+      if(navigator.sendBeacon('/api/audit/log_event', blob)) return;
+    }}
+    if(typeof fetch === 'function'){{
+      fetch('/api/audit/log_event', {{
+        method: 'POST',
+        headers: {{'Content-Type': 'application/json'}},
+        body: payload,
+        keepalive: true
+      }}).catch(() => {{}});
+    }}
+  }}catch(_e){{}}
+}}
+function copyDriveUrlToClipboard(url, btnEl, auditCtx){{
   const cleanUrl = String(url || '').trim();
   if(!cleanUrl) return Promise.resolve(false);
   const onCopied = () => {{
+    try{{
+      const ctx = auditCtx && typeof auditCtx === 'object' ? Object.assign({{}}, auditCtx) : {{}};
+      if(!ctx.detail) ctx.detail = 'Copied Drive link (' + cleanUrl.slice(0, 180) + ')';
+      _emitAuditBeacon('DRIVE_LINK_COPY', ctx);
+    }}catch(_e){{}}
     if(typeof toast === 'function') toast(window.t('drive.copy_link_toast'), 'ok');
     if(btnEl){{
       if(!btnEl.dataset.origHtml) btnEl.dataset.origHtml = btnEl.innerHTML;
@@ -21184,9 +21225,32 @@ function dvSelect(i){{
       +toggleBtn
       +((!noCopy && canDrive)?`<a id="dv-open-file-btn" href="${{f.stream_url}}" target="_blank" rel="noopener" class="btn btn-sc btn-sm" style="padding:2px 8px;font-size:11px;text-decoration:none">${{escHtml(window.t('drive.dv_open_pdf'))}}</a>`:'')
       +`</div>`;
+    const recForAudit=(typeof state!=='undefined'&&state.recs)?(state.recs.find(x=>x._id===DV.rid)||{{}}):{{}};
+    const dvDocNo=recForAudit.docNo||recForAudit.nocNo||'';
+    if(pdfMode==='cloud'&&f.drive_embed_url){{
+      _emitAuditBeacon('FILE_VIEW',{{
+        project_id:(typeof PID!=='undefined'?PID:''),
+        dt_id:(typeof state!=='undefined'&&state.tab?state.tab:''),
+        record_id:DV.rid||'',
+        doc_no:dvDocNo,
+        detail:"Cloud preview '" + (f.name||'') + "'"
+      }});
+    }}
     pane.innerHTML='<div style="padding:4px 10px;border-bottom:1px solid var(--bd);background:#fff;font-size:11.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0;min-height:30px">'
       +'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:4px;min-width:0">'+mobBack+_dvIcon(f)+' <span class="bidi-ltr" style="color:#0f172a">'+escHtml(f.name)+'</span>'+subLabel+' <span class="bidi-ltr" style="color:var(--mu);font-weight:500;white-space:nowrap;font-size:10.5px">('+_dvFmt(f.size)+')</span></span>'+pdfTools+'</div>'
       +'<iframe id="dv-pdf-frame" allowfullscreen title="'+escHtml(f.name)+'" src="'+pdfSrc+'" style="border:0;width:100%;height:100%;flex:1;min-height:0;background:#fff"></iframe>';
+    const openFileBtn=(pane&&typeof pane.querySelector==='function')?pane.querySelector('#dv-open-file-btn'):_dvEl('dv-open-file-btn');
+    if(openFileBtn&&typeof openFileBtn.addEventListener==='function'){{
+      openFileBtn.addEventListener('click',()=>{{
+        _emitAuditBeacon('DRIVE_OPEN_EXTERNAL',{{
+          project_id:(typeof PID!=='undefined'?PID:''),
+          dt_id:(typeof state!=='undefined'&&state.tab?state.tab:''),
+          record_id:DV.rid||'',
+          doc_no:dvDocNo,
+          detail:"Opened file '" + (f.name||'') + "' in new tab"
+        }});
+      }});
+    }}
     pane.style.display='flex';pane.style.flexDirection='column';
     _dvRenderFooter();
     return;
@@ -21241,6 +21305,8 @@ function _dvRenderFooter(){{
   if(f&&f.download_url&&j.files.length===1)mk(window.t('drive.dv_dl'),f.download_url,'btn-pr',false);
   const canDrive=Boolean(j.can_open_drive && (typeof CAN_VIEW_DRIVE_LINKS==='undefined' || CAN_VIEW_DRIVE_LINKS));
   if(canDrive && j.drive_url){{
+    const recForAudit=(typeof state!=='undefined'&&state.recs)?(state.recs.find(x=>x._id===DV.rid)||{{}}):{{}};
+    const dvDocNo=recForAudit.docNo||recForAudit.nocNo||'';
     const openA=document.createElement('a');
     openA.id='dv-open-drive-btn';
     openA.className='btn btn-sc';
@@ -21248,6 +21314,17 @@ function _dvRenderFooter(){{
     openA.target='_blank';
     openA.rel='noopener';
     openA.textContent=window.t('drive.dv_open_drive');
+    const _onOpenDriveClick=()=>{{
+      _emitAuditBeacon('DRIVE_OPEN_EXTERNAL',{{
+        project_id:(typeof PID!=='undefined'?PID:''),
+        dt_id:(typeof state!=='undefined'&&state.tab?state.tab:''),
+        record_id:DV.rid||'',
+        doc_no:dvDocNo,
+        detail:"Opened Drive '" + (j.name||'') + "' externally"
+      }});
+    }};
+    if(typeof openA.addEventListener==='function')openA.addEventListener('click',_onOpenDriveClick);
+    else openA.onclick=_onOpenDriveClick;
     box.appendChild(openA);
 
     const copyBtn=document.createElement('button');
@@ -21258,7 +21335,13 @@ function _dvRenderFooter(){{
     copyBtn.textContent='📋 '+copyLbl;
     copyBtn.title=copyLbl;
     copyBtn.dataset.driveUrl=j.drive_url;
-    copyBtn.onclick=()=>copyDriveUrlToClipboard(j.drive_url, copyBtn);
+    copyBtn.onclick=()=>copyDriveUrlToClipboard(j.drive_url, copyBtn, {{
+      project_id:(typeof PID!=='undefined'?PID:''),
+      dt_id:(typeof state!=='undefined'&&state.tab?state.tab:''),
+      record_id:DV.rid||'',
+      doc_no:dvDocNo,
+      detail:'Copied Drive link ('+(DV.slot||'')+': '+(j.name||j.drive_url)+')'
+    }});
     box.appendChild(copyBtn);
   }}
   if(!j.can_download){{
