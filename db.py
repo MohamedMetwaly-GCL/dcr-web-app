@@ -4187,6 +4187,15 @@ def parse_user_agent(ua_str):
 
     return f"{os_name} • {browser}"
 
+_AUDIT_SEARCH_EXPR = (
+    "(COALESCE(doc_no, '') || ' ' || COALESCE(detail, '') || ' ' || "
+    "COALESCE(username, '') || ' ' || COALESCE(action, '') || ' ' || "
+    "COALESCE(field_name, '') || ' ' || COALESCE(old_value, '') || ' ' || "
+    "COALESCE(new_value, '') || ' ' || COALESCE(project_id, '') || ' ' || "
+    "COALESCE(ip_address, '') || ' ' || COALESCE(device, ''))"
+)
+
+
 def ensure_audit_schema():
     """Idempotent migration to ensure audit columns and indexes exist."""
     try:
@@ -4201,12 +4210,11 @@ def ensure_audit_schema():
     # Best-effort trigram extension + GIN search index (managed Postgres may restrict CREATE EXTENSION)
     try:
         exe("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
-        exe("""CREATE INDEX IF NOT EXISTS idx_audit_search_trgm ON audit_log USING GIN (
-            (COALESCE(doc_no, '') || ' ' || COALESCE(detail, '') || ' ' || COALESCE(username, '') || ' ' ||
-             COALESCE(action, '') || ' ' || COALESCE(field_name, '') || ' ' || COALESCE(old_value, '') || ' ' ||
-             COALESCE(new_value, '') || ' ' || COALESCE(project_id, '') || ' ' || COALESCE(ip_address, '') || ' ' ||
-             COALESCE(device, '')) gin_trgm_ops
-        );""")
+        exe("DROP INDEX IF EXISTS idx_audit_search_trgm;")
+        exe(
+            f"CREATE INDEX IF NOT EXISTS idx_audit_search_trgm_v2 ON audit_log "
+            f"USING GIN ({_AUDIT_SEARCH_EXPR} gin_trgm_ops);"
+        )
     except Exception as e:
         logger.warning("ensure_audit_schema pg_trgm skipped: %s", e)
 
@@ -4361,15 +4369,10 @@ def _build_audit_where(project_id=None, username=None, action=None,
 
     term = str(search).strip() if search is not None else ""
     if term:
-        like_pat = f"%{term}%"
-        conditions.append(
-            "(COALESCE(doc_no, '') ILIKE %s OR COALESCE(detail, '') ILIKE %s OR "
-            "COALESCE(username, '') ILIKE %s OR COALESCE(action, '') ILIKE %s OR "
-            "COALESCE(field_name, '') ILIKE %s OR COALESCE(old_value, '') ILIKE %s OR "
-            "COALESCE(new_value, '') ILIKE %s OR COALESCE(project_id, '') ILIKE %s OR "
-            "COALESCE(ip_address, '') ILIKE %s OR COALESCE(device, '') ILIKE %s)"
-        )
-        params.extend([like_pat] * 10)
+        escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like_pat = f"%{escaped}%"
+        conditions.append(f"{_AUDIT_SEARCH_EXPR} ILIKE %s ESCAPE '\\'")
+        params.append(like_pat)
 
     if date_from:
         conditions.append("ts >= %s::date")

@@ -823,8 +823,11 @@ def api_stream(record_id, slot, file_id=None, filename=None):
         return jsonify(error="No inline preview for this file type"), 415
     if download:
         _log(ctx, "FILE_DOWNLOAD", "Downloaded '%s' via in-app gateway" % name)
-    elif not _consume_initial_view(ctx, file_id):
-        _log(ctx, "FILE_VIEW", "Previewed '%s' via in-app gateway" % name)
+    else:
+        range_hdr = (request.headers.get("Range") or "").strip().lower()
+        is_initial_range = (not range_hdr) or range_hdr.startswith("bytes=0-")
+        if is_initial_range and not _consume_initial_view(ctx, file_id):
+            _log(ctx, "FILE_VIEW", "Previewed '%s' via in-app gateway" % name)
 
     chunks = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
     out = Response(chunks, mimetype=mime if inline_ok else "application/octet-stream")

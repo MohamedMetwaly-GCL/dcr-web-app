@@ -88,13 +88,27 @@ class TestAuditDbQueryBuilderAndSchema(unittest.TestCase):
             "doc_no", "detail", "username", "action", "field_name",
             "old_value", "new_value", "project_id", "ip_address", "device",
         ):
-            self.assertIn(f"COALESCE({col}, '') ILIKE %s", where)
+            self.assertIn(f"COALESCE({col}, '')", db._AUDIT_SEARCH_EXPR)
+        self.assertIn(f"{db._AUDIT_SEARCH_EXPR} ILIKE %s ESCAPE '\\'", where)
         self.assertIn("ts >= %s::date", where)
         self.assertIn("ts < (%s::date + INTERVAL '1 day')", where)
-        expected_like = f"%{injection}%"
-        self.assertEqual(params[:10], [expected_like] * 10)
-        self.assertEqual(params[10], "2026-01-01")
-        self.assertEqual(params[11], "2026-01-31")
+        expected_like = "%" + injection.replace("_", "\\_") + "%"
+        self.assertEqual(params, [expected_like, "2026-01-01", "2026-01-31"])
+
+    def test_search_escapes_like_wildcards(self):
+        where, params, empty = db._build_audit_where(search="FILE_VIEW 100% \\path")
+        self.assertFalse(empty)
+        self.assertIn("ILIKE %s ESCAPE '\\'", where)
+        self.assertEqual(params, ["%FILE\\_VIEW 100\\% \\\\path%"])
+
+    def test_ensure_audit_schema_aligns_trgm_index_with_search_expr(self):
+        executed = []
+        with patch.object(db, "exe", side_effect=lambda sql, params=None: executed.append(sql)):
+            db.ensure_audit_schema()
+        self.assertTrue(any("DROP INDEX IF EXISTS idx_audit_search_trgm;" in s for s in executed))
+        v2_stmts = [s for s in executed if "idx_audit_search_trgm_v2" in s]
+        self.assertEqual(len(v2_stmts), 1)
+        self.assertIn(f"USING GIN ({db._AUDIT_SEARCH_EXPR} gin_trgm_ops)", v2_stmts[0])
 
     def test_get_audit_log_include_total_and_count_audit_log(self):
         fake_rows = [

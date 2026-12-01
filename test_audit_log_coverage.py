@@ -174,6 +174,34 @@ class TestDriveViewerAndEventBeaconAudit(unittest.TestCase):
             self.assertEqual(r2.status_code, 200)
             self.assertEqual(len(writes), 1)
 
+    def test_inline_stream_mid_file_range_chunk_does_not_log_file_view(self):
+        ctx = self._sample_ctx()
+        meta = {"id": "F1", "name": "spec.pdf", "size": 500000, "mimeType": "application/pdf"}
+        logged = []
+        with patch("app.current_user", return_value=ctx["user"]), \
+             patch("app.can_view_project", return_value=True), \
+             patch.object(dv_mod, "_context", return_value=(ctx, None)), \
+             patch.object(dv_mod, "_hooks", return_value=("tok", None)), \
+             patch.object(dv_mod, "_authorize_file", return_value=meta), \
+             patch.object(dv_mod, "_drive_media", return_value=_FakeResponse(b"%PDF-1.4")), \
+             patch.object(db, "log_action", side_effect=lambda *a, **kw: logged.append((a, kw))):
+            # Mid-file PDF.js/browser Range chunk MUST NOT emit FILE_VIEW
+            r_mid = self.client.get(
+                "/api/drive/stream/REC-1/submittal/F1",
+                headers={"Range": "bytes=65536-131071"},
+            )
+            self.assertEqual(r_mid.status_code, 200)
+            self.assertEqual(len(logged), 0)
+
+            # Initial Range bytes=0-65535 (when not consumed by view-info) DOES emit FILE_VIEW
+            r_init = self.client.get(
+                "/api/drive/stream/REC-1/submittal/F1",
+                headers={"Range": "bytes=0-65535"},
+            )
+            self.assertEqual(r_init.status_code, 200)
+            self.assertEqual(len(logged), 1)
+            self.assertEqual(logged[0][0][1], "FILE_VIEW")
+
     def test_office_preview_logs_file_view_and_folder_zip_logs_file_download(self):
         ctx = self._sample_ctx()
         xlsx_meta = {"id": "FX", "name": "boq.csv", "size": 50, "mimeType": "text/csv"}
