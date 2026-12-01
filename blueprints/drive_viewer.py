@@ -274,6 +274,40 @@ def _file_dict(f, rid, slot, can_dl, rev_query=None, can_open_drive=False):
     }
 
 
+_initial_view_lock = __import__("threading").Lock()
+_initial_view_cache = {}
+_INITIAL_VIEW_TTL_SEC = 6.0
+
+
+def _mark_initial_view(ctx, file_id):
+    if not file_id:
+        return
+    import time
+    now = time.monotonic()
+    rec = ctx["rec"]
+    rid = str(rec.get("_id") or rec.get("id") or "")
+    key = (str(ctx["user"]["username"]), rid, str(ctx["slot"]), str(file_id))
+    with _initial_view_lock:
+        if len(_initial_view_cache) >= 1024:
+            cutoff = now - _INITIAL_VIEW_TTL_SEC
+            for k in [k for k, v in _initial_view_cache.items() if v <= cutoff]:
+                _initial_view_cache.pop(k, None)
+        _initial_view_cache[key] = now
+
+
+def _consume_initial_view(ctx, file_id):
+    if not file_id:
+        return False
+    import time
+    now = time.monotonic()
+    rec = ctx["rec"]
+    rid = str(rec.get("_id") or rec.get("id") or "")
+    key = (str(ctx["user"]["username"]), rid, str(ctx["slot"]), str(file_id))
+    with _initial_view_lock:
+        ts = _initial_view_cache.pop(key, None)
+    return ts is not None and (now - ts) < _INITIAL_VIEW_TTL_SEC
+
+
 def _log(ctx, action, detail):
     try:
         rec = ctx["rec"]
@@ -338,7 +372,9 @@ def api_view_info(record_id, slot):
         zip_url = "/api/drive/folder-zip/%s/%s" % (quote(rid, safe=""), ctx["slot"])
         if rev_q is not None:
             zip_url += "?rev=%s" % quote(str(rev_q), safe="")
-    _log(ctx, "DRIVE_LINK_CLICK", "Opened in-app viewer (%s %s / %s)" % (ctx["slot"], ctx.get("rev_label") or "", name))
+    _log(ctx, "FILE_VIEW", "Opened in-app viewer (%s %s / %s)" % (ctx["slot"], ctx.get("rev_label") or "", name))
+    if files and files[0].get("id"):
+        _mark_initial_view(ctx, files[0].get("id"))
     return jsonify(
         ok=True, kind=ctx["kind"], slot=ctx["slot"], name=name,
         rev=ctx.get("rev", 0), rev_label=ctx.get("rev_label", "REV00"),
@@ -738,11 +774,11 @@ def api_office_preview(record_id, slot, file_id):
         if kind == "excel":
             ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
             sheets = _parse_csv_bytes(raw_bytes) if ext == "csv" else _parse_xlsx_bytes(raw_bytes)
-            _log(ctx, "DRIVE_LINK_CLICK", "Previewed Excel '%s' via in-app gateway" % name)
+            _log(ctx, "FILE_VIEW", "Previewed Excel '%s' via in-app gateway" % name)
             return jsonify(ok=True, kind="excel", name=name, sheets=sheets)
         else:
             blocks = _parse_docx_bytes(raw_bytes)
-            _log(ctx, "DRIVE_LINK_CLICK", "Previewed Word '%s' via in-app gateway" % name)
+            _log(ctx, "FILE_VIEW", "Previewed Word '%s' via in-app gateway" % name)
             return jsonify(ok=True, kind="word", name=name, blocks=blocks)
     except Exception as e:
         logger.warning("Office preview parse failed for %s: %s", file_id, e)
@@ -785,9 +821,13 @@ def api_stream(record_id, slot, file_id=None, filename=None):
     inline_ok = (not download) and mime in _INLINE_MIME
     if not inline_ok and not download:
         return jsonify(error="No inline preview for this file type"), 415
-    if not request.headers.get("Range") or str(request.headers.get("Range")).startswith("bytes=0-"):
-        _log(ctx, "FILE_DOWNLOAD" if download else "DRIVE_LINK_CLICK",
-             "%s '%s' via in-app gateway" % ("Downloaded" if download else "Previewed", name))
+    if download:
+        _log(ctx, "FILE_DOWNLOAD", "Downloaded '%s' via in-app gateway" % name)
+    else:
+        range_hdr = (request.headers.get("Range") or "").strip().lower()
+        is_initial_range = (not range_hdr) or range_hdr.startswith("bytes=0-")
+        if is_initial_range and not _consume_initial_view(ctx, file_id):
+            _log(ctx, "FILE_VIEW", "Previewed '%s' via in-app gateway" % name)
 
     chunks = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
     out = Response(chunks, mimetype=mime if inline_ok else "application/octet-stream")

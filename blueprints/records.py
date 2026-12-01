@@ -793,6 +793,20 @@ def api_save_pr_items(record_id):
             "remarks": remarks or None,
         })
     saved = db.save_pr_items(record_id, clean)
+    try:
+        u = current_user()
+        doc_no = full_row.get("docNo") or (full_row.get("data") or {}).get("docNo") or ""
+        db.log_action(
+            username=(u or {}).get("username", ""),
+            action="PR_ITEMS_SAVE",
+            project_id=pid,
+            dt_id=dt_id,
+            record_id=record_id,
+            doc_no=doc_no,
+            detail=f"Saved {len(clean)} PR item row(s)",
+        )
+    except Exception:
+        pass
     return jsonify(ok=True, saved=saved)
 
 
@@ -820,6 +834,7 @@ def api_parse_pr_docx(pid, dt_id):
 
     raw_bytes = None
     ext = "docx"
+    filename = ""
 
     if "file" in request.files:
         up = request.files["file"]
@@ -833,6 +848,7 @@ def api_parse_pr_docx(pid, dt_id):
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return jsonify(ok=False, error="No file provided"), 400
+        filename = str(data.get("filename") or "").strip()
         b64 = data.get("file_b64") or data.get("data") or ""
         if not isinstance(b64, str) or not b64.strip():
             return jsonify(ok=False, error="No file provided"), 400
@@ -866,6 +882,18 @@ def api_parse_pr_docx(pid, dt_id):
     except Exception:
         logger.exception("pr_docx_parse_failed pid=%s dt_id=%s", pid, dt_id)
         return jsonify(ok=False, error="Failed to parse Word document."), 400
+
+    try:
+        items_count = len(parsed.get("items") or [])
+        db.log_action(
+            username=(u or {}).get("username", ""),
+            action="PR_DOCX_IMPORT",
+            project_id=pid,
+            dt_id=dt_id,
+            detail=f"Imported PR DOCX '{filename or 'upload.docx'}' ({items_count} row(s))",
+        )
+    except Exception:
+        pass
 
     return jsonify(
         ok=True,

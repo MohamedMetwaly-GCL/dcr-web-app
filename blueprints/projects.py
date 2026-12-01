@@ -104,6 +104,15 @@ def api_save_project(pid):
             drive_prov = drive_routing.provision_project_drive_structure(pid)
         except Exception as err:
             drive_prov = {"ok": False, "skipped": False, "created": 0, "existing": 0, "errors": [str(err)]}
+    try:
+        db.log_action(
+            u.get("username", "") if u else "unknown",
+            "PROJECT_EDIT",
+            project_id=pid,
+            detail=f"Updated project '{name}' ({code})",
+        )
+    except Exception:
+        pass
     return jsonify(ok=True, drive_provision=drive_prov, drive_rename=drive_rename)
 
 
@@ -171,6 +180,15 @@ def api_create_project():
                 "existing": 0,
                 "errors": [str(err)],
             }
+    try:
+        db.log_action(
+            u.get("username", "") if u else "unknown",
+            "PROJECT_CREATE",
+            project_id=pid,
+            detail=f"Created project '{name}' ({code}) in workspace '{ws_id}'",
+        )
+    except Exception:
+        pass
     return jsonify(
         ok=True,
         drive_folder_id=drive_prov.get("drive_folder_id") or drv_id or "",
@@ -324,7 +342,17 @@ def api_delete_project(pid):
         admin_ws = [str(w).strip().upper() for w in (db.get_admin_workspaces_for_user(u["username"]) or [])]
         if str(proj.get("workspace_id") or "ENG").strip().upper() not in admin_ws:
             return jsonify(ok=False, error="Cannot delete project from another workspace"), 403
+    proj_name = str((proj or {}).get("name") or pid)
     db.delete_project(pid)
+    try:
+        db.log_action(
+            u.get("username", "") if u else "unknown",
+            "PROJECT_DELETE",
+            project_id=pid,
+            detail=f"Deleted project '{proj_name}' ({pid})",
+        )
+    except Exception:
+        pass
     drive_cleanup = {"ok": True, "skipped": True, "reason": "not_auto_provisioned"}
     try:
         drive_cleanup = drive_routing.cleanup_project_drive_folder(proj, store=db)

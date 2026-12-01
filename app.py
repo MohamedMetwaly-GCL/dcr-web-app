@@ -426,21 +426,33 @@ def api_audit_log_event():
         return jsonify(error="LOGIN_REQUIRED"), 403
     data = request.get_json(silent=True) or {}
     event_type = str(data.get("event") or "").strip().upper()
-    ALLOWED_EVENTS = {"DOC_VIEW", "DRIVE_LINK_CLICK", "TAB_VIEW", "FILE_DOWNLOAD"}
+    ALLOWED_EVENTS = {
+        "DOC_VIEW",
+        "DRIVE_LINK_CLICK",
+        "TAB_VIEW",
+        "FILE_DOWNLOAD",
+        "FILE_VIEW",
+        "DRIVE_LINK_COPY",
+        "DRIVE_OPEN_EXTERNAL",
+    }
     if event_type not in ALLOWED_EVENTS:
         return jsonify(error="Invalid event"), 400
-    pid = data.get("project_id")
-    dt_id = data.get("dt_id")
-    doc_no = data.get("doc_no")
-    detail = data.get("detail")
+    pid = str(data.get("project_id") or "").strip()[:100] or None
+    if pid and not can_view_project(pid, u):
+        return jsonify(error="Forbidden"), 403
+    dt_id = str(data.get("dt_id") or "").strip()[:100] or None
+    record_id = str(data.get("record_id") or "").strip()[:100] or None
+    doc_no = str(data.get("doc_no") or "").strip()[:150] or None
+    detail = str(data.get("detail") or "").strip()[:250] or None
     try:
         db.log_action(
             username=u.get("username", ""),
             action=event_type,
             project_id=pid,
             dt_id=dt_id,
+            record_id=record_id,
             doc_no=doc_no,
-            detail=str(detail)[:250] if detail else None
+            detail=detail,
         )
     except Exception:
         pass
@@ -448,16 +460,57 @@ def api_audit_log_event():
 
 @app.route("/api/audit")
 def api_audit():
+    import re
     u = current_user()
     if not u or (not is_superadmin(u) and not db.is_user_workspace_admin(u.get("username"))):
         return jsonify(error="Admin only"), 403
-    pid      = request.args.get("pid")
-    username = request.args.get("username")
-    action   = request.args.get("action")
-    offset   = int(request.args.get("offset","0"))
-    ws_filter = request.args.get("workspace_id")
+
+    pid       = (request.args.get("pid") or "").strip() or None
+    username  = (request.args.get("username") or "").strip() or None
+    action    = (request.args.get("action") or "").strip() or None
+    ws_filter = (request.args.get("workspace_id") or "").strip() or None
+    search_q  = (request.args.get("q") or "").strip()[:120] or None
+
+    def _validate_iso_date(raw_val):
+        s = (raw_val or "").strip()
+        if not s:
+            return None, True
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", s):
+            return None, False
+        try:
+            datetime.datetime.strptime(s, "%Y-%m-%d")
+            return s, True
+        except ValueError:
+            return None, False
+
+    date_from, ok_from = _validate_iso_date(request.args.get("date_from"))
+    if not ok_from:
+        return jsonify(error="Invalid date_from format; expected YYYY-MM-DD"), 400
+    date_to, ok_to = _validate_iso_date(request.args.get("date_to"))
+    if not ok_to:
+        return jsonify(error="Invalid date_to format; expected YYYY-MM-DD"), 400
+
+    try:
+        offset = max(0, int(request.args.get("offset", "0")))
+    except (TypeError, ValueError):
+        offset = 0
+    try:
+        limit = int(request.args.get("limit", "100"))
+    except (TypeError, ValueError):
+        limit = 100
+    limit = max(25, min(200, limit))
 
     is_super = is_superadmin(u)
+    workspaces = []
+    if is_super:
+        try:
+            workspaces = [
+                {"id": w["id"], "name": w.get("name") or w["id"], "name_ar": w.get("name_ar") or ""}
+                for w in (db.get_workspaces(active_only=True) or [])
+            ]
+        except Exception:
+            workspaces = []
+
     if not is_super:
         try:
             admin_ws = [str(w).strip().upper() for w in (db.get_admin_workspaces_for_user(u["username"]) or [])]
@@ -466,50 +519,91 @@ def api_audit():
                 target_ws = [ws_up] if ws_up in admin_ws else []
             else:
                 target_ws = admin_ws
+
+            if not target_ws:
+                return jsonify(
+                    rows=[], total=0, offset=offset, limit=limit, has_more=False,
+                    users=[], actions=[], projects=[]
+                )
+
             dept_projs = []
             seen_pids = set()
             for tws in target_ws:
-                for p in db.get_projects(workspace_id=tws):
+                for p in (db.get_projects(workspace_id=tws) or []):
                     if p["id"] not in seen_pids:
                         seen_pids.add(p["id"])
                         dept_projs.append(p["id"])
-            dept_users = [usr["username"] for usr in db.get_users_for_admin(u["username"])]
-            if (pid and pid not in dept_projs) or not dept_projs:
-                return jsonify(rows=[], users=dept_users if target_ws else [], actions=[], projects=[])
-            rows = db.get_audit_log(project_id=pid, username=username,
-                                    action=action, limit=100, offset=offset,
-                                    allowed_project_ids=dept_projs, allowed_usernames=dept_users)
+            dept_users = [usr["username"] for usr in (db.get_users_for_admin(u["username"]) or [])]
+
+            if (pid and pid not in dept_projs) or (not dept_projs and not dept_users):
+                proj_objs = db.get_projects(dept_projs) if dept_projs else []
+                return jsonify(
+                    rows=[], total=0, offset=offset, limit=limit, has_more=False,
+                    users=dept_users, actions=[],
+                    projects=[{"id": p["id"], "name": p["name"], "code": p.get("code", "")} for p in proj_objs]
+                )
+
+            rows, total = db.get_audit_log(
+                project_id=pid,
+                username=username,
+                action=action,
+                limit=limit,
+                offset=offset,
+                allowed_project_ids=dept_projs,
+                allowed_usernames=dept_users,
+                search=search_q,
+                date_from=date_from,
+                date_to=date_to,
+                scope_mode="workspace_admin",
+                include_total=True,
+            )
             users = dept_users
-            projects = db.get_projects(dept_projs)
-        except Exception:
-            # Fallback if unconfigured/mock DB in unit tests
-            rows = db.get_audit_log(project_id=pid, username=username,
-                                    action=action, limit=100, offset=offset)
-            users = [r["username"] for r in db.get_all_users()]
-            projects = db.get_projects()
+            projects = db.get_projects(dept_projs) if dept_projs else []
+        except Exception as e:
+            app.logger.error("api_audit scoped query failed user=%s error=%s", u.get("username"), e)
+            return jsonify(error="Failed to load scoped audit log"), 500
     else:
         if ws_filter:
             try:
-                ws_projs = [p["id"] for p in db.get_projects(workspace_id=ws_filter)]
+                ws_projs = [p["id"] for p in (db.get_projects(workspace_id=ws_filter) or [])]
                 if pid and pid not in ws_projs:
-                    return jsonify(rows=[], users=[], actions=[], projects=[])
-                rows = db.get_audit_log(project_id=pid, username=username,
-                                        action=action, limit=100, offset=offset,
-                                        allowed_project_ids=ws_projs)
+                    return jsonify(
+                        rows=[], total=0, offset=offset, limit=limit, has_more=False,
+                        users=[], actions=[], projects=[], workspaces=workspaces
+                    )
+                rows, total = db.get_audit_log(
+                    project_id=pid,
+                    username=username,
+                    action=action,
+                    limit=limit,
+                    offset=offset,
+                    allowed_project_ids=ws_projs,
+                    search=search_q,
+                    date_from=date_from,
+                    date_to=date_to,
+                    include_total=True,
+                )
                 users = [r["username"] for r in db.get_all_users()]
-                projects = db.get_projects(project_ids=ws_projs)
-            except Exception:
-                rows = db.get_audit_log(project_id=pid, username=username,
-                                        action=action, limit=100, offset=offset)
-                users = [r["username"] for r in db.get_all_users()]
-                projects = db.get_projects()
+                projects = db.get_projects(project_ids=ws_projs) if ws_projs else []
+            except Exception as e:
+                app.logger.error("api_audit workspace filter failed ws=%s error=%s", ws_filter, e)
+                return jsonify(error="Failed to load workspace audit log"), 500
         else:
-            rows = db.get_audit_log(project_id=pid, username=username,
-                                    action=action, limit=100, offset=offset)
+            rows, total = db.get_audit_log(
+                project_id=pid,
+                username=username,
+                action=action,
+                limit=limit,
+                offset=offset,
+                search=search_q,
+                date_from=date_from,
+                date_to=date_to,
+                include_total=True,
+            )
             users = [r["username"] for r in db.get_all_users()]
             projects = db.get_projects()
 
-    actions  = db.get_audit_actions()
+    actions = db.get_audit_actions()
     if "PROJECT VIEW" not in actions:
         actions = sorted(actions + ["PROJECT VIEW"])
     if "TAB_VIEW" not in actions:
@@ -521,11 +615,21 @@ def api_audit():
     for sec_act in ["SECURITY_ALERT", "BRUTE_FORCE_BLOCKED", "LOGIN_LOCKOUT", "FILE_REJECTED"]:
         if sec_act not in actions:
             actions = sorted(actions + [sec_act])
-    return jsonify(
-        rows=[{**dict(r), "ts": str(r["ts"])} for r in rows],
-        users=users, actions=actions,
-        projects=[{"id":p["id"],"name":p["name"],"code":p["code"]} for p in projects]
-    )
+
+    has_more = (offset + len(rows)) < total
+    payload = {
+        "rows": [{**dict(r), "ts": str(r["ts"])} for r in rows],
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "has_more": has_more,
+        "users": users,
+        "actions": actions,
+        "projects": [{"id": p["id"], "name": p["name"], "code": p.get("code", "")} for p in projects],
+    }
+    if is_super:
+        payload["workspaces"] = workspaces
+    return jsonify(**payload)
 
 # ── API: Global Sequence Audit ────────────────────────────────
 @app.route("/api/audit-sequence", methods=["GET"])
@@ -632,6 +736,15 @@ def api_drive_sync(pid):
     ).start()
     
     last_diag = get_last_sync_diagnostics(pid)
+    try:
+        db.log_action(
+            username=u.get("username", ""),
+            action="DRIVE_SYNC",
+            project_id=pid,
+            detail=f"Started Drive sync (folder={clean_fid}, reclassify={reclassify_legacy_links})",
+        )
+    except Exception:
+        pass
     return jsonify(
         ok=True,
         reclassify_legacy_links=reclassify_legacy_links,
@@ -647,6 +760,17 @@ def api_drive_reclassify_legacy(pid):
         return jsonify(error="Forbidden"), 403
     from drive_service import reclassify_project_legacy_reply_links
     summary = reclassify_project_legacy_reply_links(pid, inspect_parents=True)
+    try:
+        reclassified = summary.get("reclassified_count", 0) if isinstance(summary, dict) else 0
+        scanned = summary.get("scanned_count", summary.get("total_checked", 0)) if isinstance(summary, dict) else 0
+        db.log_action(
+            username=u.get("username", ""),
+            action="DRIVE_SYNC",
+            project_id=pid,
+            detail=f"Reclassified legacy Drive reply links (reclassified={reclassified}, scanned={scanned})",
+        )
+    except Exception:
+        pass
     return jsonify(ok=True, **summary)
 
 # ── Distribution Matrix API ──────────────────────────────────────
@@ -726,6 +850,16 @@ def update_project_settings_route(pid):
             has_master_root = bool(db.get_master_drive_root_id()) if hasattr(db, "get_master_drive_root_id") else False
             if body.get("drive_folder_id") or has_master_root:
                 drive_routing.provision_project_drive_structure(pid)
+        except Exception:
+            pass
+        try:
+            changed_keys = ", ".join(sorted(str(k) for k in body.keys())[:10]) if isinstance(body, dict) else ""
+            db.log_action(
+                username=u.get("username", ""),
+                action="PROJECT_EDIT",
+                project_id=pid,
+                detail=f"Updated project settings ({changed_keys})" if changed_keys else "Updated project settings",
+            )
         except Exception:
             pass
         return jsonify(ok=True)
