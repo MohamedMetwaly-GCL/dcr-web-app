@@ -13,6 +13,7 @@ non-admin users; downloads require edit permission (or admin).
 """
 import base64
 import csv
+import datetime
 import io
 import logging
 import re
@@ -32,12 +33,61 @@ logger = logging.getLogger(__name__)
 drive_viewer_bp = Blueprint("drive_viewer", __name__)
 
 MAX_ZIP_BYTES = 1024 * 1024 * 1024
+MAX_BULK_ITEMS = 100
 MAX_OFFICE_PREVIEW_BYTES = 35 * 1024 * 1024
 MAX_FOLDER_FILES = 500
 MAX_FOLDER_DEPTH = 10
 MAX_FOLDERS_SCAN = 100
 FOLDER_MIME = "application/vnd.google-apps.folder"
 FILE_FIELDS = "id,name,size,mimeType,parents,trashed"
+
+_SLOT_FOLDER_LABELS = {
+    "submission": "Submit",
+    "approval": "Reply",
+    "part_a": "Part_A",
+    "part_b": "Part_B",
+    "part_c": "Part_C",
+    "part_d": "Part_D",
+    "legacy": "",
+}
+
+
+def _sanitize_filename(name, fallback="documents"):
+    s = re.sub(r'[\x00-\x1f\x7f]+', " ", str(name or ""))
+    cleaned = re.sub(r'[\\/:*?"<>|]+', "_", s).strip(" ._")
+    return cleaned or fallback
+
+
+def _safe_segment(s, max_len=150):
+    seg = re.sub(r'[\\/:*?"<>|\x00-\x1f\x7f]+', "_", str(s or "")).strip(" .\t\r\n")
+    if not seg or seg in (".", ".."):
+        return ""
+    return seg[:max_len].strip(" .")
+
+
+def _export_filename(name, mime_type):
+    fname = str(name or "file")
+    if str(mime_type or "").startswith("application/vnd.google-apps."):
+        if not fname.lower().endswith(".pdf"):
+            fname = fname + ".pdf"
+    return fname
+
+
+def _resolve_folder_name(ctx, token, http):
+    """Best-effort lookup of the real Google Drive folder name when stored folder_name is missing/empty."""
+    entry = ctx.get("entry") or {}
+    stored = str(entry.get("folder_name") or "").strip()
+    if stored:
+        return stored
+    if ctx.get("kind") == "folder" and ctx.get("target_id"):
+        try:
+            fmeta = drive_upload.get_file(token, ctx["target_id"], fields="id,name", http=http)
+            real_name = str((fmeta or {}).get("name") or "").strip()
+            if real_name:
+                return real_name
+        except Exception:
+            pass
+    return ""
 
 _IMAGE_EXTS = {"png", "jpg", "jpeg", "gif", "webp", "bmp"}
 _EXCEL_EXTS = {"xlsx", "xlsm", "csv"}
@@ -325,9 +375,11 @@ def api_view_info(record_id, slot):
     rid = ctx["rec"].get("_id") or record_id
     doc_no = ctx["rec"].get("docNo") or ctx["rec"].get("nocNo") or ""
     stored_files = ctx["entry"].get("files") if isinstance(ctx["entry"].get("files"), list) else None
+    real_folder_name = ""
     try:
         token, http = _hooks()
         if ctx["kind"] == "folder":
+            real_folder_name = _resolve_folder_name(ctx, token, http)
             files = _list_folder(token, http, ctx["target_id"], doc_no=doc_no, stored_files=stored_files)
             if not files and stored_files:
                 files = [
@@ -365,7 +417,7 @@ def api_view_info(record_id, slot):
         return jsonify(ok=False, error=str(e), hint=e.hint,
                        fallback_url=ctx["url"] if ctx["can_open_drive"] else ""), 502
     entry = ctx["entry"]
-    name = entry.get("folder_name") or entry.get("file_name") or (files[0].get("name") if files else "Document")
+    name = real_folder_name or entry.get("folder_name") or entry.get("file_name") or (files[0].get("name") if files else "Document")
     rev_q = ctx.get("rev_query")
     zip_url = ""
     if ctx["kind"] == "folder" and ctx["can_download"]:
@@ -459,8 +511,9 @@ def _authorize_file(ctx, token, http, file_id):
 
 
 def _safe_disposition(kind, name):
-    fallback = re.sub(r'[^A-Za-z0-9._ -]+', "_", name) or "file"
-    return "%s; filename=\"%s\"; filename*=UTF-8''%s" % (kind, fallback, quote(name))
+    raw = str(name or "file")
+    fallback = re.sub(r'[^A-Za-z0-9._ -]+', "_", raw).strip() or "file"
+    return "%s; filename=\"%s\"; filename*=UTF-8''%s" % (kind, fallback, quote(raw, safe=""))
 
 
 def _drive_media(token, http, meta):
@@ -815,9 +868,10 @@ def api_stream(record_id, slot, file_id=None, filename=None):
     if resp.status_code != 200:
         return jsonify(error="Drive returned HTTP %s" % resp.status_code), 502
 
-    name = meta.get("name") or "file"
-    mime = "application/pdf" if str(meta.get("mimeType") or "").startswith("application/vnd.google-apps.") \
-        else str(meta.get("mimeType") or "application/octet-stream").lower()
+    raw_mime = str(meta.get("mimeType") or "")
+    name = _export_filename(meta.get("name") or "file", raw_mime)
+    mime = "application/pdf" if raw_mime.startswith("application/vnd.google-apps.") \
+        else str(raw_mime or "application/octet-stream").lower()
     inline_ok = (not download) and mime in _INLINE_MIME
     if not inline_ok and not download:
         return jsonify(error="No inline preview for this file type"), 415
@@ -849,35 +903,320 @@ def api_folder_zip(record_id, slot):
         return jsonify(error="Attachment is not a folder"), 400
     if not ctx["can_download"]:
         return jsonify(error="Download permission required"), 403
+    tmp = None
+    real_folder_name = ""
+    doc_no = ctx["rec"].get("docNo") or ctx["rec"].get("nocNo") or ""
+    overflow = False
+    files_written = 0
     try:
         token, http = _hooks()
-        doc_no = ctx["rec"].get("docNo") or ctx["rec"].get("nocNo") or ""
+        real_folder_name = _resolve_folder_name(ctx, token, http)
         stored_files = ctx["entry"].get("files") if isinstance(ctx["entry"].get("files"), list) else None
         files = _list_folder(token, http, ctx["target_id"], doc_no=doc_no, stored_files=stored_files)
         if sum(int(f.get("size") or 0) for f in files) > MAX_ZIP_BYTES:
             return jsonify(error="Folder is larger than 1 GB - download files one by one"), 413
         tmp = tempfile.TemporaryFile()
         used = set()
+        total_written = 0
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED, allowZip64=True) as zf:
             for f in files:
                 resp = _drive_media(token, http, f)
-                if resp.status_code != 200:
-                    continue
-                sub = str(f.get("subfolder") or "").strip("/\\ ")
-                fname = f.get("name") or f["id"]
-                arc = f"{sub}/{fname}" if sub else fname
-                if arc in used:
-                    arc = "%s_%s" % (f["id"][:6], arc)
-                used.add(arc)
-                with zf.open(arc, "w", force_zip64=True) as dest:
-                    it = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
-                    for chunk in it:
-                        dest.write(chunk)
+                try:
+                    if resp.status_code != 200:
+                        continue
+                    fname = _export_filename(f.get("name") or f["id"], f.get("mimeType"))
+                    arc = _unique_arc_path(used, [f.get("subfolder")], fname, f.get("id"))
+                    with zf.open(arc, "w", force_zip64=True) as dest:
+                        it = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
+                        for chunk in it:
+                            if not chunk:
+                                continue
+                            total_written += len(chunk)
+                            if total_written > MAX_ZIP_BYTES:
+                                overflow = True
+                                break
+                            dest.write(chunk)
+                    if overflow:
+                        break
+                    files_written += 1
+                finally:
+                    if hasattr(resp, "close"):
+                        resp.close()
+        if overflow:
+            tmp.close()
+            tmp = None
+            return jsonify(error="Folder is larger than 1 GB - download files one by one"), 413
         tmp.seek(0)
     except drive_upload.DriveUploadError as e:
+        if tmp is not None:
+            tmp.close()
         return jsonify(error=str(e), hint=e.hint), 502
-    zname = re.sub(r'[\\/:*?"<>|]+', "_", ctx["entry"].get("folder_name") or ctx["entry"].get("file_name") or "documents")
+    except Exception:
+        if tmp is not None:
+            tmp.close()
+        raise
+    raw_name = (
+        real_folder_name
+        or str(ctx["entry"].get("folder_name") or "").strip()
+        or str(ctx["entry"].get("file_name") or "").strip()
+        or str(doc_no or "").strip()
+        or "documents"
+    )
+    zname = _sanitize_filename(raw_name, fallback="documents")
     if ctx.get("rev_label") and ctx["rev_label"].lower() not in zname.lower() and (not ctx.get("is_current_rev", True) or ctx["slot"] in attachments.NOC_SLOTS):
         zname = f"{zname}_{ctx['rev_label']}"
-    _log(ctx, "FILE_DOWNLOAD", "Downloaded folder '%s' as ZIP (%d files)" % (zname, len(files)))
-    return send_file(tmp, mimetype="application/zip", as_attachment=True, download_name=zname + ".zip")
+    _log(ctx, "FILE_DOWNLOAD", "Downloaded folder '%s' as ZIP (%d files)" % (zname, files_written))
+    out = send_file(tmp, mimetype="application/zip", as_attachment=True, download_name=zname + ".zip")
+    out.headers["Content-Disposition"] = _safe_disposition("attachment", zname + ".zip")
+    out.call_on_close(tmp.close)
+    return out
+
+
+def _unique_arc_path(used, dir_parts, fname, file_id):
+    clean_dirs = []
+    for raw_part in dir_parts:
+        for seg in re.split(r"[/\\]+", str(raw_part or "")):
+            s = _safe_segment(seg)
+            if s:
+                clean_dirs.append(s)
+    clean_fname = _safe_segment(fname) or _safe_segment(file_id) or "file"
+    prefix = "/".join(clean_dirs)
+    arc = f"{prefix}/{clean_fname}" if prefix else clean_fname
+    if arc in used:
+        fid_prefix = _safe_segment(str(file_id or "dup")[:6]) or "dup"
+        arc = f"{prefix}/{fid_prefix}_{clean_fname}" if prefix else f"{fid_prefix}_{clean_fname}"
+    idx = 2
+    while arc in used:
+        fid_prefix = _safe_segment(str(file_id or "dup")[:6]) or "dup"
+        arc = f"{prefix}/{fid_prefix}_{idx}_{clean_fname}" if prefix else f"{fid_prefix}_{idx}_{clean_fname}"
+        idx += 1
+    used.add(arc)
+    return arc
+
+
+@drive_viewer_bp.route("/api/drive/bulk-zip", methods=["POST"])
+def api_bulk_zip():
+    u = current_user()
+    if not u:
+        return jsonify(error="LOGIN_REQUIRED"), 403
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(error="Invalid JSON payload"), 400
+    raw_items = payload.get("items")
+    if not isinstance(raw_items, list) or not raw_items:
+        return jsonify(error="items must be a non-empty list"), 400
+    if len(raw_items) > MAX_BULK_ITEMS:
+        return jsonify(error="Too many items selected (maximum %d per bulk download)" % MAX_BULK_ITEMS), 400
+
+    dedup_items = []
+    seen_pairs = set()
+    for item in raw_items:
+        if not isinstance(item, dict):
+            return jsonify(error="Each item must be an object with record_id and slot"), 400
+        rid = str(item.get("record_id") or "").strip()
+        slot = str(item.get("slot") or "").strip().lower()
+        if not rid or not slot:
+            return jsonify(error="Each item requires record_id and slot"), 400
+        pair = (rid, slot)
+        if pair not in seen_pairs:
+            seen_pairs.add(pair)
+            dedup_items.append(pair)
+
+    if not dedup_items:
+        return jsonify(error="No valid items provided"), 400
+
+    resolved_ctxs = []
+    for rid, slot in dedup_items:
+        ctx, err = _context(rid, slot)
+        if err:
+            resp_err, status_err = err
+            if status_err == 403:
+                return resp_err, 403
+            if status_err == 400:
+                return resp_err, 400
+            # 404 (missing attachment in slot) — skip unless zero items remain
+            continue
+        if not ctx["can_download"]:
+            return jsonify(error="Download permission required"), 403
+        resolved_ctxs.append((rid, ctx))
+
+    if not resolved_ctxs:
+        return jsonify(error="No authorized downloadable documents found"), 404
+
+    tmp = None
+    overflow = False
+    entries_to_zip = []
+    unique_rids = set()
+    distinct_pids = set()
+    distinct_dt_ids = set()
+    files_written = 0
+    files_by_scope = {}
+    records_by_scope = {}
+    try:
+        token, http = _hooks()
+        # First pass: collect file metadata, deduplicate by file_id, and enforce cumulative MAX_ZIP_BYTES
+        cumulative_meta_bytes = 0
+        single_item_resolved_name = ""
+        slots_by_rid = {}
+        seen_file_ids = set()
+        for rid, ctx in resolved_ctxs:
+            rec_id = str(ctx["rec"].get("_id") or rid)
+            unique_rids.add(rec_id)
+            slots_by_rid.setdefault(rec_id, set()).add(ctx["slot"])
+            distinct_pids.add(str(ctx.get("pid") or "").strip())
+            distinct_dt_ids.add(str(ctx.get("dt_id") or "").strip())
+
+        is_single_item = (len(unique_rids) == 1 and len(resolved_ctxs) == 1)
+
+        for rid, ctx in resolved_ctxs:
+            rec = ctx["rec"]
+            rec_id = str(rec.get("_id") or rid)
+            scope_key = (str(ctx.get("pid") or "").strip(), str(ctx.get("dt_id") or "").strip())
+            doc_no_raw = rec.get("docNo") or rec.get("nocNo") or rec_id
+            doc_dir = _sanitize_filename(doc_no_raw, fallback="record")
+            slot = ctx["slot"]
+            if slot == "legacy" and len(slots_by_rid.get(rec_id, set())) == 1:
+                slot_label = ""
+            else:
+                slot_label = _SLOT_FOLDER_LABELS.get(slot, slot)
+            stored_files = ctx["entry"].get("files") if isinstance(ctx["entry"].get("files"), list) else None
+            if ctx["kind"] == "folder":
+                if is_single_item:
+                    rname = _resolve_folder_name(ctx, token, http)
+                    single_item_resolved_name = (
+                        rname
+                        or str(ctx["entry"].get("folder_name") or "").strip()
+                        or str(ctx["entry"].get("file_name") or "").strip()
+                        or str(doc_no_raw or "").strip()
+                    )
+                files = _list_folder(token, http, ctx["target_id"], doc_no=doc_no_raw, stored_files=stored_files)
+                for f in files:
+                    fid = str(f.get("id") or "").strip()
+                    if fid and fid in seen_file_ids:
+                        continue
+                    if fid:
+                        seen_file_ids.add(fid)
+                    cumulative_meta_bytes += int(f.get("size") or 0)
+                    if cumulative_meta_bytes > MAX_ZIP_BYTES:
+                        return jsonify(error="Selected documents exceed the 1 GB bulk download limit — please select fewer items"), 413
+                    entries_to_zip.append((doc_dir, slot_label, f, scope_key, rec_id))
+            else:
+                meta = drive_upload.get_file(token, ctx["target_id"], fields=FILE_FIELDS, http=http)
+                if not meta or meta.get("trashed"):
+                    continue
+                if is_single_item:
+                    single_item_resolved_name = (
+                        str(meta.get("name") or "").strip()
+                        or str(ctx["entry"].get("file_name") or "").strip()
+                        or str(doc_no_raw or "").strip()
+                    )
+                fid = str(meta.get("id") or ctx["target_id"] or "").strip()
+                if fid and fid in seen_file_ids:
+                    continue
+                if fid:
+                    seen_file_ids.add(fid)
+                cumulative_meta_bytes += int(meta.get("size") or 0)
+                if cumulative_meta_bytes > MAX_ZIP_BYTES:
+                    return jsonify(error="Selected documents exceed the 1 GB bulk download limit — please select fewer items"), 413
+                entries_to_zip.append((doc_dir, slot_label, meta, scope_key, rec_id))
+
+        if not entries_to_zip:
+            return jsonify(error="No downloadable files found in selected records"), 404
+
+        tmp = tempfile.TemporaryFile()
+        used = set()
+        total_written = 0
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED, allowZip64=True) as zf:
+            for doc_dir, slot_label, fmeta, scope_key, rec_id in entries_to_zip:
+                resp = _drive_media(token, http, fmeta)
+                try:
+                    if resp.status_code != 200:
+                        continue
+                    fname = _export_filename(fmeta.get("name") or fmeta.get("id") or "file", fmeta.get("mimeType"))
+                    arc = _unique_arc_path(used, [doc_dir, slot_label, fmeta.get("subfolder")], fname, fmeta.get("id"))
+                    with zf.open(arc, "w", force_zip64=True) as dest:
+                        it = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
+                        for chunk in it:
+                            if not chunk:
+                                continue
+                            total_written += len(chunk)
+                            if total_written > MAX_ZIP_BYTES:
+                                overflow = True
+                                break
+                            dest.write(chunk)
+                    if overflow:
+                        break
+                    files_written += 1
+                    files_by_scope[scope_key] = files_by_scope.get(scope_key, 0) + 1
+                    records_by_scope.setdefault(scope_key, set()).add(rec_id)
+                finally:
+                    if hasattr(resp, "close"):
+                        resp.close()
+        if overflow:
+            tmp.close()
+            tmp = None
+            return jsonify(error="Selected documents exceed the 1 GB bulk download limit — please select fewer items"), 413
+        if files_written == 0:
+            tmp.close()
+            tmp = None
+            return jsonify(error="Could not fetch any files from Google Drive"), 502
+        tmp.seek(0)
+    except drive_upload.DriveUploadError as e:
+        if tmp is not None:
+            tmp.close()
+        return jsonify(error=str(e), hint=e.hint), 502
+    except Exception:
+        if tmp is not None:
+            tmp.close()
+        raise
+
+    # Determine archive filename strictly from authorized _context() entries
+    auth_pids = [p for p in distinct_pids if p]
+    auth_dts = [d for d in distinct_dt_ids if d]
+    date_str = datetime.date.today().strftime("%Y%m%d")
+    if len(unique_rids) == 1:
+        sole_ctx = resolved_ctxs[0][1]
+        sole_doc = str(sole_ctx["rec"].get("docNo") or sole_ctx["rec"].get("nocNo") or "").strip()
+        base_single = single_item_resolved_name or sole_doc or f"Selected_Documents_{date_str}"
+        zbase = _sanitize_filename(base_single, fallback=f"Selected_Documents_{date_str}")
+        archive_name = zbase if zbase.lower().endswith(".zip") else (zbase + ".zip")
+    elif len(auth_pids) == 1:
+        auth_pid = auth_pids[0]
+        proj_code = ""
+        try:
+            proj_obj = db.get_project(auth_pid) or {}
+            proj_code = str(
+                proj_obj.get("code")
+                or (proj_obj.get("data") or {}).get("code")
+                or auth_pid
+            ).strip()
+        except Exception:
+            proj_code = auth_pid
+        p_clean = _sanitize_filename(proj_code, fallback="") if proj_code else ""
+        t_clean = _sanitize_filename(auth_dts[0], fallback="") if len(auth_dts) == 1 else ""
+        if p_clean and t_clean:
+            archive_name = f"{p_clean}_{t_clean}_Selected_{date_str}.zip"
+        elif p_clean:
+            archive_name = f"{p_clean}_Selected_{date_str}.zip"
+        else:
+            archive_name = f"Selected_Documents_{date_str}.zip"
+    else:
+        archive_name = f"Selected_Documents_{date_str}.zip"
+
+    for (scope_pid, scope_dt), scope_fcount in sorted(files_by_scope.items()):
+        scope_rcount = len(records_by_scope.get((scope_pid, scope_dt), set()))
+        try:
+            db.log_action(
+                u.get("username", ""),
+                "FILE_DOWNLOAD",
+                project_id=scope_pid,
+                dt_id=scope_dt,
+                detail="Bulk downloaded %d file(s) across %d record(s) as '%s'" % (scope_fcount, scope_rcount, archive_name),
+            )
+        except Exception:
+            pass
+
+    out = send_file(tmp, mimetype="application/zip", as_attachment=True, download_name=archive_name)
+    out.headers["Content-Disposition"] = _safe_disposition("attachment", archive_name)
+    out.call_on_close(tmp.close)
+    return out

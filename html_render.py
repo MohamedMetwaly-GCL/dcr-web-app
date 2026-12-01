@@ -14495,6 +14495,18 @@ body.dark .pr-items-section{{background:#1e3147;color:#dbeafe;border-color:#3042
 .mlcell{{white-space:pre-line!important;word-break:break-word}}
 #bulkbar{{display:none;background:#1a3a5c;color:#fff;padding:5px 14px;align-items:center;gap:10px;font-size:12px;flex-shrink:0}}
 #bulkbar.show{{display:flex}}
+.bulk-dl-pop{{position:fixed;z-index:9999;min-width:210px;max-width:280px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.18);padding:6px;display:flex;flex-direction:column;gap:4px}}
+.bulk-dl-pop-hdr{{font-size:10.5px;font-weight:700;color:#475569;padding:4px 8px 5px;border-bottom:1px solid #e2e8f0;margin-bottom:2px}}
+.bulk-dl-pop-opt{{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:start;background:transparent;border:1px solid transparent;border-radius:7px;padding:7px 9px;font-size:12px;font-weight:600;color:#0f172a;cursor:pointer;transition:background .12s,border-color .12s}}
+.bulk-dl-pop-opt:hover{{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}}
+.bulk-dl-pop-cnt{{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:#e2e8f0;color:#334155}}
+.bulk-dl-pop-opt:hover .bulk-dl-pop-cnt{{background:#dbeafe;color:#1d4ed8}}
+body.dark .bulk-dl-pop{{background:#162132;color:#e2e8f0;border-color:#334155;box-shadow:0 12px 32px rgba(0,0,0,.45)}}
+body.dark .bulk-dl-pop-hdr{{color:#94a3b8;border-bottom-color:#263448}}
+body.dark .bulk-dl-pop-opt{{color:#e2e8f0}}
+body.dark .bulk-dl-pop-opt:hover{{background:#1e3a5f;border-color:#3b82f6;color:#93c5fd}}
+body.dark .bulk-dl-pop-cnt{{background:#263448;color:#cbd5e1}}
+body.dark .bulk-dl-pop-opt:hover .bulk-dl-pop-cnt{{background:#1d4ed8;color:#eff6ff}}
 #sbar{{background:var(--pr);color:rgba(255,255,255,.75);padding:4px 14px;font-size:11px;min-height:26px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;box-sizing:border-box}}
 #sbar-left{{display:flex;align-items:center;gap:12px;flex:1 1 0;justify-content:flex-start;min-width:0}}
 #sbar-center{{font-size:11.5px;color:#94a3b8;white-space:nowrap;letter-spacing:0.3px;text-align:center;flex:0 0 auto}}
@@ -23828,7 +23840,9 @@ function updBulk(){{
     subBtn.style.display = canBulkSubtab ? 'inline-block' : 'none';
   }}
   const dlBtn = document.getElementById('btn-bulk-dl');
-  if(dlBtn) dlBtn.style.display = checked.length>0 ? 'inline-block' : 'none';
+  const canBulkDl = Boolean(checked.length>0 && canDownloadUI());
+  if(dlBtn) dlBtn.style.display = canBulkDl ? 'inline-block' : 'none';
+  if(!canBulkDl && typeof _closeBulkDlScopePopover==='function') _closeBulkDlScopePopover();
   syncFeiBatchInspectBtn();
   const all=document.querySelectorAll('.chkcell input[data-id]');
   const ca=document.getElementById('chkall');if(ca)ca.checked=all.length>0&&checked.length===all.length;
@@ -23915,65 +23929,228 @@ async function bulkDel(){{
   }}
 }}
 
-async function bulkDownload(){{
-  const ids=[...document.querySelectorAll('.chkcell input[data-id]:checked')].map(cb=>cb.dataset.id);
-  if(!ids.length)return;
-  
-  const drvCol = state.cols.find(c => c.col_type === 'url' || c.col_key === 'fileLocation');
-  if(!drvCol) return toast(window.t('reg.bulk_dl_no_col'), 'er');
-  const key = drvCol.col_key;
-  
-  const links = [];
+let _bulkDlScopeOutsideHandler = null;
+let _bulkDlScopeKeyHandler = null;
+function _closeBulkDlScopePopover(){{
+  const pop = document.getElementById('bulk-dl-scope-pop');
+  if(pop && pop.parentNode) pop.parentNode.removeChild(pop);
+  if(_bulkDlScopeOutsideHandler){{
+    document.removeEventListener('click', _bulkDlScopeOutsideHandler, true);
+    _bulkDlScopeOutsideHandler = null;
+  }}
+  if(_bulkDlScopeKeyHandler){{
+    document.removeEventListener('keydown', _bulkDlScopeKeyHandler, true);
+    _bulkDlScopeKeyHandler = null;
+  }}
+}}
+
+function _parseContentDispositionFilename(hdr){{
+  const s = String(hdr || '');
+  if(!s) return '';
+  const mStar = s.match(/filename\\*\\s*=\\s*(?:UTF-8''|utf-8'')([^;\\r\\n]+)/i);
+  if(mStar && mStar[1]){{
+    try{{ return decodeURIComponent(mStar[1].trim().replace(/^"|"$/g, '')); }}catch(_e){{ /* fall through to ASCII filename */ }}
+  }}
+  const mPlain = s.match(/filename\\s*=\\s*"([^"]+)"/i) || s.match(/filename\\s*=\\s*([^;\\r\\n]+)/i);
+  if(mPlain && mPlain[1]) return mPlain[1].trim().replace(/^"|"$/g, '');
+  return '';
+}}
+
+function _collectBulkDownloadItems(ids){{
+  const drvCol = (state.cols || []).find(c => c.col_type === 'url' || c.col_key === 'fileLocation');
+  const urlKey = drvCol ? drvCol.col_key : '';
+  const isNoc = typeof isNOCTab === 'function' ? isNOCTab(state.tab) : false;
+  const okE = (e) => !!(e && (e.file_id || e.folder_id || String(e.url || '').trim()));
+  const isFolderE = (e) => Boolean(e && (e.folder_id || e.is_folder || String(e.url || '').indexOf('/folders/') > -1));
+  const effSlot = (rec, slot, entry) => (entry && entry.legacy && !(rec && rec.attachments && rec.attachments[slot])) ? 'legacy' : slot;
+
+  const items = [];
+  const seen = new Set();
   ids.forEach(id => {{
-    const rec = state.recs.find(r => String(r._id) === String(id));
-    if(rec) {{
-      const url = String(rec[key]||'').trim();
-      const hasValidLink = url && url !== '#' && url.toLowerCase() !== 'null' && url.toLowerCase() !== 'none';
-      if(hasValidLink) {{
-        if(url.includes('/folders/')) {{
-          links.push({{url, type:'folder'}});
-        }} else {{
-          let fileId = null;
-          let m = url.match(/d\\/([a-zA-Z0-9_-]+)/);
-          if(m) fileId = m[1];
-          else {{
-            m = url.match(/id=([a-zA-Z0-9_-]+)/);
-            if(m) fileId = m[1];
-          }}
-          if(fileId) {{
-            links.push({{url:`https://drive.google.com/uc?export=download&id=${{fileId}}`, type:'file'}});
-          }} else {{
-             links.push({{url, type:'file'}});
-          }}
-        }}
-      }}
+    const rec = (state.recs || []).find(r => String(r._id) === String(id));
+    if(!rec) return;
+    const legacyUrl = String((urlKey ? rec[urlKey] : '') || rec.fileLocation || rec.driveLink || rec.drive_link || '').trim();
+    const norm = _normalizeRowAttachments(rec, state.tab, legacyUrl);
+    const pushSlot = (logicalSlot, entry) => {{
+      if(!okE(entry)) return;
+      const backendSlot = effSlot(rec, logicalSlot, entry);
+      const dedupKey = String(rec._id) + ':' + backendSlot;
+      if(seen.has(dedupKey)) return;
+      seen.add(dedupKey);
+      items.push({{
+        record_id: String(rec._id),
+        slot: backendSlot,
+        logicalSlot: logicalSlot,
+        entry: entry,
+        isFolder: isFolderE(entry),
+      }});
+    }};
+    if(isNoc){{
+      ['part_a', 'part_b', 'part_c', 'part_d'].forEach(s => pushSlot(s, norm[s]));
+    }} else {{
+      pushSlot('submission', norm.submission);
+      pushSlot('approval', norm.approval);
     }}
   }});
-  
-  if(!links.length) return toast(window.t('reg.bulk_dl_none'), 'wa');
-  
-  const folders = links.filter(l => l.type === 'folder');
-  if(folders.length) toast(window.t('reg.bulk_dl_folders', {{count: folders.length}}), 'wa');
-  else toast(window.t('reg.bulk_dl_files', {{count: links.length}}), 'ok');
-  
-  links.forEach((linkObj, idx) => {{
+  return items;
+}}
+
+async function _executeBulkDownload(items){{
+  if(!canDownloadUI()) return toast(window.t('reg.bulk_dl_no_perm'), 'er');
+  if(!items || !items.length) return toast(window.t('reg.bulk_dl_none'), 'wa');
+
+  // Single file item: stream directly via DCR gateway with exact Drive filename (no unnecessary ZIP)
+  if(items.length === 1 && !items[0].isFolder){{
+    const single = items[0];
+    const href = docDownloadHref(single.record_id, single.slot, single.entry);
+    if(!href) return toast(window.t('reg.bulk_dl_none'), 'wa');
+    toast(window.t('reg.bulk_dl_files', {{count: 1}}), 'ok');
+    const a = document.createElement('a');
+    a.href = href;
+    a.setAttribute('download', '');
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {{ if(a.parentNode) a.parentNode.removeChild(a); }}, 1000);
+    return;
+  }}
+
+  const btn = document.getElementById('btn-bulk-dl');
+  const prevDisabled = btn ? btn.disabled : false;
+  if(btn) btn.disabled = true;
+  toast(window.t('reg.bulk_dl_preparing', {{count: items.length}}), 'ok');
+  try{{
+    const resp = await fetch('/api/drive/bulk-zip', {{
+      method: 'POST',
+      headers: {{'Content-Type': 'application/json'}},
+      credentials: 'same-origin',
+      body: JSON.stringify({{
+        project_id: typeof PID !== 'undefined' ? PID : '',
+        tab_code: (typeof state !== 'undefined' && state.tab) ? state.tab : '',
+        items: items.map(it => ({{record_id: it.record_id, slot: it.slot}}))
+      }})
+    }});
+    if(!resp.ok){{
+      let errMsg = '';
+      try{{
+        const errJson = await resp.json();
+        errMsg = errJson && errJson.error ? String(errJson.error) : '';
+      }}catch(_e){{}}
+      if(!errMsg) errMsg = resp.status === 413 ? window.t('reg.bulk_dl_too_large') : window.t('reg.bulk_dl_err');
+      toast(errMsg, 'er');
+      return;
+    }}
+    const fname = _parseContentDispositionFilename(resp.headers.get('Content-Disposition')) || 'documents.zip';
+    const blob = await resp.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fname;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
     setTimeout(() => {{
-      if(linkObj.type === 'folder') {{
-         window.open(linkObj.url, '_blank');
-      }} else {{
-         const iframe = document.createElement('iframe');
-         iframe.style.display = 'none';
-         iframe.src = linkObj.url;
-         document.body.appendChild(iframe);
-         
-         setTimeout(() => {{
-             if(document.body.contains(iframe)) {{
-                 document.body.removeChild(iframe);
-             }}
-         }}, 10000);
-      }}
-    }}, idx * 1500);
+      if(a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+    }}, 1500);
+    toast(window.t('reg.bulk_dl_ready', {{name: fname}}), 'ok');
+  }}catch(_err){{
+    toast(window.t('reg.bulk_dl_err'), 'er');
+  }}finally{{
+    if(btn) btn.disabled = prevDisabled;
+  }}
+}}
+
+function _openBulkDlScopePopover(allItems){{
+  _closeBulkDlScopePopover();
+  const btn = document.getElementById('btn-bulk-dl');
+  const pop = document.createElement('div');
+  pop.id = 'bulk-dl-scope-pop';
+  pop.className = 'bulk-dl-pop';
+  pop.setAttribute('role', 'menu');
+  const isRtl = document.documentElement.dir === 'rtl' || document.body.dir === 'rtl';
+  pop.dir = isRtl ? 'rtl' : 'ltr';
+
+  const hdr = document.createElement('div');
+  hdr.className = 'bulk-dl-pop-hdr';
+  hdr.textContent = window.t('reg.bulk_dl_scope_title');
+  pop.appendChild(hdr);
+
+  const replyItems = allItems.filter(it => it.logicalSlot === 'approval');
+  const submitItems = allItems.filter(it => it.logicalSlot === 'submission');
+  const choices = [
+    {{key: 'all', label: window.t('reg.bulk_dl_scope_all'), list: allItems}},
+    {{key: 'reply', label: window.t('reg.bulk_dl_scope_reply'), list: replyItems}},
+    {{key: 'submit', label: window.t('reg.bulk_dl_scope_submit'), list: submitItems}},
+  ];
+  choices.forEach(ch => {{
+    const opt = document.createElement('button');
+    opt.type = 'button';
+    opt.className = 'bulk-dl-pop-opt';
+    opt.dataset.scope = ch.key;
+    const lbl = document.createElement('span');
+    lbl.textContent = ch.label;
+    const cnt = document.createElement('span');
+    cnt.className = 'bulk-dl-pop-cnt';
+    cnt.textContent = String(ch.list.length);
+    opt.appendChild(lbl);
+    opt.appendChild(cnt);
+    opt.onclick = (ev) => {{
+      ev.preventDefault();
+      ev.stopPropagation();
+      _closeBulkDlScopePopover();
+      _executeBulkDownload(ch.list);
+    }};
+    pop.appendChild(opt);
   }});
+
+  document.body.appendChild(pop);
+  if(btn){{
+    const rect = btn.getBoundingClientRect();
+    const popRect = pop.getBoundingClientRect();
+    const top = Math.min(window.innerHeight - popRect.height - 10, rect.bottom + 6);
+    let left = isRtl ? (rect.right - popRect.width) : rect.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - popRect.width - 8));
+    pop.style.top = Math.max(8, top) + 'px';
+    pop.style.left = left + 'px';
+  }}
+
+  setTimeout(() => {{
+    _bulkDlScopeOutsideHandler = (ev) => {{
+      const p = document.getElementById('bulk-dl-scope-pop');
+      const b = document.getElementById('btn-bulk-dl');
+      if(p && !p.contains(ev.target) && (!b || !b.contains(ev.target))) _closeBulkDlScopePopover();
+    }};
+    _bulkDlScopeKeyHandler = (ev) => {{
+      if(ev.key === 'Escape') _closeBulkDlScopePopover();
+    }};
+    document.addEventListener('click', _bulkDlScopeOutsideHandler, true);
+    document.addEventListener('keydown', _bulkDlScopeKeyHandler, true);
+  }}, 0);
+}}
+
+async function bulkDownload(){{
+  if(!canDownloadUI()) return toast(window.t('reg.bulk_dl_no_perm'), 'er');
+  if(document.getElementById('bulk-dl-scope-pop')){{
+    _closeBulkDlScopePopover();
+    return;
+  }}
+  const ids=[...document.querySelectorAll('.chkcell input[data-id]:checked')].map(cb=>cb.dataset.id).filter(Boolean);
+  if(!ids.length) return;
+
+  const items = _collectBulkDownloadItems(ids);
+  if(!items.length) return toast(window.t('reg.bulk_dl_none'), 'wa');
+
+  const isNoc = typeof isNOCTab === 'function' ? isNOCTab(state.tab) : false;
+  if(!isNoc){{
+    const hasSubm = items.some(it => it.logicalSlot === 'submission');
+    const hasAppr = items.some(it => it.logicalSlot === 'approval');
+    if(hasSubm && hasAppr){{
+      _openBulkDlScopePopover(items);
+      return;
+    }}
+  }}
+  await _executeBulkDownload(items);
 }}
 
 
