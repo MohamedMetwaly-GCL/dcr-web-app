@@ -2,8 +2,19 @@
 
 **Repository:** `D:\DCR-dev` (synced with `D:\DCR` and `origin/main`)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone Commit:** `0222b76` (merged `feat/drive-link-permission-and-copy` `1d7129e` into `main`)  
+**Latest Merged Milestone Commit:** `bdafdd1` (merged `feat/audit-log-search-and-coverage` `292a3cf` into `main`)  
 **Release / Deployment Status:** `main` updated in `D:\DCR-dev` (awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+
+---
+
+## Completed Milestone: Audit Log Search, RBAC Hardening & Coverage (`feat/audit-log-search-and-coverage`, `292a3cf` → `bdafdd1`)
+- **RBAC Scoping, Server-Side Search & Pagination (`db.py`, `app.py`, `html_render.py`, `i18n.py`):**
+  - Enforced fail-closed workspace-admin RBAC scoping in `GET /api/audit` (`OR`-rule across department projects and department user events).
+  - Added server-side `q` search (with shared `_AUDIT_SEARCH_EXPR`, `ESCAPE '\'` LIKE wildcard escaping, and `pg_trgm` `idx_audit_search_trgm_v2`), `date_from`/`date_to` inclusive bounds, `total`/`has_more` range pagination, and EN/AR UI parity across `#tab-audit`, `#tab-om-audit`, and `#tab-hse-audit`.
+- **High-Frequency Action Coverage & Anti-Flood Dedup (`db.py`, `app.py`, `blueprints/drive_viewer.py`, `blueprints/projects.py`, `blueprints/records.py`, `html_render.py`):**
+  - Added audit coverage for `FILE_VIEW`, `FILE_DOWNLOAD`, `DRIVE_LINK_COPY`, `DRIVE_OPEN_EXTERNAL`, `PROJECT_CREATE`/`PROJECT_EDIT`/`PROJECT_DELETE`, `PR_ITEMS_SAVE`, `PR_DOCX_IMPORT`, and `DRIVE_SYNC`.
+  - Added 6s thread-safe bounded TTL deduplication in `db.py`, inline mid-file `Range` chunk suppression in `drive_viewer.py` (`api_stream()`), and `_emitAuditBeacon` (`navigator.sendBeacon` + `fetch keepalive`).
+- **Verification:** Verified by `test_audit_log_search_rbac.py`, `test_audit_log_coverage.py`, `test_drive_viewer_copy_link.py`, `test_drive_submit_reply_isolation.py`, `test_i18n.py`, and `py_compile`.
 
 ---
 
