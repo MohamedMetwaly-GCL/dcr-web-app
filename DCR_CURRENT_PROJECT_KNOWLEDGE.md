@@ -1,9 +1,33 @@
 # DCR Current Project Knowledge
 
-**Repository:** `D:\DCR-dev` (synced with `D:\DCR` and `origin/main`)  
+**Repository:** `D:\DCR-dev` (`main` ahead of `D:\DCR` and `origin/main` pending release)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone Commit:** `bdafdd1` (merged `feat/audit-log-search-and-coverage` `292a3cf` into `main`)  
-**Release / Deployment Status:** `main` updated in `D:\DCR-dev` (awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+**Latest Merged Milestone Commit:** `5e52fb9` (merged `feat/admin-panel-ux-overhaul` `4e3dec8` into `main`)  
+**Release / Deployment Status:** `main` updated in `D:\DCR-dev` (Audit Log UI polish + `AGENTS.md` and Drive exact filenames & hardened RBAC bulk-zip deployed at `2b99789`; Admin Panel 3-tab UX overhaul merged at `5e52fb9`, awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+
+---
+
+## Completed Milestone: Admin Panel 3-Tab UX Overhaul (`feat/admin-panel-ux-overhaul`, `3c9051f` & `4e3dec8` → `5e52fb9`, pending Railway release)
+- **3-Tab Architecture (`html_render.py`, `i18n.py`):**
+  - Reorganized the Admin Modal into 3 clean tabs: **Users & Access Control** (`#admin-view-users`), **Departments & Workspaces** (`#admin-view-depts`), and **Drive & Tools** (`#admin-view-tools`).
+  - Consolidated the Users toolbar into a single compact row, added a sticky `thead` (`.user-tbl-scroll`) and stable `#admin-user-count` header counter (`updateAdminHeaderCount()`), and converted the `+ Add New User` form (`#admin-add-card`) into a responsive 2-column grid (`.add-user-grid`).
+  - Moved the single Master Google Drive Root Folder card and Global Sequence Gap Audit tool into **Drive & Tools** while preserving all existing IDs and handlers.
+- **Compact User Rows, Departments Table & Sub-Modals (`html_render.py`, `i18n.py`):**
+  - Clarified `Department` and `Role` columns, compacted row actions into uniform single-row pills/icon toggles, fixed `.dept-tbl` first-column bottom border alignment and horizontal overflow, and unified Departments tab accent colors (`var(--pr)` / `.btn-pr` / `.dept-icon-pill.active`).
+  - Polished the Permissions modal header, added quick department filter pills (`#perm-dept-filter`) and full `Super Admin` department scope, and eliminated all hardcoded mixed EN/AR strings in `i18n.py` and sub-modals.
+- **Verification:** Verified on `main` via `py_compile`, `test_admin_panel_ux.py` (9 tests, including `node --check` in EN/AR), `test_i18n.py` (38 tests), `test_audit_log_search_rbac.py` (16 tests), and `test_drive_master_root.py` (11 tests).
+
+---
+
+## Completed Milestone: Drive Exact Filenames & Hardened RBAC Bulk-ZIP Download (deployed at `2b99789`)
+- **Drive Filename Preservation:** Preserved real Google Drive folder/file names with RFC-5987 UTF-8 `Content-Disposition` encoding and automatic `.pdf` export for Google Workspace native files.
+- **Hardened RBAC `POST /api/drive/bulk-zip`:** Enforced workspace/project/doc-type RBAC checks and added Submit / Reply / NOC scope selector support.
+
+---
+
+## Completed Milestone: Audit Log UI Polish & Terminal Anti-Hang Rule (deployed at `2b99789`)
+- **Audit Log UI Polish:** Implemented full-width filter bar, sticky `TIME` table header, and bottom AI FAB clearance across audit views.
+- **`AGENTS.md` Terminal Anti-Hang Rule:** Added workspace rule requiring standalone foreground test execution (no `;`-chained test suites) and active background-task polling.
 
 ---
 
