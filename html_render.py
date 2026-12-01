@@ -8453,30 +8453,30 @@ html[dir="rtl"] #om-aud-tbl td {{
       <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
         <input type="search" id="om-aud-q" oninput="debouncedOmAudit()"
           placeholder="{t("dash.aud_search_placeholder", norm)}"
-          style="padding:5px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:140px;flex:1 1 160px;max-width:220px;background:var(--bg);color:var(--tx)">
+          style="padding:5px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:150px;flex:1.6 1 180px;background:var(--bg);color:var(--tx)">
         <select id="om-aud-pid" onchange="loadOmAudit(true)"
-          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:0 1 155px;min-width:115px;max-width:165px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("om.aud_all_contracts", norm)}</option>
         </select>
         <select id="om-aud-user" onchange="loadOmAudit(true)"
-          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:0 1 135px;min-width:105px;max-width:150px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_users", norm)}</option>
         </select>
         <select id="om-aud-action" onchange="loadOmAudit(true)"
-          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:0 1 135px;min-width:105px;max-width:150px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_actions", norm)}</option>
         </select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);white-space:nowrap">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap">
           <span>{t("dash.aud_date_from", norm)}</span>
           <input type="date" id="om-aud-from" onchange="loadOmAudit(true)"
             style="padding:4px 6px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;width:122px;background:var(--bg);color:var(--tx)">
         </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);white-space:nowrap">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap">
           <span>{t("dash.aud_date_to", norm)}</span>
           <input type="date" id="om-aud-to" onchange="loadOmAudit(true)"
             style="padding:4px 6px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;width:122px;background:var(--bg);color:var(--tx)">
         </label>
-        <button type="button" id="om-aud-clear" class="tbtn" onclick="clearOmAuditFilters()" style="font-size:11px;padding:5px 10px;flex-shrink:0;white-space:nowrap">{t("dash.aud_clear", norm)}</button>
+        <button type="button" id="om-aud-clear" class="tbtn" onclick="clearOmAuditFilters()" style="font-size:11px;padding:5px 10px;flex:0 0 auto;white-space:nowrap">{t("dash.aud_clear", norm)}</button>
       </div>
       <!-- Table -->
       <style>
@@ -10204,19 +10204,19 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
         <button class="tbtn" onclick="loadHseAudit(true)">{t("hse.refresh_btn", norm)}</button>
       </div>
       <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
-        <input type="search" id="hse-aud-q" oninput="debouncedHseAudit()" placeholder="{t("dash.aud_search_placeholder", norm)}" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;min-width:140px;flex:1 1 160px;max-width:220px;outline:none;">
-        <select id="hse-aud-pid" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:0 1 155px;min-width:115px;max-width:165px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("hse.aud_all_sites", norm)}</option></select>
-        <select id="hse-aud-user" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:0 1 135px;min-width:105px;max-width:150px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("dash.aud_all_users", norm)}</option></select>
-        <select id="hse-aud-action" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:0 1 135px;min-width:105px;max-width:150px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("dash.aud_all_actions", norm)}</option></select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);white-space:nowrap;">
+        <input type="search" id="hse-aud-q" oninput="debouncedHseAudit()" placeholder="{t("dash.aud_search_placeholder", norm)}" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;min-width:150px;flex:1.6 1 180px;outline:none;">
+        <select id="hse-aud-pid" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("hse.aud_all_sites", norm)}</option></select>
+        <select id="hse-aud-user" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("dash.aud_all_users", norm)}</option></select>
+        <select id="hse-aud-action" onchange="loadHseAudit(true)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;"><option value="">{t("dash.aud_all_actions", norm)}</option></select>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap;">
           <span>{t("dash.aud_date_from", norm)}</span>
           <input type="date" id="hse-aud-from" onchange="loadHseAudit(true)" style="padding:4px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:11px;width:122px;">
         </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);white-space:nowrap;">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap;">
           <span>{t("dash.aud_date_to", norm)}</span>
           <input type="date" id="hse-aud-to" onchange="loadHseAudit(true)" style="padding:4px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:11px;width:122px;">
         </label>
-        <button type="button" id="hse-aud-clear" class="tbtn" onclick="clearHseAuditFilters()" style="font-size:11px;padding:5px 10px;flex-shrink:0;white-space:nowrap;">{t("dash.aud_clear", norm)}</button>
+        <button type="button" id="hse-aud-clear" class="tbtn" onclick="clearHseAuditFilters()" style="font-size:11px;padding:5px 10px;flex:0 0 auto;white-space:nowrap;">{t("dash.aud_clear", norm)}</button>
       </div>
       <div style="overflow:auto;max-height:calc(100vh - 280px);border:1px solid var(--bd);border-radius:var(--rd);">
         <table class="dt-tbl" style="width:100%;">
@@ -12601,31 +12601,31 @@ html[dir="rtl"] #aud-tbl td {{
       <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
         <input type="search" id="aud-q" oninput="debouncedAudit()"
           placeholder="{t("dash.aud_search_placeholder", norm)}"
-          style="padding:5px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:140px;flex:1 1 160px;max-width:220px;background:var(--bg);color:var(--tx)">
-        {f'<select id="aud-ws" onchange="loadAudit(true)" style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:0 1 145px;min-width:110px;max-width:155px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)"><option value="">{t("dash.aud_all_workspaces", norm)}</option></select>' if role == 'superadmin' else ''}
+          style="padding:5px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:150px;flex:1.6 1 180px;background:var(--bg);color:var(--tx)">
+        {f'<select id="aud-ws" onchange="loadAudit(true)" style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)"><option value="">{t("dash.aud_all_workspaces", norm)}</option></select>' if role == 'superadmin' else ''}
         <select id="aud-pid" onchange="loadAudit(true)"
-          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:0 1 145px;min-width:110px;max-width:155px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_projects", norm)}</option>
         </select>
         <select id="aud-user" onchange="loadAudit(true)"
-          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:0 1 130px;min-width:100px;max-width:145px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_users", norm)}</option>
         </select>
         <select id="aud-action" onchange="loadAudit(true)"
-          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:0 1 130px;min-width:100px;max-width:145px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
+          style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;flex:1 1 120px;min-width:105px;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_actions", norm)}</option>
         </select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);white-space:nowrap">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap">
           <span>{t("dash.aud_date_from", norm)}</span>
           <input type="date" id="aud-from" onchange="loadAudit(true)"
             style="padding:4px 6px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;width:122px;background:var(--bg);color:var(--tx)">
         </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);white-space:nowrap">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:0 0 auto;white-space:nowrap">
           <span>{t("dash.aud_date_to", norm)}</span>
           <input type="date" id="aud-to" onchange="loadAudit(true)"
             style="padding:4px 6px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;width:122px;background:var(--bg);color:var(--tx)">
         </label>
-        <button type="button" id="aud-clear" class="tbtn" onclick="clearAuditFilters()" style="font-size:11px;padding:5px 10px;flex-shrink:0;white-space:nowrap">{t("dash.aud_clear", norm)}</button>
+        <button type="button" id="aud-clear" class="tbtn" onclick="clearAuditFilters()" style="font-size:11px;padding:5px 10px;flex:0 0 auto;white-space:nowrap">{t("dash.aud_clear", norm)}</button>
       </div>
       <!-- Table -->
       <style>
