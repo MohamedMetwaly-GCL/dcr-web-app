@@ -4444,20 +4444,60 @@ body.dark .mbody, body.dark .slist, body.dark .tool-dd-menu { scrollbar-color: r
   flex-direction: column;
   height: 100%;
 }
+.admin-tab-nav {
+  display: flex;
+  gap: 4px;
+  padding: 6px 18px 0;
+  background: var(--surface, #f8fafc);
+  border-bottom: 1px solid var(--bd, #e2e8f0);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+body.dark .admin-tab-nav {
+  background: #0f172a;
+  border-bottom-color: #334155;
+}
+.admin-tab-btn {
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  color: var(--mu, #64748b);
+  border-radius: 0;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.admin-tab-btn:hover {
+  color: var(--tx, #0f172a);
+}
+body.dark .admin-tab-btn:hover {
+  color: #f8fafc;
+}
+.admin-tab-btn.active {
+  border-bottom-color: var(--pr, #0ea5e9);
+  font-weight: 700;
+  color: var(--tx, #0f172a);
+}
+body.dark .admin-tab-btn.active {
+  color: #f8fafc;
+}
 .admin-toolbar {
-  padding: 12px 18px;
+  padding: 9px 18px;
   background: var(--surface);
   border-bottom: 1px solid var(--bd);
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
 }
 .admin-toolbar-left, .admin-toolbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 .user-tbl-wrap {
@@ -4465,27 +4505,42 @@ body.dark .mbody, body.dark .slist, body.dark .tool-dd-menu { scrollbar-color: r
   border-radius: 6px;
   border: 1px solid var(--bd);
   background: var(--wh, #fff);
-  margin: 14px 18px;
+  margin: 10px 18px 14px;
+}
+.user-tbl-wrap.user-tbl-scroll {
+  max-height: calc(90vh - 230px);
+  overflow-y: auto;
+  overflow-x: auto;
 }
 .user-tbl {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 12px;
   text-align: left;
 }
-.user-tbl th {
-  background: var(--bg);
+.user-tbl thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bg, #f8fafc);
   color: var(--tx-mu, #64748b);
   font-weight: 600;
-  padding: 10px 14px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--bd);
+  box-shadow: inset 0 -1px 0 var(--bd, #e2e8f0);
   text-transform: uppercase;
   font-size: 10.5px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   white-space: nowrap;
 }
+body.dark .user-tbl thead th {
+  background: #162438 !important;
+  color: #94a3b8 !important;
+  box-shadow: inset 0 -1px 0 #253648;
+}
 .user-tbl td {
-  padding: 10px 14px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--bd);
   color: var(--tx);
   vertical-align: middle;
@@ -4495,6 +4550,144 @@ body.dark .mbody, body.dark .slist, body.dark .tool-dd-menu { scrollbar-color: r
 }
 .user-tbl tr:hover {
   background: var(--row-hover, #f8fafc);
+}
+.dept-tbl th, .dept-tbl td {
+  padding: 7px 9px;
+}
+.dept-desc-cell {
+  max-width: 185px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--mu);
+}
+.dept-act-btn {
+  padding: 3px 6px !important;
+  font-size: 10.5px !important;
+  gap: 3px !important;
+  white-space: nowrap;
+  height: 26px;
+}
+.dept-act-arrow {
+  padding: 0 !important;
+  width: 24px;
+  height: 26px;
+  justify-content: center;
+}
+.user-tbl-actions-cell {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.adm-act-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 6px;
+  white-space: nowrap;
+  line-height: 1;
+}
+.adm-act-pill-drive { min-width: 62px; }
+.adm-act-pill-dl { min-width: 58px; }
+.adm-act-pill-perm { min-width: 50px; padding: 0 7px !important; height: 26px; }
+.adm-act-icon {
+  width: 26px;
+  height: 26px;
+  padding: 0 !important;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.adm-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.adm-role-superadmin { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; }
+.adm-role-admin { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.adm-role-editor { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+.adm-role-viewer { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.adm-role-mixed { background: #fdf4ff; color: #86198f; border: 1px solid #f0abfc; }
+body.dark .adm-role-superadmin { background: rgba(139, 92, 246, 0.22); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.45); }
+body.dark .adm-role-admin { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(251, 191, 36, 0.4); }
+body.dark .adm-role-editor { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); }
+body.dark .adm-role-viewer { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+body.dark .adm-role-mixed { background: rgba(192, 38, 211, 0.2); color: #f0abfc; border-color: rgba(232, 121, 249, 0.4); }
+.adm-tools-wrap {
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.adm-tool-card {
+  padding: 14px 16px;
+  border: 1px solid var(--bd, #e2e8f0);
+  border-radius: 8px;
+  background: var(--surface, var(--bg, #f8fafc));
+}
+body.dark .adm-tool-card {
+  background: #162438;
+  border-color: #304257;
+}
+.perm-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.perm-header-note {
+  font-size: 11px;
+  color: var(--mu, #64748b);
+  margin-top: 4px;
+}
+.perm-dept-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.perm-dept-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--bd, #cbd5e1);
+  background: var(--wh, #ffffff);
+  color: var(--tx, #334155);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.perm-dept-pill:hover {
+  border-color: var(--pr, #0ea5e9);
+}
+.perm-dept-pill.active {
+  background: var(--pr, #0ea5e9);
+  color: #ffffff;
+  border-color: var(--pr, #0ea5e9);
+}
+body.dark .perm-dept-pill {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+body.dark .perm-dept-pill.active {
+  background: var(--pr, #0ea5e9);
+  color: #ffffff;
+  border-color: var(--pr, #0ea5e9);
 }
 .u-avatar {
   width: 28px;
@@ -5060,9 +5253,12 @@ SHARED_JS = """
       </div>
       <button class="xbtn" onclick="closeM('permissions-modal')">✕</button>
     </div>
-    <div style="padding:10px 18px; background:var(--surface); border-bottom:1px solid var(--bd); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <input type="text" id="perm-search" placeholder="Search projects/contracts..." class="tbl-input" style="max-width:240px;" oninput="filterPermProjects(this.value)">
-      <div style="display:flex; gap:12px; align-items:center; font-size:11px;">
+    <div style="padding:10px 18px; background:var(--surface); border-bottom:1px solid var(--bd); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:8px; flex:1 1 auto; flex-wrap:wrap;">
+        <input type="text" id="perm-search" placeholder="Search projects/contracts..." class="tbl-input" style="max-width:220px; min-width:150px;" oninput="filterPermProjects(this.value)">
+        <div id="perm-dept-filter" class="perm-dept-pills"></div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; font-size:11px; flex-shrink:0;">
         <a href="#" style="color:var(--pr); text-decoration:none; font-weight:600;" onclick="permSelectAll(event)">Select All</a>
         <span style="color:var(--bd);">|</span>
         <a href="#" style="color:var(--pr); text-decoration:none; font-weight:600;" onclick="permClearAll(event)">Clear All</a>
@@ -5215,22 +5411,26 @@ async function openAdmin() {
     
     const isSuper = !!(_ADMIN_DATA.whoami && _ADMIN_DATA.whoami.is_superadmin);
     const userRole = (_ADMIN_DATA.whoami && _ADMIN_DATA.whoami.role) || '';
-    
-    // Tab Navigation for Super Admin
-    if (isSuper) {
-      const tabNav = document.createElement('div');
-      tabNav.id = 'admin-tab-nav';
-      tabNav.style.cssText = 'display:flex;gap:4px;padding:8px 18px 0;background:var(--surface);border-bottom:1px solid var(--bd);';
-      tabNav.innerHTML = `
-        <button id="admin-tab-btn-users" class="tb-btn active" onclick="switchAdminTab('users')" style="padding:6px 14px;font-size:12px;font-weight:700;border:none;border-bottom:2px solid var(--pr);background:transparent;cursor:pointer;color:var(--tx);border-radius:0;">
-          ${escHtml(_admT('admin.tab_users', null, '👥 Users & Access Control'))}
-        </button>
-        <button id="admin-tab-btn-depts" class="tb-btn" onclick="switchAdminTab('depts')" style="padding:6px 14px;font-size:12px;font-weight:600;border:none;border-bottom:2px solid transparent;background:transparent;cursor:pointer;color:var(--mu);border-radius:0;">
+    window._ADMIN_ACTIVE_TAB = 'users';
+
+    // 3-Tab Navigation (Users & Access Control, Departments & Workspaces [Super Admin], Drive & Tools)
+    const tabNav = document.createElement('div');
+    tabNav.id = 'admin-tab-nav';
+    tabNav.className = 'admin-tab-nav';
+    tabNav.innerHTML = `
+      <button id="admin-tab-btn-users" class="admin-tab-btn active" onclick="switchAdminTab('users')">
+        ${escHtml(_admT('admin.tab_users', null, '👥 Users & Access Control'))}
+      </button>
+      ${isSuper ? `
+        <button id="admin-tab-btn-depts" class="admin-tab-btn" onclick="switchAdminTab('depts')">
           ${escHtml(_admT('admin.tab_depts', null, '🏢 Departments & Workspaces'))}
         </button>
-      `;
-      body.appendChild(tabNav);
-    }
+      ` : ''}
+      <button id="admin-tab-btn-tools" class="admin-tab-btn" onclick="switchAdminTab('tools')">
+        ${escHtml(_admT('admin.tab_tools', null, '☁️ Drive & Tools'))}
+      </button>
+    `;
+    body.appendChild(tabNav);
 
     const usersView = document.createElement('div');
     usersView.id = 'admin-view-users';
@@ -5240,37 +5440,16 @@ async function openAdmin() {
     deptsView.id = 'admin-view-depts';
     deptsView.style.display = 'none';
 
-    // Global Master Google Drive Root Folder Card (visible to Admins)
-    const masterDriveCard = document.createElement('div');
-    masterDriveCard.id = 'admin-master-drive-card';
-    masterDriveCard.style.cssText = 'margin:10px 18px 4px;padding:12px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--surface,var(--bg));';
-    const mdInfo = _ADMIN_DATA.masterDrive || { master_root_id: '', source: 'none' };
-    const mdSrcKey = mdInfo.source === 'db'
-      ? 'admin.master_drive_src_db'
-      : (mdInfo.source === 'env' ? 'admin.master_drive_src_env' : 'admin.master_drive_src_none');
-    const mdSrcFallback = mdInfo.source === 'db'
-      ? 'Source: Admin Settings'
-      : (mdInfo.source === 'env' ? 'Source: Environment Variable' : 'Not configured');
-    masterDriveCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <div>
-          <strong style="font-size:12.5px;color:var(--tx);">${escHtml(_admT('admin.master_drive_title', null, '☁️ Master Google Drive Root Folder'))}</strong>
-          <div style="font-size:11px;color:var(--mu);margin-top:2px;">${escHtml(_admT('admin.master_drive_desc', null, 'Set one root folder ID/URL (e.g. Gas Chill Workspace Records) to auto-create Department, Project, and Register folders.'))}</div>
-        </div>
-        <span id="admin-master-drive-source" class="badge" style="background:var(--bg);color:var(--mu);border:1px solid var(--bd);font-size:10.5px;">${escHtml(_admT(mdSrcKey, null, mdSrcFallback))}</span>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <input id="admin-master-drive-root-id" class="tbl-input bidi-ltr" style="flex:1 1 260px;padding:6px 10px;font-size:11.5px;" placeholder="${escHtml(_admT('admin.master_drive_ph', null, 'Paste Master Root Folder ID or Google Drive URL...'))}" value="${escHtml(mdInfo.master_root_id || '')}">
-        <button id="btn-save-master-drive-root" type="button" class="btn btn-pr btn-sm" onclick="saveMasterDriveRoot(this)" style="height:30px;padding:0 12px;font-weight:600;">${escHtml(_admT('admin.master_drive_save', null, 'Save'))}</button>
-        <button id="btn-init-all-drive" type="button" class="btn btn-sc btn-sm" onclick="initAllDriveFolders(this)" style="height:30px;padding:0 12px;font-weight:600;">📁 ${escHtml(_admT('admin.btn_init_all_drive', null, 'Initialize All Departments & Projects'))}</button>
-      </div>
-      <div id="admin-master-drive-status" style="display:none;margin-top:8px;padding:7px 10px;border-radius:6px;font-size:11.5px;font-weight:600;"></div>
-    `;
-    body.appendChild(masterDriveCard);
+    const toolsView = document.createElement('div');
+    toolsView.id = 'admin-view-tools';
+    toolsView.className = 'adm-tools-wrap';
+    toolsView.style.display = 'none';
+
     body.appendChild(usersView);
     body.appendChild(deptsView);
-    
-    // 1. Top Toolbar (Search, Department Filter, Role Filter, Actions)
+    body.appendChild(toolsView);
+
+    // 1. Tab 1 — Compact Single-Row Toolbar (Search, Department Filter, Role Filter, Add User, Export Matrix)
     const toolbar = document.createElement('div');
     toolbar.className = 'admin-toolbar';
     
@@ -5282,12 +5461,12 @@ async function openAdmin() {
     });
     
     toolbar.innerHTML = `
-      <div class="admin-toolbar-left" style="display:flex;align-items:center;gap:8px;flex:1 1 auto;flex-wrap:wrap;">
-        <input type="text" id="admin-user-search" class="tbl-input" placeholder="${escHtml(_admT('admin.search_placeholder', null, '🔍 Search by user or email...'))}" style="width:220px;padding:6px 10px;font-size:11.5px;" oninput="renderAdminTable()">
-        <select id="admin-dept-filter" class="tbl-select" style="padding:6px 10px;font-weight:600;min-width:180px;font-size:11.5px;" onchange="renderAdminTable()">
+      <div class="admin-toolbar-left" style="display:flex;align-items:center;gap:6px;flex:1 1 auto;flex-wrap:wrap;min-width:0;">
+        <input type="text" id="admin-user-search" class="tbl-input" placeholder="${escHtml(_admT('admin.search_placeholder', null, '🔍 Search by user or email...'))}" style="flex:1 1 170px;min-width:140px;max-width:230px;padding:6px 10px;font-size:11.5px;" oninput="renderAdminTable()">
+        <select id="admin-dept-filter" class="tbl-select" style="flex:0 1 175px;min-width:135px;max-width:195px;padding:6px 8px;font-weight:600;font-size:11.5px;" onchange="renderAdminTable()">
           ${deptOptions}
         </select>
-        <select id="admin-role-filter" class="tbl-select" style="padding:6px 10px;font-weight:600;min-width:110px;font-size:11.5px;" onchange="renderAdminTable()">
+        <select id="admin-role-filter" class="tbl-select" style="flex:0 0 115px;min-width:100px;padding:6px 8px;font-weight:600;font-size:11.5px;" onchange="renderAdminTable()">
           <option value="">${escHtml(_admT('admin.all_roles_opt', null, 'All Roles'))}</option>
           ${isSuper ? `<option value="superadmin">${escHtml(_admT('admin.role_superadmin', null, 'Super Admin'))}</option>` : ''}
           <option value="admin">${escHtml(_admT('admin.role_admin', null, 'Admin'))}</option>
@@ -5295,21 +5474,18 @@ async function openAdmin() {
           <option value="viewer">${escHtml(_admT('admin.role_viewer', null, 'Viewer'))}</option>
         </select>
       </div>
-      <div class="admin-toolbar-right" style="display:flex;align-items:center;gap:8px;flex:0 0 auto;">
-        <button class="btn btn-pr btn-sm" onclick="toggleAddUserCard()" style="display:inline-flex;align-items:center;gap:4px;padding:6px 12px;font-weight:600;">
+      <div class="admin-toolbar-right" style="display:flex;align-items:center;gap:6px;flex:0 0 auto;">
+        <button class="btn btn-pr btn-sm" onclick="toggleAddUserCard()" style="display:inline-flex;align-items:center;gap:4px;padding:6px 11px;font-weight:600;white-space:nowrap;">
           <span>➕</span><span>${escHtml(_admT('admin.btn_add_user', null, 'Add User'))}</span>
         </button>
-        <button class="btn btn-sc btn-sm" onclick="exportUsersCSV()" title="${escHtml(_admT('admin.btn_export_matrix_title', null, 'Export Users Matrix to Excel/CSV'))}" style="display:inline-flex;align-items:center;gap:4px;padding:6px 12px;">
+        <button class="btn btn-sc btn-sm" onclick="exportUsersCSV()" title="${escHtml(_admT('admin.btn_export_matrix_title', null, 'Export Users Matrix to Excel/CSV'))}" style="display:inline-flex;align-items:center;gap:4px;padding:6px 11px;white-space:nowrap;">
           <span>📥</span><span>${escHtml(_admT('admin.btn_export_matrix', null, 'Export Matrix'))}</span>
-        </button>
-        <button class="btn btn-sc btn-sm" onclick="toggleAuditCard()" title="${escHtml(_admT('admin.btn_gap_audit_title', null, 'Detect Sequence Gaps'))}" style="display:inline-flex;align-items:center;gap:4px;padding:6px 12px;">
-          <span>🔍</span><span>${escHtml(_admT('admin.btn_gap_audit', null, 'Gap Audit'))}</span>
         </button>
       </div>
     `;
     usersView.appendChild(toolbar);
     
-    // 2. Collapsible Add User Card
+    // 2. Collapsible Add User Card (Tab 1)
     const addCard = document.createElement('div');
     addCard.id = 'admin-add-card';
     addCard.className = 'add-user-card';
@@ -5334,7 +5510,7 @@ async function openAdmin() {
         <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_role', null, 'Role'))}</label><select id="nu-role" class="tbl-select" style="width:100%">
           <option value="editor">${escHtml(_admT('admin.role_editor', null, 'Editor'))}</option>
           <option value="viewer">${escHtml(_admT('admin.role_viewer', null, 'Viewer'))}</option>
-          ${isSuper ? '<option value="admin">Admin</option><option value="superadmin">Super Admin</option>' : ''}
+          ${isSuper ? `<option value="admin">${escHtml(_admT('admin.role_admin', null, 'Admin'))}</option><option value="superadmin">${escHtml(_admT('admin.role_superadmin', null, 'Super Admin'))}</option>` : ''}
         </select></div>
         <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_password', null, 'Password'))}</label><input id="nu-pw" type="password" class="tbl-input bidi-ltr" placeholder="••••••••"></div>
         <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_downloads', null, 'Downloads'))}</label>
@@ -5358,34 +5534,65 @@ async function openAdmin() {
       nuRoleSel.addEventListener('change', () => syncAddUserDriveLinkDefault());
     }
     syncAddUserDriveLinkDefault();
-    
-    // 3. Collapsible Sequence Gap Audit Card
+
+    // 3. Tab 1 — Scrollable User Table Container (with sticky thead)
+    const tblWrap = document.createElement('div');
+    tblWrap.className = 'user-tbl-wrap user-tbl-scroll';
+    tblWrap.id = 'admin-user-tbl-wrap';
+    usersView.appendChild(tblWrap);
+
+    // 4. Tab 3 (Drive & Tools) — Master Google Drive Root Folder Card (single instance)
+    const masterDriveCard = document.createElement('div');
+    masterDriveCard.id = 'admin-master-drive-card';
+    masterDriveCard.className = 'adm-tool-card';
+    const mdInfo = _ADMIN_DATA.masterDrive || { master_root_id: '', source: 'none' };
+    const mdSrcKey = mdInfo.source === 'db'
+      ? 'admin.master_drive_src_db'
+      : (mdInfo.source === 'env' ? 'admin.master_drive_src_env' : 'admin.master_drive_src_none');
+    const mdSrcFallback = mdInfo.source === 'db'
+      ? 'Source: Admin Settings'
+      : (mdInfo.source === 'env' ? 'Source: Environment Variable' : 'Not configured');
+    masterDriveCard.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <strong style="font-size:13px;color:var(--tx);">${escHtml(_admT('admin.master_drive_title', null, '☁️ Master Google Drive Root Folder'))}</strong>
+          <div style="font-size:11px;color:var(--mu);margin-top:2px;">${escHtml(_admT('admin.master_drive_desc', null, 'Set one root folder ID/URL (e.g. Gas Chill Workspace Records) to auto-create Department, Project, and Register folders.'))}</div>
+        </div>
+        <span id="admin-master-drive-source" class="badge" style="background:var(--bg);color:var(--mu);border:1px solid var(--bd);font-size:10.5px;">${escHtml(_admT(mdSrcKey, null, mdSrcFallback))}</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="admin-master-drive-root-id" class="tbl-input bidi-ltr" style="flex:1 1 260px;padding:6px 10px;font-size:11.5px;" placeholder="${escHtml(_admT('admin.master_drive_ph', null, 'Paste Master Root Folder ID or Google Drive URL...'))}" value="${escHtml(mdInfo.master_root_id || '')}">
+        <button id="btn-save-master-drive-root" type="button" class="btn btn-pr btn-sm" onclick="saveMasterDriveRoot(this)" style="height:30px;padding:0 12px;font-weight:600;">${escHtml(_admT('admin.master_drive_save', null, 'Save'))}</button>
+        <button id="btn-init-all-drive" type="button" class="btn btn-sc btn-sm" onclick="initAllDriveFolders(this)" style="height:30px;padding:0 12px;font-weight:600;">📁 ${escHtml(_admT('admin.btn_init_all_drive', null, 'Initialize All Departments & Projects'))}</button>
+      </div>
+      <div id="admin-master-drive-status" style="display:none;margin-top:8px;padding:7px 10px;border-radius:6px;font-size:11.5px;font-weight:600;"></div>
+    `;
+    toolsView.appendChild(masterDriveCard);
+
+    // 5. Tab 3 (Drive & Tools) — Global Sequence Gap Audit Card
     const auditCard = document.createElement('div');
     auditCard.id = 'admin-audit-card';
-    auditCard.className = 'add-user-card';
-    auditCard.style.display = 'none';
-    
+    auditCard.className = 'adm-tool-card';
     let auditProjOptions = _ADMIN_DATA.projects.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.code)} - ${escHtml(p.name)}</option>`).join('');
     auditCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <strong style="font-size:13px;color:var(--tx);">${escHtml(_admT('admin.audit_title', null, 'Global Sequence Gap Audit'))}</strong>
-        <a href="#" style="font-size:11px;color:var(--mu);text-decoration:none;" onclick="event.preventDefault();toggleAuditCard();">${escHtml(_admT('admin.close_x', null, 'Close ✕'))}</a>
+      <div style="margin-bottom:8px;">
+        <strong style="font-size:13px;color:var(--tx);">🔍 ${escHtml(_admT('admin.audit_title', null, 'Global Sequence Gap Audit'))}</strong>
+        <div style="font-size:11px;color:var(--mu);margin-top:2px;">${escHtml(_admT('admin.audit_desc', null, 'Detect missing sequence numbers (gaps) in document logs for any project.'))}</div>
       </div>
-      <p style="font-size:11px;color:var(--mu);margin-bottom:10px;">${escHtml(_admT('admin.audit_desc', null, 'Detect missing sequence numbers (gaps) in document logs for any project.'))}</p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <select id="audit-proj" class="tbl-select" style="min-width:180px;">
+        <select id="audit-proj" class="tbl-select" style="min-width:200px;flex:1 1 200px;max-width:340px;">
           <option value="">${escHtml(_admT('admin.audit_select_proj', null, 'Select Project'))}</option>
           ${auditProjOptions}
         </select>
-        <select id="audit-dt" class="tbl-select" style="min-width:180px;">
+        <select id="audit-dt" class="tbl-select" style="min-width:180px;flex:1 1 180px;max-width:280px;">
           <option value="">${escHtml(_admT('admin.audit_select_dt', null, 'Select Doc Type'))}</option>
         </select>
-        <button class="btn btn-pr btn-sm" onclick="runSequenceAudit()">${escHtml(_admT('admin.audit_run_btn', null, 'Run Audit'))}</button>
+        <button class="btn btn-pr btn-sm" onclick="runSequenceAudit()" style="height:30px;padding:0 14px;font-weight:600;">${escHtml(_admT('admin.audit_run_btn', null, 'Run Audit'))}</button>
       </div>
-      <div id="audit-result" style="font-size:11px;margin-top:10px;"></div>
+      <div id="audit-result" style="font-size:11.5px;margin-top:10px;"></div>
     `;
-    usersView.appendChild(auditCard);
-    
+    toolsView.appendChild(auditCard);
+
     // Wire audit project change
     const auditProjSel = auditCard.querySelector('#audit-proj');
     if (auditProjSel) {
@@ -5401,12 +5608,6 @@ async function openAdmin() {
         }
       });
     }
-    
-    // 4. User Table Container
-    const tblWrap = document.createElement('div');
-    tblWrap.className = 'user-tbl-wrap';
-    tblWrap.id = 'admin-user-tbl-wrap';
-    usersView.appendChild(tblWrap);
     
     renderAdminTable();
     openM('admin-modal');
@@ -5439,10 +5640,7 @@ function toggleAddUserCard() {
 }
 
 function toggleAuditCard() {
-  const card = document.getElementById('admin-audit-card');
-  if (card) {
-    card.style.display = card.style.display === 'none' ? 'block' : 'none';
-  }
+  switchAdminTab('tools');
 }
 
 async function saveMasterDriveRoot(btn) {
@@ -5612,61 +5810,61 @@ async function initAllDriveFolders(btn) {
   }
 }
 
+function updateAdminHeaderCount(filteredCount) {
+  const countEl = document.getElementById('admin-user-count');
+  if (!countEl) return;
+  const total = (_ADMIN_DATA.users || []).length;
+  if (typeof filteredCount === 'number') {
+    window._ADMIN_FILTERED_USER_COUNT = filteredCount;
+  }
+  const shown = (typeof window._ADMIN_FILTERED_USER_COUNT === 'number') ? window._ADMIN_FILTERED_USER_COUNT : total;
+  countEl.textContent = (shown !== total) ? `${shown} / ${total}` : `${total}`;
+}
+
 function switchAdminTab(tab) {
+  window._ADMIN_ACTIVE_TAB = tab || 'users';
   const usersView = document.getElementById('admin-view-users');
   const deptsView = document.getElementById('admin-view-depts');
+  const toolsView = document.getElementById('admin-view-tools');
   const btnUsers = document.getElementById('admin-tab-btn-users');
   const btnDepts = document.getElementById('admin-tab-btn-depts');
-  const countBadge = document.getElementById('admin-user-count');
-  
-  if (tab === 'users') {
-    if (usersView) usersView.style.display = 'block';
-    if (deptsView) deptsView.style.display = 'none';
-    if (btnUsers) {
-      btnUsers.style.borderBottom = '2px solid var(--pr)';
-      btnUsers.style.fontWeight = '700';
-      btnUsers.style.color = 'var(--tx)';
-    }
-    if (btnDepts) {
-      btnDepts.style.borderBottom = '2px solid transparent';
-      btnDepts.style.fontWeight = '600';
-      btnDepts.style.color = 'var(--mu)';
-    }
-    if (countBadge) countBadge.textContent = (_ADMIN_DATA.users || []).length;
-  } else if (tab === 'depts') {
-    if (usersView) usersView.style.display = 'none';
-    if (deptsView) deptsView.style.display = 'block';
-    if (btnDepts) {
-      btnDepts.style.borderBottom = '2px solid var(--pr)';
-      btnDepts.style.fontWeight = '700';
-      btnDepts.style.color = 'var(--tx)';
-    }
-    if (btnUsers) {
-      btnUsers.style.borderBottom = '2px solid transparent';
-      btnUsers.style.fontWeight = '600';
-      btnUsers.style.color = 'var(--mu)';
-    }
-    if (countBadge) countBadge.textContent = (_ADMIN_DATA.workspaces || []).length;
+  const btnTools = document.getElementById('admin-tab-btn-tools');
+
+  if (usersView) usersView.style.display = (tab === 'users') ? 'block' : 'none';
+  if (deptsView) deptsView.style.display = (tab === 'depts') ? 'block' : 'none';
+  if (toolsView) toolsView.style.display = (tab === 'tools') ? 'flex' : 'none';
+
+  [
+    [btnUsers, tab === 'users'],
+    [btnDepts, tab === 'depts'],
+    [btnTools, tab === 'tools']
+  ].forEach(([btn, isActive]) => {
+    if (!btn) return;
+    btn.classList.toggle('active', !!isActive);
+  });
+
+  updateAdminHeaderCount();
+  if (tab === 'depts') {
     renderDepartmentsTable();
   }
 }
 
 const DEPT_ICONS = [
-  { icon: '🏗️', label: 'Engineering' },
-  { icon: '⚙️', label: 'O&M' },
-  { icon: '🛡️', label: 'QA / HSE' },
-  { icon: '📋', label: 'Contracts' },
-  { icon: '⚡', label: 'MEP / Power' },
-  { icon: '🏢', label: 'Facility' },
-  { icon: '💼', label: 'Management' },
-  { icon: '📦', label: 'Procurement' },
-  { icon: '🔬', label: 'Technical' },
-  { icon: '👥', label: 'HR' },
-  { icon: '💰', label: 'Finance' },
-  { icon: '💻', label: 'IT' },
-  { icon: '🔧', label: 'Workshop' },
-  { icon: '🎯', label: 'Planning' },
-  { icon: '📁', label: 'General' }
+  { icon: '🏗️', label: 'Engineering', label_ar: 'الهندسة' },
+  { icon: '⚙️', label: 'O&M', label_ar: 'التشغيل والصيانة' },
+  { icon: '🛡️', label: 'QA / HSE', label_ar: 'الجودة والسلامة' },
+  { icon: '📋', label: 'Contracts', label_ar: 'العقود' },
+  { icon: '⚡', label: 'MEP / Power', label_ar: 'الكهرباء والميكانيكا' },
+  { icon: '🏢', label: 'Facility', label_ar: 'المرافق' },
+  { icon: '💼', label: 'Management', label_ar: 'الإدارة' },
+  { icon: '📦', label: 'Procurement', label_ar: 'المشتريات' },
+  { icon: '🔬', label: 'Technical', label_ar: 'الفني' },
+  { icon: '👥', label: 'HR', label_ar: 'الموارد البشرية' },
+  { icon: '💰', label: 'Finance', label_ar: 'المالية' },
+  { icon: '💻', label: 'IT', label_ar: 'تقنية المعلومات' },
+  { icon: '🔧', label: 'Workshop', label_ar: 'الورش' },
+  { icon: '🎯', label: 'Planning', label_ar: 'التخطيط' },
+  { icon: '📁', label: 'General', label_ar: 'عام' }
 ];
 
 function selectDeptIcon(emoji) {
@@ -5702,9 +5900,9 @@ function toggleAddDeptCard(show, reset=false) {
     if (reset || !document.getElementById('dept-form-mode')?.value || document.getElementById('dept-form-mode')?.value === 'add') {
       document.getElementById('dept-form-mode').value = 'add';
       const titleEl = document.getElementById('dept-form-title');
-      if (titleEl) titleEl.innerHTML = '<span>' + escHtml(_admT('dept.form_add_title', null, '➕ Add New Department (إضافة قسم جديد)')) + '</span>';
+      if (titleEl) titleEl.innerHTML = '<span>' + escHtml(_admT('dept.form_add_title', null, '➕ Add New Department')) + '</span>';
       const submitLbl = document.getElementById('dept-submit-lbl');
-      if (submitLbl) submitLbl.textContent = _admT('dept.btn_save', null, 'Save Department (حفظ القسم)');
+      if (submitLbl) submitLbl.textContent = _admT('dept.btn_save', null, 'Save Department');
       
       const idInp = document.getElementById('dept-inp-id');
       if (idInp) idInp.value = '';
@@ -5734,7 +5932,7 @@ function editDepartment(wsId) {
   const dispName = _admWsLabel(w) || w.name || w.id;
   if (titleEl) titleEl.innerHTML = '<span>' + escHtml(_admT('dept.form_edit_title', { name: dispName }, '✏️ Edit Department: ' + dispName)) + '</span>';
   const submitLbl = document.getElementById('dept-submit-lbl');
-  if (submitLbl) submitLbl.textContent = _admT('dept.btn_update', null, 'Update Department (حفظ التعديلات)');
+  if (submitLbl) submitLbl.textContent = _admT('dept.btn_update', null, 'Update Department');
   const modeEl = document.getElementById('dept-form-mode');
   if (modeEl) modeEl.value = 'update';
   
@@ -5944,7 +6142,7 @@ function openUserDeptsModal(username) {
 
       <div style="padding:12px 20px;border-top:1px solid var(--bd);display:flex;justify-content:flex-end;align-items:center;background:var(--bg);border-bottom-left-radius:12px;border-bottom-right-radius:12px;">
         <button class="btn btn-pr btn-sm" onclick="closeUserDeptsModal()" style="padding:6px 20px;font-weight:700;background:var(--brand-teal);color:#fff;">
-          ${escHtml(_admT('dept.btn_done', null, 'Done (إتمام)'))}
+          ${escHtml(_admT('dept.btn_done', null, 'Done'))}
         </button>
       </div>
     </div>
@@ -6052,31 +6250,33 @@ function renderDepartmentsTable() {
     const toggleIcon = isActive ? '⏸️' : '▶️';
     const toggleBtnHtml = isEng
       ? ''
-      : `<button class="uact-btn" onclick="toggleDepartmentActive('${escHtml(w.id)}', ${isActive ? 'false' : 'true'})" title="${escHtml(toggleLbl)}">
+      : `<button class="uact-btn dept-act-btn" onclick="toggleDepartmentActive('${escHtml(w.id)}', ${isActive ? 'false' : 'true'})" title="${escHtml(toggleLbl)}">
               <span>${toggleIcon}</span><span>${escHtml(toggleLbl)}</span>
             </button>`;
     rowsHtml += `
       <tr>
-        <td style="font-weight:700;display:flex;align-items:center;gap:10px;">
-          <span style="font-size:20px;width:28px;text-align:center;">${escHtml(icon)}</span>
-          <div>
-            <div style="color:var(--tx);font-size:13px;font-weight:700;">${escHtml(w.name || w.id)}</div>
-            <div style="font-size:11px;color:var(--mu);">${escHtml(w.name_ar || '')}</div>
+        <td style="font-weight:700;">
+          <div class="dept-name-cell" style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:18px;width:24px;text-align:center;flex-shrink:0;">${escHtml(icon)}</span>
+            <div style="min-width:0;">
+              <div style="color:var(--tx);font-size:12.5px;font-weight:700;line-height:1.25;">${escHtml(w.name || w.id)}</div>
+              ${w.name_ar ? `<div style="font-size:10.5px;color:var(--mu);line-height:1.25;">${escHtml(w.name_ar)}</div>` : ''}
+            </div>
           </div>
         </td>
-        <td><span class="bidi-ltr" style="font-family:monospace;font-weight:800;color:var(--brand-teal);font-size:12.5px;">${escHtml(w.code || w.id)}</span></td>
-        <td style="font-size:11.5px;color:var(--mu);max-width:280px;">${descDisplay}</td>
-        <td style="text-align:center;"><span class="badge" style="background:#eff6ff;color:#1d4ed8;font-weight:700;">${escHtml(pCountLbl)}</span></td>
-        <td style="text-align:center;">${statusBadge}</td>
-        <td>
-          <div style="display:flex;gap:4px;align-items:center;">
-            <button class="uact-btn" onclick="moveDepartmentOrder('${escHtml(w.id)}', -1)" title="${escHtml(_admT('dept.move_up_title', null, 'Move Up'))}" ${idx === 0 ? 'disabled style="opacity:0.3;cursor:not-allowed;"' : ''}>▲</button>
-            <button class="uact-btn" onclick="moveDepartmentOrder('${escHtml(w.id)}', 1)" title="${escHtml(_admT('dept.move_down_title', null, 'Move Down'))}" ${idx === workspaces.length - 1 ? 'disabled style="opacity:0.3;cursor:not-allowed;"' : ''}>▼</button>
-            <button class="uact-btn" onclick="editDepartment('${escHtml(w.id)}')" title="${escHtml(_admT('dept.edit_title', null, 'Edit Department Details'))}">
+        <td style="white-space:nowrap;"><span class="bidi-ltr" style="font-family:monospace;font-weight:800;color:var(--brand-teal);font-size:12px;">${escHtml(w.code || w.id)}</span></td>
+        <td><div class="dept-desc-cell" title="${escHtml(rawDesc)}">${descDisplay}</div></td>
+        <td style="text-align:center;white-space:nowrap;"><span class="badge" style="background:#eff6ff;color:#1d4ed8;font-weight:700;">${escHtml(pCountLbl)}</span></td>
+        <td style="text-align:center;white-space:nowrap;">${statusBadge}</td>
+        <td style="white-space:nowrap;">
+          <div style="display:flex;gap:3px;align-items:center;flex-wrap:nowrap;">
+            <button class="uact-btn dept-act-arrow" onclick="moveDepartmentOrder('${escHtml(w.id)}', -1)" title="${escHtml(_admT('dept.move_up_title', null, 'Move Up'))}" ${idx === 0 ? 'disabled style="opacity:0.3;cursor:not-allowed;"' : ''}>▲</button>
+            <button class="uact-btn dept-act-arrow" onclick="moveDepartmentOrder('${escHtml(w.id)}', 1)" title="${escHtml(_admT('dept.move_down_title', null, 'Move Down'))}" ${idx === workspaces.length - 1 ? 'disabled style="opacity:0.3;cursor:not-allowed;"' : ''}>▼</button>
+            <button class="uact-btn dept-act-btn" onclick="editDepartment('${escHtml(w.id)}')" title="${escHtml(_admT('dept.edit_title', null, 'Edit Department Details'))}">
               <span>✏️</span><span>${escHtml(_admT('admin.btn_edit', null, 'Edit'))}</span>
             </button>
             ${toggleBtnHtml}
-            <a href="/?ws=${encodeURIComponent(w.id)}" class="uact-btn" style="text-decoration:none;" title="${escHtml(_admT('dept.open_title', null, 'Open Department Dashboard'))}">
+            <a href="/?ws=${encodeURIComponent(w.id)}" class="uact-btn dept-act-btn" style="text-decoration:none;" title="${escHtml(_admT('dept.open_title', null, 'Open Department Dashboard'))}">
               <span>👁️</span><span>${escHtml(_admT('admin.btn_open', null, 'Open'))}</span>
             </a>
           </div>
@@ -6085,10 +6285,11 @@ function renderDepartmentsTable() {
     `;
   });
 
+  const isArLang = (window.DCR_LANG === 'ar' || document.documentElement.getAttribute('lang') === 'ar');
   const paletteHtml = DEPT_ICONS.map(item => `
     <button type="button" class="dept-icon-pill" data-icon="${item.icon}" onclick="selectDeptIcon('${item.icon}')"
       style="padding:4px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--wh);cursor:pointer;font-size:11px;display:inline-flex;align-items:center;gap:4px;transition:all 0.15s;font-family:inherit;">
-      <span>${item.icon}</span><span>${item.label}</span>
+      <span>${item.icon}</span><span>${escHtml(isArLang && item.label_ar ? item.label_ar : item.label)}</span>
     </button>
   `).join('');
   
@@ -6106,10 +6307,10 @@ function renderDepartmentsTable() {
     </div>
     
     <!-- Add / Edit Department Card -->
-    <div id="dept-edit-card" class="add-user-card" style="display:none;margin:14px 18px;background:var(--wh);border:1.5px solid var(--brand-teal);border-radius:10px;padding:16px 20px;box-shadow:0 4px 14px rgba(0,0,0,0.06);">
+    <div id="dept-edit-card" class="add-user-card" style="display:none;margin:12px 18px;background:var(--wh);border:1.5px solid var(--brand-teal);border-radius:10px;padding:16px 20px;box-shadow:0 4px 14px rgba(0,0,0,0.06);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--bd);padding-bottom:8px;">
         <strong id="dept-form-title" style="font-size:13.5px;color:var(--tx);font-weight:800;display:flex;align-items:center;gap:6px;">
-          <span>${escHtml(_admT('dept.form_add_title', null, '➕ Add New Department (إضافة قسم جديد)'))}</span>
+          <span>${escHtml(_admT('dept.form_add_title', null, '➕ Add New Department'))}</span>
         </strong>
         <a href="#" style="font-size:12px;color:var(--mu);text-decoration:none;font-weight:600;" onclick="event.preventDefault();toggleAddDeptCard(false);">${escHtml(_admT('admin.close_x', null, 'Close ✕'))}</a>
       </div>
@@ -6120,29 +6321,29 @@ function renderDepartmentsTable() {
       <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:flex-end;">
         <div class="fg" style="margin:0;width:120px;flex:0 0 120px;">
           <label style="font-size:10.5px;font-weight:700;display:block;margin-bottom:4px;color:var(--tx);">
-            ${escHtml(_admT('dept.lbl_code', null, 'Code (كود القسم)'))} <span style="color:#ef4444">*</span>
+            ${escHtml(_admT('dept.lbl_code', null, 'Code'))} <span style="color:#ef4444">*</span>
           </label>
           <input id="dept-inp-code" class="tbl-input bidi-ltr" placeholder="${escHtml(_admT('dept.ph_code', null, 'e.g. O&M, HSE'))}" style="font-weight:700;text-transform:uppercase;font-family:monospace;letter-spacing:0.5px;width:100%;">
         </div>
         <div class="fg" style="margin:0;flex:1.2;min-width:200px;">
           <label style="font-size:10.5px;font-weight:700;display:block;margin-bottom:4px;color:var(--tx);">
-            ${escHtml(_admT('dept.lbl_name_en', null, 'Name in English (اسم القسم بالإنجليزي)'))} <span style="color:#ef4444">*</span>
+            ${escHtml(_admT('dept.lbl_name_en', null, 'Name in English'))} <span style="color:#ef4444">*</span>
           </label>
           <input id="dept-inp-name" class="tbl-input bidi-ltr" placeholder="${escHtml(_admT('dept.ph_name_en', null, 'e.g. Quality Assurance & Control'))}" style="width:100%;">
         </div>
         <div class="fg" style="margin:0;flex:1.2;min-width:200px;">
           <label style="font-size:10.5px;font-weight:700;display:block;margin-bottom:4px;color:var(--tx);">
-            ${escHtml(_admT('dept.lbl_name_ar', null, 'Name in Arabic (اسم القسم بالعربي)'))}
+            ${escHtml(_admT('dept.lbl_name_ar', null, 'Name in Arabic'))}
           </label>
-          <input id="dept-inp-name-ar" class="tbl-input" placeholder="${escHtml(_admT('dept.ph_name_ar', null, 'e.g. توكيد ومراقبة الجودة'))}" dir="rtl" style="width:100%;">
+          <input id="dept-inp-name-ar" class="tbl-input" placeholder="${escHtml(_admT('dept.ph_name_ar', null, 'e.g. Quality Assurance (Arabic)'))}" dir="rtl" style="width:100%;">
         </div>
       </div>
 
-      <!-- Row 2: Subtitle / Description (التعريف البسيط) -->
+      <!-- Row 2: Subtitle / Description -->
       <div style="display:flex;gap:12px;margin-bottom:12px;">
         <div class="fg" style="margin:0;flex:1;">
           <label style="font-size:10.5px;font-weight:700;display:block;margin-bottom:4px;color:var(--tx);">
-            ${escHtml(_admT('dept.lbl_desc', null, 'Subtitle / Description (التعريف البسيط أسفل اسم القسم في القوائم والشاشات)'))}
+            ${escHtml(_admT('dept.lbl_desc', null, 'Subtitle / Description'))}
           </label>
           <input id="dept-inp-desc" class="tbl-input" placeholder="${escHtml(_admT('dept.ph_desc', null, 'e.g. Facilities & Maintenance Contracts'))}" style="width:100%;">
         </div>
@@ -6152,10 +6353,10 @@ function renderDepartmentsTable() {
       <div style="margin-bottom:14px;background:var(--bg);padding:10px 14px;border-radius:8px;border:1px solid var(--bd);">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:8px;">
-            <label style="font-size:11px;font-weight:700;color:var(--tx);margin:0;">${escHtml(_admT('dept.lbl_icon', null, 'Icon (أيقونة القسم):'))}</label>
+            <label style="font-size:11px;font-weight:700;color:var(--tx);margin:0;">${escHtml(_admT('dept.lbl_icon', null, 'Icon:'))}</label>
             <input id="dept-inp-icon" class="tbl-input" placeholder="🏢" value="📁" style="width:55px;text-align:center;font-size:18px;padding:3px 6px;">
           </div>
-          <span style="font-size:11px;color:var(--mu);">${escHtml(_admT('dept.icon_hint', null, 'اضغط على أي أيقونة جاهزة أو اكتب أي رمز تريده:'))}</span>
+          <span style="font-size:11px;color:var(--mu);">${escHtml(_admT('dept.icon_hint', null, 'Click a preset icon or type any emoji:'))}</span>
         </div>
         <div id="dept-icon-palette" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           ${paletteHtml}
@@ -6164,24 +6365,24 @@ function renderDepartmentsTable() {
 
       <!-- Actions -->
       <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;">
-        <button class="btn btn-sc btn-sm" onclick="toggleAddDeptCard(false)">${escHtml(_admT('dept.btn_cancel', null, 'Cancel (إلغاء)'))}</button>
+        <button class="btn btn-sc btn-sm" onclick="toggleAddDeptCard(false)">${escHtml(_admT('dept.btn_cancel', null, 'Cancel'))}</button>
         <button class="btn btn-pr btn-sm" onclick="submitDepartmentForm()" style="padding:7px 18px;font-weight:700;background:var(--brand-teal);color:#fff;">
-          <span>💾</span> <span id="dept-submit-lbl">${escHtml(_admT('dept.btn_save', null, 'Save Department (حفظ القسم)'))}</span>
+          <span>💾</span> <span id="dept-submit-lbl">${escHtml(_admT('dept.btn_save', null, 'Save Department'))}</span>
         </button>
       </div>
     </div>
 
     <!-- Table of Workspaces -->
-    <div class="user-tbl-wrap" style="margin:14px 18px;border:1px solid var(--bd);border-radius:8px;overflow-x:auto;">
-      <table class="user-tbl" style="width:100%;">
+    <div class="user-tbl-wrap" style="margin:12px 18px 16px;border:1px solid var(--bd);border-radius:8px;overflow-x:auto;">
+      <table class="user-tbl dept-tbl" style="width:100%;">
         <thead>
           <tr>
-            <th style="padding:10px 14px;">${escHtml(_admT('dept.th_workspace', null, 'Department / Workspace'))}</th>
-            <th style="padding:10px 14px;">${escHtml(_admT('dept.th_code', null, 'Code'))}</th>
-            <th style="padding:10px 14px;">${escHtml(_admT('dept.th_desc', null, 'Subtitle / Description'))}</th>
-            <th style="padding:10px 14px;text-align:center;">${escHtml(_admT('dept.th_projects', null, 'Projects / Contracts'))}</th>
-            <th style="padding:10px 14px;text-align:center;">${escHtml(_admT('dept.th_status', null, 'Status'))}</th>
-            <th style="padding:10px 14px;">${escHtml(_admT('dept.th_actions', null, 'Actions'))}</th>
+            <th>${escHtml(_admT('dept.th_workspace', null, 'Department / Workspace'))}</th>
+            <th style="width:68px;">${escHtml(_admT('dept.th_code', null, 'Code'))}</th>
+            <th>${escHtml(_admT('dept.th_desc', null, 'Subtitle / Description'))}</th>
+            <th style="text-align:center;width:96px;">${escHtml(_admT('dept.th_projects', null, 'Projects / Contracts'))}</th>
+            <th style="text-align:center;width:72px;">${escHtml(_admT('dept.th_status', null, 'Status'))}</th>
+            <th>${escHtml(_admT('dept.th_actions', null, 'Actions'))}</th>
           </tr>
         </thead>
         <tbody>
@@ -6220,23 +6421,37 @@ function renderAdminTable() {
     return true;
   });
   
-  const countEl = document.getElementById('admin-user-count');
-  if (countEl) countEl.textContent = `${filteredUsers.length} / ${_ADMIN_DATA.users.length}`;
+  updateAdminHeaderCount(filteredUsers.length);
   
   if (filteredUsers.length === 0) {
     tblWrap.innerHTML = `<div style="padding:32px;text-align:center;color:var(--mu);font-size:12px;">${escHtml(_admT('admin.no_users_match', null, 'No users match the selected filters.'))}</div>`;
     return;
   }
+
+  const _roleLabel = (r) => {
+    const rl = String(r || 'viewer').toLowerCase();
+    if (rl === 'superadmin') return _admT('admin.role_superadmin', null, 'Super Admin');
+    if (rl === 'admin') return _admT('admin.role_admin', null, 'Admin');
+    if (rl === 'editor') return _admT('admin.role_editor', null, 'Editor');
+    return _admT('admin.role_viewer', null, 'Viewer');
+  };
+  const _roleClass = (r) => {
+    const rl = String(r || 'viewer').toLowerCase();
+    if (rl === 'superadmin') return 'adm-role-superadmin';
+    if (rl === 'admin') return 'adm-role-admin';
+    if (rl === 'editor') return 'adm-role-editor';
+    return 'adm-role-viewer';
+  };
   
   let html = `
     <table class="user-tbl">
       <thead>
         <tr>
-          <th style="min-width:140px;">${escHtml(_admT('admin.th_user', null, 'User'))}</th>
-          <th style="min-width:180px;">${escHtml(_admT('admin.th_email', null, 'Email'))}</th>
-          <th style="min-width:130px;">${escHtml(_admT('admin.th_department', null, 'Department'))}</th>
-          <th style="min-width:110px;">${escHtml(_admT('admin.th_role', null, 'Role'))}</th>
-          <th class="user-tbl-th-actions" style="text-align:right;min-width:180px;">${escHtml(_admT('admin.th_actions', null, 'Actions'))}</th>
+          <th style="min-width:130px;">${escHtml(_admT('admin.th_user', null, 'User'))}</th>
+          <th style="min-width:155px;">${escHtml(_admT('admin.th_email', null, 'Email'))}</th>
+          <th style="min-width:125px;">${escHtml(_admT('admin.th_department', null, 'Department'))}</th>
+          <th style="min-width:105px;">${escHtml(_admT('admin.th_role', null, 'Role'))}</th>
+          <th class="user-tbl-th-actions" style="text-align:right;min-width:240px;">${escHtml(_admT('admin.th_actions', null, 'Actions'))}</th>
         </tr>
       </thead>
       <tbody>
@@ -6262,14 +6477,14 @@ function renderAdminTable() {
     const canEditGlobalAccount = isSuper ? !isProtected : (!isProtected && !isSelf && !isPeerOrHigherAdmin && isExclusiveToAdminWs);
     const canManagePerms = isSuper || (!isSelf && !isPeerOrHigherAdmin);
 
-    // Department & per-department role column (Compact Responsive Badges)
+    // Department & Role columns (semantically distinct & compact)
     let deptCol = '';
     let roleCol = '';
     let scopedSingleRole = '';
 
     if (isSuperAdminUser) {
-      deptCol = `<span class="dept-badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;">${escHtml(_admT('admin.badge_all_depts', null, '🌐 All Departments'))}</span>`;
-      roleCol = `<span class="badge" style="background:#f1f5f9;color:#475569;font-weight:700;">${escHtml(_admT('admin.role_superadmin', null, 'Super Admin'))}</span>`;
+      deptCol = `<span class="dept-badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;padding:2px 7px;font-size:10.5px;">${escHtml(_admT('admin.badge_all_depts', null, '🌐 All Departments'))}</span>`;
+      roleCol = `<span class="adm-role-badge adm-role-superadmin">${escHtml(_admT('admin.role_superadmin', null, 'Super Admin'))}</span>`;
     } else {
       const assignedWorkspaces = availableWorkspaces.filter(w => (String(w.id || '').toUpperCase() in wsMap));
       const allAssigned = (isSuper && availableWorkspaces.length > 1 && assignedWorkspaces.length === availableWorkspaces.length);
@@ -6278,110 +6493,123 @@ function renderAdminTable() {
         const commonRole = wsMap[String(availableWorkspaces[0]?.id || '').toUpperCase()] || 'viewer';
         const isUniform = availableWorkspaces.every(w => wsMap[String(w.id || '').toUpperCase()] === commonRole);
         deptCol = `
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="dept-badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;display:inline-flex;align-items:center;gap:4px;">
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+            <span class="dept-badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;padding:2px 7px;font-size:10.5px;display:inline-flex;align-items:center;gap:4px;">
               <span>${escHtml(_admT('admin.badge_all_depts', null, '🌐 All Departments'))}</span>
-              <span style="font-size:10px;background:rgba(55,48,163,0.15);padding:1px 5px;border-radius:4px;">${availableWorkspaces.length}</span>
+              <span style="font-size:9.5px;background:rgba(55,48,163,0.15);padding:0 4px;border-radius:4px;">${availableWorkspaces.length}</span>
             </span>
             ${isSuper ? `
-              <button class="uact-btn" onclick="openUserDeptsModal('${escHtml(u.username)}')" style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;font-size:10.5px;font-weight:700;color:var(--brand-teal);border-color:var(--brand-teal);" title="${escHtml(_admT('admin.manage_depts_title', null, 'Manage department assignments'))}">
-                <span>✏️</span><span>${escHtml(_admT('admin.btn_edit', null, 'Edit'))}</span>
-              </button>
+              <button class="uact-btn adm-act-icon" onclick="openUserDeptsModal('${escHtml(u.username)}')" style="color:var(--brand-teal);border-color:var(--brand-teal);width:22px;height:22px;font-size:10.5px;" title="${escHtml(_admT('admin.manage_depts_title', null, 'Manage department assignments'))}">✏️</button>
             ` : ''}
           </div>
         `;
         roleCol = `
           <div style="display:flex;align-items:center;gap:4px;">
             ${isSuper ? `
-              <select class="tbl-select" style="padding:2px 6px;font-size:11px;height:24px;font-weight:600;"
+              <select class="tbl-select" style="padding:2px 6px;font-size:11px;height:24px;font-weight:600;min-width:96px;"
                       onchange="updUsrAllDeptsRole('${escHtml(u.username)}', this.value)">
                 <option value="viewer" ${isUniform && commonRole === 'viewer' ? 'selected' : ''}>${escHtml(_admT('admin.role_all_viewer', null, 'All as Viewer'))}</option>
                 <option value="editor" ${isUniform && commonRole === 'editor' ? 'selected' : ''}>${escHtml(_admT('admin.role_all_editor', null, 'All as Editor'))}</option>
                 <option value="admin" ${isUniform && commonRole === 'admin' ? 'selected' : ''}>${escHtml(_admT('admin.role_all_admin', null, 'All as Admin'))}</option>
                 ${!isUniform ? `<option value="" selected disabled>${escHtml(_admT('admin.role_mixed', null, 'Mixed Roles'))}</option>` : ''}
               </select>
-            ` : `<span class="badge" style="background:#f1f5f9;color:#475569;font-weight:600;">${escHtml(commonRole.toUpperCase())}</span>`}
+            ` : `<span class="adm-role-badge ${_roleClass(commonRole)}">${escHtml(_roleLabel(commonRole))}</span>`}
           </div>
         `;
       } else if (assignedWorkspaces.length === 0) {
         deptCol = `
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div style="display:flex;align-items:center;gap:5px;">
             <span style="color:var(--mu);font-size:11px;font-style:italic;">${escHtml(_admT('admin.no_depts', null, 'No Departments'))}</span>
             ${isSuper ? `
-              <button class="uact-btn" onclick="openUserDeptsModal('${escHtml(u.username)}')" style="padding:2px 7px;font-size:10.5px;color:var(--brand-teal);border-color:var(--brand-teal);font-weight:700;">
+              <button class="uact-btn" onclick="openUserDeptsModal('${escHtml(u.username)}')" style="padding:2px 6px;font-size:10.5px;color:var(--brand-teal);border-color:var(--brand-teal);font-weight:700;">
                 <span>${escHtml(_admT('admin.btn_assign', null, '➕ Assign'))}</span>
               </button>
             ` : ''}
           </div>
         `;
         roleCol = '<span style="color:var(--mu);font-size:11px;">—</span>';
-      } else {
-        const pills = assignedWorkspaces.map(w => {
-          const wsCodeUp = String(w.id || '').toUpperCase();
-          const wsRole = wsMap[wsCodeUp] || 'viewer';
-          const icon = w.icon || (wsCodeUp === 'HSE' ? '🛡️' : (wsCodeUp === 'OM' ? '⚙️' : (wsCodeUp === 'ENG' ? '🏗️' : '📁')));
-          const code = w.code || w.id;
-          const canManageThisWs = isSuper || (canManageDeptRole && adminWsList.includes(wsCodeUp));
-
-          return `
-            <span class="dept-role-pill" style="display:inline-flex;align-items:center;gap:4px;background:var(--wh);border:1px solid var(--bd);padding:2px 6px;border-radius:6px;font-size:11px;box-shadow:0 1px 2px rgba(0,0,0,0.03);">
-              <span class="bidi-ltr" style="font-weight:700;color:var(--tx);font-family:monospace;">${icon} ${escHtml(code)}:</span>
-              ${canManageThisWs ? `
-                <select class="tbl-select" style="padding:0 3px;font-size:10.5px;height:20px;font-weight:600;color:var(--brand-teal);border:none;background:transparent;cursor:pointer;"
-                        onchange="updUsrWsRole('${escHtml(u.username)}', '${escHtml(w.id)}', this.value)">
-                  <option value="viewer" ${wsRole === 'viewer' ? 'selected' : ''}>${escHtml(_admT('admin.role_viewer', null, 'Viewer'))}</option>
-                  <option value="editor" ${wsRole === 'editor' ? 'selected' : ''}>${escHtml(_admT('admin.role_editor', null, 'Editor'))}</option>
-                  ${isSuper ? `<option value="admin" ${wsRole === 'admin' ? 'selected' : ''}>${escHtml(_admT('admin.role_admin', null, 'Admin'))}</option>` : ''}
-                </select>
-              ` : `<strong style="font-size:10px;text-transform:uppercase;color:var(--mu);">${escHtml(wsRole)}</strong>`}
-            </span>
-          `;
-        }).join('');
-
-        if (!isSuper && assignedWorkspaces.length === 1) {
-          scopedSingleRole = String(wsMap[String(assignedWorkspaces[0].id || '').toUpperCase()] || u.role || 'viewer');
-        }
+      } else if (assignedWorkspaces.length === 1) {
+        const w = assignedWorkspaces[0];
+        const wsCodeUp = String(w.id || '').toUpperCase();
+        const wsRole = wsMap[wsCodeUp] || u.role || 'viewer';
+        const icon = w.icon || (wsCodeUp === 'HSE' ? '🛡️' : (wsCodeUp === 'OM' ? '⚙️' : (wsCodeUp === 'ENG' ? '🏗️' : '📁')));
+        const code = w.code || w.id;
+        const canManageThisWs = isSuper || (canManageDeptRole && adminWsList.includes(wsCodeUp));
+        if (!isSuper) scopedSingleRole = String(wsRole);
 
         deptCol = `
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-            ${pills}
-            ${isMultiDeptUser ? `<span class="badge" style="background:#fef3c7;color:#92400e;font-size:10px;font-weight:700;" title="${escHtml(_admT('admin.badge_multi_dept_title', null, 'Shared across multiple departments — global account controls are managed by Super Admin'))}">${escHtml(_admT('admin.badge_multi_dept', null, '🌐 Multi-Dept'))}</span>` : ''}
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;">
+            <span class="dept-role-pill" style="display:inline-flex;align-items:center;gap:4px;background:var(--wh);border:1px solid var(--bd);padding:2px 7px;border-radius:6px;font-size:11px;white-space:nowrap;">
+              <span class="bidi-ltr" style="font-weight:700;color:var(--tx);font-family:monospace;">${icon} ${escHtml(code)}</span>
+            </span>
+            ${isMultiDeptUser ? `<span class="badge" style="background:#fef3c7;color:#92400e;font-size:9.5px;font-weight:700;" title="${escHtml(_admT('admin.badge_multi_dept_title', null, 'Shared across multiple departments — global account controls are managed by Super Admin'))}">${escHtml(_admT('admin.badge_multi_dept', null, '🌐 Multi-Dept'))}</span>` : ''}
             ${isSuper ? `
-              <button class="uact-btn" onclick="openUserDeptsModal('${escHtml(u.username)}')" style="display:inline-flex;align-items:center;gap:3px;padding:2px 6px;font-size:10px;font-weight:700;color:var(--brand-teal);border-color:var(--brand-teal);" title="${escHtml(_admT('admin.add_remove_depts_title', { user: u.username }, 'Add or remove departments for ' + u.username))}">
-                <span>➕/✏️</span>
-              </button>
+              <button class="uact-btn adm-act-icon" onclick="openUserDeptsModal('${escHtml(u.username)}')" style="color:var(--brand-teal);border-color:var(--brand-teal);width:22px;height:22px;font-size:10.5px;" title="${escHtml(_admT('admin.add_remove_depts_title', { user: u.username }, 'Add or remove departments for ' + u.username))}">✏️</button>
             ` : ''}
           </div>
         `;
-        const deptCntLbl = assignedWorkspaces.length === 1
-          ? _admT('admin.dept_count_one', null, '1 Dept')
-          : _admT('admin.dept_count_many', { count: assignedWorkspaces.length }, assignedWorkspaces.length + ' Depts');
-        roleCol = scopedSingleRole
-          ? `<span class="badge" style="background:#f0fdf4;color:#166534;font-weight:700;font-size:10.5px;">${escHtml(scopedSingleRole.toUpperCase())}</span>`
-          : `<span class="badge" style="background:#f0fdf4;color:#166534;font-weight:700;font-size:10.5px;">${escHtml(deptCntLbl)}</span>`;
+        roleCol = canManageThisWs
+          ? `<select class="tbl-select" style="padding:2px 6px;font-size:11px;height:24px;font-weight:600;min-width:86px;cursor:pointer;"
+                     onchange="updUsrWsRole('${escHtml(u.username)}', '${escHtml(w.id)}', this.value)">
+               <option value="viewer" ${wsRole === 'viewer' ? 'selected' : ''}>${escHtml(_admT('admin.role_viewer', null, 'Viewer'))}</option>
+               <option value="editor" ${wsRole === 'editor' ? 'selected' : ''}>${escHtml(_admT('admin.role_editor', null, 'Editor'))}</option>
+               ${isSuper ? `<option value="admin" ${wsRole === 'admin' ? 'selected' : ''}>${escHtml(_admT('admin.role_admin', null, 'Admin'))}</option>` : ''}
+             </select>`
+          : `<span class="adm-role-badge ${_roleClass(wsRole)}">${escHtml(_roleLabel(wsRole))}</span>`;
+      } else {
+        const pills = assignedWorkspaces.map(w => {
+          const wsCodeUp = String(w.id || '').toUpperCase();
+          const icon = w.icon || (wsCodeUp === 'HSE' ? '🛡️' : (wsCodeUp === 'OM' ? '⚙️' : (wsCodeUp === 'ENG' ? '🏗️' : '📁')));
+          const code = w.code || w.id;
+          return `<span class="dept-role-pill" style="display:inline-flex;align-items:center;gap:3px;background:var(--wh);border:1px solid var(--bd);padding:2px 6px;border-radius:6px;font-size:10.5px;white-space:nowrap;"><span class="bidi-ltr" style="font-weight:700;color:var(--tx);font-family:monospace;">${icon} ${escHtml(code)}</span></span>`;
+        }).join('');
+
+        deptCol = `
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+            ${pills}
+            ${isMultiDeptUser ? `<span class="badge" style="background:#fef3c7;color:#92400e;font-size:9.5px;font-weight:700;" title="${escHtml(_admT('admin.badge_multi_dept_title', null, 'Shared across multiple departments — global account controls are managed by Super Admin'))}">${escHtml(_admT('admin.badge_multi_dept', null, '🌐 Multi-Dept'))}</span>` : ''}
+            ${isSuper ? `
+              <button class="uact-btn adm-act-icon" onclick="openUserDeptsModal('${escHtml(u.username)}')" style="color:var(--brand-teal);border-color:var(--brand-teal);width:22px;height:22px;font-size:10.5px;" title="${escHtml(_admT('admin.add_remove_depts_title', { user: u.username }, 'Add or remove departments for ' + u.username))}">✏️</button>
+            ` : ''}
+          </div>
+        `;
+
+        const roleEntries = assignedWorkspaces.map(w => {
+          const wsCodeUp = String(w.id || '').toUpperCase();
+          return { code: w.code || w.id, role: String(wsMap[wsCodeUp] || 'viewer').toLowerCase() };
+        });
+        const firstRole = roleEntries[0].role;
+        const allSameRole = roleEntries.every(e => e.role === firstRole);
+        const roleBreakdownTitle = roleEntries.map(e => `${e.code}: ${_roleLabel(e.role)}`).join(' · ');
+
+        if (allSameRole) {
+          roleCol = `<span class="adm-role-badge ${_roleClass(firstRole)}" title="${escHtml(roleBreakdownTitle)}">${escHtml(_roleLabel(firstRole))}</span>`;
+        } else {
+          roleCol = `<span class="adm-role-badge adm-role-mixed" title="${escHtml(roleBreakdownTitle)}" style="cursor:${isSuper ? 'pointer' : 'default'};" ${isSuper ? `onclick="openUserDeptsModal('${escHtml(u.username)}')"` : ''}>${escHtml(_admT('admin.role_mixed_short', null, 'Mixed'))}</span>`;
+        }
       }
     }
     
     // Email column
     const emailCol = canEditGlobalAccount
-      ? `<input class="tbl-input email-input bidi-ltr" id="email-inp-${escHtml(u.username)}" value="${escHtml(u.email || '')}" placeholder="${escHtml(_admT('admin.ph_add_email', null, 'Add email...'))}" style="border-color:transparent;background:transparent;" onfocus="this.style.borderColor='';this.style.background='var(--wh)';" onblur="this.style.borderColor='transparent';this.style.background='transparent';updUsrEmail('${escHtml(u.username)}', this.value);">`
-      : `<span class="bidi-ltr" style="color:var(--mu);font-size:12px;">${escHtml(u.email || '—')}</span>`;
+      ? `<input class="tbl-input email-input bidi-ltr" id="email-inp-${escHtml(u.username)}" value="${escHtml(u.email || '')}" placeholder="${escHtml(_admT('admin.ph_add_email', null, 'Add email...'))}" style="border-color:transparent;background:transparent;padding:3px 6px;font-size:11.5px;max-width:175px;" onfocus="this.style.borderColor='';this.style.background='var(--wh)';" onblur="this.style.borderColor='transparent';this.style.background='transparent';updUsrEmail('${escHtml(u.username)}', this.value);">`
+      : `<span class="bidi-ltr" style="color:var(--mu);font-size:11.5px;">${escHtml(u.email || '—')}</span>`;
     
-    // Actions column
+    // Actions column (Compact single-row uniform pills & icon toggles)
     const canDl = !!u.can_download;
     const effectiveRole = (!isSuper && scopedSingleRole) ? scopedSingleRole : (isPeerOrHigherAdmin ? (isSuperAdminUser ? 'superadmin' : 'admin') : (u.role || 'viewer'));
     const isGlobalOrEditor = effectiveRole === 'superadmin' || effectiveRole === 'admin' || effectiveRole === 'editor';
     const dlPill = isGlobalOrEditor
-      ? `<span class="badge" title="${escHtml(_admT('admin.dl_full_title', { role: effectiveRole }, 'Full file download rights included with ' + effectiveRole + ' role'))}" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:10px;padding:2px 6px;font-weight:700;">${escHtml(_admT('admin.dl_full', null, '📥 Full'))}</span>`
+      ? `<span class="badge adm-act-pill adm-act-pill-dl" title="${escHtml(_admT('admin.dl_full_title', { role: effectiveRole }, 'Full file download rights included with ' + effectiveRole + ' role'))}" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;"><span>📥</span><span>${escHtml(_admT('admin.pill_dl_full', null, 'Full'))}</span></span>`
       : (canEditGlobalAccount
-        ? `<button type="button" class="uact-btn ${canDl ? 'dl-allowed' : 'dl-restricted'}"
+        ? `<button type="button" class="uact-btn adm-act-pill adm-act-pill-dl ${canDl ? 'dl-allowed' : 'dl-restricted'}"
                  onclick="toggleUserDownloadPerm('${escHtml(u.username)}', ${!canDl})"
                  title="${escHtml(canDl ? _admT('admin.dl_allowed_title', null, 'File Downloads: Allowed (Click to Restrict)') : _admT('admin.dl_restricted_title', null, 'File Downloads: Restricted (Click to Allow)'))}"
-                 style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;font-size:10.5px;font-weight:700;border-radius:6px;cursor:pointer;${canDl ? 'background:#ecfdf5;color:#047857;border:1px solid #10b981;' : 'background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;'}">
+                 style="cursor:pointer;${canDl ? 'background:#ecfdf5;color:#047857;border:1px solid #10b981;' : 'background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;'}">
            <span>${canDl ? '📥' : '🔒'}</span>
-           <span>${escHtml(canDl ? _admT('admin.dl_on', null, 'Downloads: ON') : _admT('admin.dl_view_only', null, 'View Only'))}</span>
+           <span>${escHtml(canDl ? _admT('admin.pill_dl_on', null, 'DL') : _admT('admin.pill_dl_off', null, 'View'))}</span>
          </button>`
-        : `<span class="badge" title="${escHtml(_admT('admin.dl_global_title', null, 'Global download setting managed by Super Admin'))}" style="background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;font-size:10px;padding:2px 6px;font-weight:700;">${escHtml(canDl ? _admT('admin.dl_on_badge', null, '📥 Downloads: ON') : _admT('admin.dl_view_only_badge', null, '🔒 View Only'))}</span>`);
+        : `<span class="badge adm-act-pill adm-act-pill-dl" title="${escHtml(_admT('admin.dl_global_title', null, 'Global download setting managed by Super Admin'))}" style="background:${canDl ? '#ecfdf5' : '#f8fafc'};color:${canDl ? '#047857' : '#64748b'};border:1px solid ${canDl ? '#a7f3d0' : '#cbd5e1'};"><span>${canDl ? '📥' : '🔒'}</span><span>${escHtml(canDl ? _admT('admin.pill_dl_on', null, 'DL') : _admT('admin.pill_dl_off', null, 'View'))}</span></span>`);
 
     const lockLabel = isProtected
       ? _admT('admin.lock_protected', null, '🔒 Protected')
@@ -6395,34 +6623,30 @@ function renderAdminTable() {
       ? true
       : (typeof u.can_view_drive_links === 'boolean' ? u.can_view_drive_links : (effectiveRole === 'admin'));
     const drivePill = (isSuperAdminUser || u.username === 'admin')
-      ? `<span class="badge adm-drive-badge adm-drive-on" title="${escHtml(_admT('admin.drive_links_always_title', null, 'Direct Drive Links are always enabled for Super Admin'))}" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:10px;padding:2px 6px;font-weight:700;">${escHtml(_admT('admin.drive_links_always', null, '🔗 Drive: Always'))}</span>`
+      ? `<span class="badge adm-act-pill adm-act-pill-drive adm-drive-badge adm-drive-on" title="${escHtml(_admT('admin.drive_links_always_title', null, 'Direct Drive Links are always enabled for Super Admin'))}" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;"><span>🔗</span><span>${escHtml(_admT('admin.pill_drive', null, 'Drive'))}</span></span>`
       : (canEditGlobalAccount
-        ? `<button type="button" class="uact-btn adm-drive-toggle ${canDriveLinks ? 'drive-on' : 'drive-off'}"
+        ? `<button type="button" class="uact-btn adm-act-pill adm-act-pill-drive adm-drive-toggle ${canDriveLinks ? 'drive-on' : 'drive-off'}"
                  onclick="toggleUserDriveLinksPerm('${escHtml(u.username)}', ${!canDriveLinks})"
                  title="${escHtml(canDriveLinks ? _admT('admin.drive_links_on_title', null, 'Direct Drive Links: Enabled (Click to Disable)') : _admT('admin.drive_links_off_title', null, 'Direct Drive Links: Disabled (Click to Enable)'))}"
-                 style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;font-size:10.5px;font-weight:700;border-radius:6px;cursor:pointer;${canDriveLinks ? 'background:#eff6ff;color:#1d4ed8;border:1px solid #60a5fa;' : 'background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;'}">
+                 style="cursor:pointer;${canDriveLinks ? 'background:#eff6ff;color:#1d4ed8;border:1px solid #60a5fa;' : 'background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;'}">
            <span>${canDriveLinks ? '🔗' : '🚫'}</span>
-           <span>${escHtml(canDriveLinks ? _admT('admin.drive_links_on', null, 'Drive Links: ON') : _admT('admin.drive_links_off', null, 'Drive Links: OFF'))}</span>
+           <span>${escHtml(_admT('admin.pill_drive', null, 'Drive'))}</span>
          </button>`
-        : `<span class="badge adm-drive-badge ${canDriveLinks ? 'adm-drive-on' : 'adm-drive-off'}" title="${escHtml(_admT('admin.drive_links_global_title', null, 'Direct Drive Links setting managed by Super Admin'))}" style="background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};color:${canDriveLinks ? '#1d4ed8' : '#64748b'};border:1px solid ${canDriveLinks ? '#bfdbfe' : '#cbd5e1'};font-size:10px;padding:2px 6px;font-weight:700;">${canDriveLinks ? '🔗 ' : '🚫 '}${escHtml(canDriveLinks ? _admT('admin.drive_links_on', null, 'Drive Links: ON') : _admT('admin.drive_links_off', null, 'Drive Links: OFF'))}</span>`);
+        : `<span class="badge adm-act-pill adm-act-pill-drive adm-drive-badge ${canDriveLinks ? 'adm-drive-on' : 'adm-drive-off'}" title="${escHtml(_admT('admin.drive_links_global_title', null, 'Direct Drive Links setting managed by Super Admin'))}" style="background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};color:${canDriveLinks ? '#1d4ed8' : '#64748b'};border:1px solid ${canDriveLinks ? '#bfdbfe' : '#cbd5e1'};"><span>${canDriveLinks ? '🔗' : '🚫'}</span><span>${escHtml(_admT('admin.pill_drive', null, 'Drive'))}</span></span>`);
 
     let actionsHtml = `
-      <div class="user-tbl-actions-cell" style="display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap;">
+      <div class="user-tbl-actions-cell">
         ${drivePill}
         ${dlPill}
         ${canManagePerms ? `
-          <button class="uact-btn uact-btn-perm" id="perm-btn-${escHtml(u.username)}" onclick="openPermissionsModal('${escHtml(u.username)}')" title="${escHtml(_admT('admin.btn_permissions_title', null, 'Manage project & contract permissions'))}">
-            <span>⚙️</span><span>${escHtml(_admT('admin.btn_permissions', null, 'Permissions'))}</span><span class="badge" style="background:#15803d;color:#fff;padding:1px 5px;font-size:10px;margin-inline-start:2px;">${assignedCount}</span>
+          <button class="uact-btn uact-btn-perm adm-act-pill adm-act-pill-perm" id="perm-btn-${escHtml(u.username)}" onclick="openPermissionsModal('${escHtml(u.username)}')" title="${escHtml(_admT('admin.btn_permissions_title', null, 'Manage project & contract permissions'))}">
+            <span>⚙️</span><span class="badge" style="background:#15803d;color:#fff;padding:1px 5px;font-size:10px;">${assignedCount}</span>
           </button>
         ` : ''}
         ${canEditGlobalAccount ? `
-          <button class="uact-btn" onclick="chgPw('${escHtml(u.username)}')" title="${escHtml(_admT('admin.btn_reset_pw_title', null, 'Reset Password'))}">
-            <span>🔑</span>
-          </button>
-          <button class="uact-btn uact-btn-del" onclick="delUsr('${escHtml(u.username)}')" title="${escHtml(_admT('admin.btn_delete_user_title', null, 'Delete User'))}">
-            <span>🗑️</span>
-          </button>
-        ` : `<span style="font-size:10px;color:var(--mu);padding:0 6px;">${escHtml(lockLabel)}</span>`}
+          <button class="uact-btn adm-act-icon" onclick="chgPw('${escHtml(u.username)}')" title="${escHtml(_admT('admin.btn_reset_pw_title', null, 'Reset Password'))}">🔑</button>
+          <button class="uact-btn uact-btn-del adm-act-icon" onclick="delUsr('${escHtml(u.username)}')" title="${escHtml(_admT('admin.btn_delete_user_title', null, 'Delete User'))}">🗑️</button>
+        ` : `<span style="font-size:10px;color:var(--mu);padding:0 4px;min-width:56px;text-align:center;white-space:nowrap;">${escHtml(lockLabel)}</span>`}
       </div>
     `;
     
@@ -6430,8 +6654,8 @@ function renderAdminTable() {
       <tr id="urow-${escHtml(u.username)}">
         <td>
           <div class="u-name-cell">
-            <span class="u-avatar" style="width:30px;height:30px;min-width:30px;border-radius:50%;background:#e0f2fe;color:#0369a1;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;margin-right:10px;flex-shrink:0;border:1px solid #bae6fd;">${initial}</span>
-            <span class="bidi-ltr">${escHtml(u.username)}</span>
+            <span class="u-avatar" style="width:24px;height:24px;min-width:24px;border-radius:50%;background:#e0f2fe;color:#0369a1;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:10.5px;margin-inline-end:8px;flex-shrink:0;border:1px solid #bae6fd;">${initial}</span>
+            <span class="bidi-ltr" style="font-size:12px;">${escHtml(u.username)}</span>
           </div>
         </td>
         <td>${emailCol}</td>
@@ -6680,12 +6904,19 @@ function openPermissionsModal(username) {
     return { id, icon, code, name, cls: fb.cls, style: fb.style };
   };
 
+  const isTargetSuperAdmin = (u.role === 'superadmin' || isProtected);
+  const activeWorkspaces = (_ADMIN_DATA.workspaces || []).filter(w => w.is_active !== false);
+  const activeWsIds = activeWorkspaces.map(w => String(w.id || '').toUpperCase()).filter(Boolean);
+  const effectiveAllowedWs = isTargetSuperAdmin
+    ? (activeWsIds.length > 0 ? activeWsIds : allowedWs)
+    : allowedWs;
+
   let deptBadge = '';
-  const availWsCount = (_ADMIN_DATA.workspaces || []).length;
-  if (isSuper && availWsCount > 1 && allowedWs.length >= availWsCount) {
-    deptBadge = `<span class="dept-badge" style="background:#e0e7ff;color:#3730a3;font-weight:600;">${escHtml(_admT('admin.badge_all_depts', null, '🌐 All Departments'))}</span>`;
+  const availWsCount = activeWorkspaces.length || (_ADMIN_DATA.workspaces || []).length;
+  if (isTargetSuperAdmin || (isSuper && availWsCount > 1 && effectiveAllowedWs.length >= availWsCount)) {
+    deptBadge = `<span class="dept-badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;">${escHtml(_admT('admin.badge_all_depts', null, '🌐 All Departments'))}</span>`;
   } else {
-    deptBadge = allowedWs.map(id => {
+    deptBadge = effectiveAllowedWs.map(id => {
       const m = getWsMeta(id);
       return `<span class="dept-badge ${m.cls}" style="${m.style}">${m.icon} ${escHtml(m.name)}</span>`;
     }).join(' ');
@@ -6696,36 +6927,66 @@ function openPermissionsModal(username) {
   const effectiveRole = (!isSuper && scopedWsIds.length === 1) ? (wsMap[scopedWsIds[0]] || u.role || 'viewer') : (u.role || 'viewer');
   const isGlobalOrEditor = effectiveRole === 'superadmin' || effectiveRole === 'admin' || effectiveRole === 'editor';
   const dlToggleHtml = isGlobalOrEditor
-    ? `<span class="badge" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:10px;padding:2px 7px;font-weight:700;">${escHtml(_admT('perm.dl_full_role', { role: effectiveRole }, '📥 Full File Downloads (' + effectiveRole + ')'))}</span>`
+    ? `<span class="badge" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:10.5px;padding:3px 8px;font-weight:700;">${escHtml(_admT('perm.dl_full_role', { role: effectiveRole }, '📥 Full File Downloads (' + effectiveRole + ')'))}</span>`
     : (canEditGlobalAccount
-      ? `<label style="display:inline-flex;align-items:center;gap:5px;background:${canDl ? '#ecfdf5' : '#f8fafc'};border:1px solid ${canDl ? '#10b981' : '#cbd5e1'};color:${canDl ? '#047857' : '#475569'};padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-inline-start:6px;">
+      ? `<label style="display:inline-flex;align-items:center;gap:5px;background:${canDl ? '#ecfdf5' : '#f8fafc'};border:1px solid ${canDl ? '#10b981' : '#cbd5e1'};color:${canDl ? '#047857' : '#475569'};padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin:0;">
            <input type="checkbox" id="perm-modal-dl-toggle" ${canDl ? 'checked' : ''} onchange="toggleUserDownloadPerm('${escHtml(u.username)}', this.checked, true)" style="cursor:pointer;margin:0;">
            <span>${escHtml(_admT('perm.dl_allow_chk', null, '📥 Allow File Downloads'))}</span>
          </label>`
-      : `<span class="badge" style="background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;font-size:10px;padding:2px 7px;font-weight:700;margin-inline-start:6px;">${escHtml(canDl ? _admT('admin.dl_on_badge', null, '📥 Downloads: ON') : _admT('admin.dl_view_only_badge', null, '🔒 View Only'))} ${escHtml(_admT('perm.dl_shared_suffix', null, '(Shared Account)'))}</span>`);
-  const canDriveLinks = (u.role === 'superadmin' || u.username === 'admin')
+      : `<span class="badge" style="background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;font-size:10.5px;padding:3px 8px;font-weight:700;">${escHtml(canDl ? _admT('admin.dl_on_badge', null, '📥 Downloads: ON') : _admT('admin.dl_view_only_badge', null, '🔒 View Only'))} ${escHtml(_admT('perm.dl_shared_suffix', null, '(Shared Account)'))}</span>`);
+  const canDriveLinks = isTargetSuperAdmin
     ? true
     : (typeof u.can_view_drive_links === 'boolean' ? u.can_view_drive_links : (effectiveRole === 'admin'));
-  const driveToggleHtml = (u.role === 'superadmin' || u.username === 'admin')
-    ? `<span class="badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:10px;padding:2px 7px;font-weight:700;margin-inline-start:6px;">${escHtml(_admT('admin.drive_links_always', null, '🔗 Drive: Always'))}</span>`
+  const driveToggleHtml = isTargetSuperAdmin
+    ? `<span class="badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:10.5px;padding:3px 8px;font-weight:700;">${escHtml(_admT('admin.drive_links_always', null, '🔗 Drive: Always'))}</span>`
     : (canEditGlobalAccount
-      ? `<label style="display:inline-flex;align-items:center;gap:5px;background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};border:1px solid ${canDriveLinks ? '#60a5fa' : '#cbd5e1'};color:${canDriveLinks ? '#1d4ed8' : '#475569'};padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-inline-start:6px;">
+      ? `<label style="display:inline-flex;align-items:center;gap:5px;background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};border:1px solid ${canDriveLinks ? '#60a5fa' : '#cbd5e1'};color:${canDriveLinks ? '#1d4ed8' : '#475569'};padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin:0;">
            <input type="checkbox" id="perm-modal-drive-toggle" ${canDriveLinks ? 'checked' : ''} onchange="toggleUserDriveLinksPerm('${escHtml(u.username)}', this.checked, true)" style="cursor:pointer;margin:0;">
            <span>🔗 ${escHtml(_admT('admin.lbl_drive_links', null, 'Direct Drive Links'))}</span>
          </label>`
-      : `<span class="badge" style="background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};color:${canDriveLinks ? '#1d4ed8' : '#64748b'};border:1px solid ${canDriveLinks ? '#bfdbfe' : '#cbd5e1'};font-size:10px;padding:2px 7px;font-weight:700;margin-inline-start:6px;">${canDriveLinks ? '🔗 ' : '🚫 '}${escHtml(canDriveLinks ? _admT('admin.drive_links_on', null, 'Drive Links: ON') : _admT('admin.drive_links_off', null, 'Drive Links: OFF'))}</span>`);
-  document.getElementById('perm-subtitle').innerHTML = `${deptBadge} ${dlToggleHtml} ${driveToggleHtml} <span style="margin-inline-start:6px;color:var(--mu);">${escHtml(_admT('perm.scoped_strictly', null, "Scoped strictly to user's assigned department(s)"))}</span>`;
+      : `<span class="badge" style="background:${canDriveLinks ? '#eff6ff' : '#f8fafc'};color:${canDriveLinks ? '#1d4ed8' : '#64748b'};border:1px solid ${canDriveLinks ? '#bfdbfe' : '#cbd5e1'};font-size:10.5px;padding:3px 8px;font-weight:700;">${canDriveLinks ? '🔗 ' : '🚫 '}${escHtml(canDriveLinks ? _admT('admin.drive_links_on', null, 'Drive Links: ON') : _admT('admin.drive_links_off', null, 'Drive Links: OFF'))}</span>`);
+  document.getElementById('perm-subtitle').innerHTML = `
+    <div class="perm-header-meta">${deptBadge}${dlToggleHtml}${driveToggleHtml}</div>
+    <div class="perm-header-note">${escHtml(_admT('perm.scoped_strictly', null, "Scoped strictly to user's assigned department(s)"))}</div>
+  `;
   
   // Filter projects strictly to user's assigned departments AND actor's allowed workspaces (No cross-department leakage)
   let scopedProjects = _ADMIN_DATA.projects.filter(p => {
     const pWs = String(p.workspace_id || 'ENG').toUpperCase();
-    return allowedWs.includes(pWs) && (isSuper || adminWsList.includes(pWs));
+    return (isTargetSuperAdmin ? (isSuper || adminWsList.includes(pWs)) : (effectiveAllowedWs.includes(pWs) && (isSuper || adminWsList.includes(pWs))));
   });
   
   window._ACTIVE_PERM_PROJECTS = scopedProjects;
+  window._ACTIVE_PERM_DEPT_FILTER = '';
   
   const searchInput = document.getElementById('perm-search');
   if (searchInput) searchInput.value = '';
+
+  // Populate Department quick filter pills
+  const deptFilterEl = document.getElementById('perm-dept-filter');
+  if (deptFilterEl) {
+    const presentWsSet = new Set(scopedProjects.map(p => String(p.workspace_id || 'ENG').toUpperCase()));
+    const orderedWsIds = [];
+    (_ADMIN_DATA.workspaces || []).forEach(w => {
+      const idUp = String(w.id || '').toUpperCase();
+      if (presentWsSet.has(idUp)) orderedWsIds.push(idUp);
+    });
+    presentWsSet.forEach(idUp => {
+      if (!orderedWsIds.includes(idUp)) orderedWsIds.push(idUp);
+    });
+    if (orderedWsIds.length > 1) {
+      let pillsHtml = `<button type="button" class="perm-dept-pill active" data-ws="" onclick="setPermDeptFilter('')">${escHtml(_admT('perm.filter_all', null, 'All'))}</button>`;
+      orderedWsIds.forEach(wsId => {
+        const m = getWsMeta(wsId);
+        pillsHtml += `<button type="button" class="perm-dept-pill bidi-ltr" data-ws="${escHtml(wsId)}" onclick="setPermDeptFilter('${escHtml(wsId)}')">${m.icon} ${escHtml(m.code)}</button>`;
+      });
+      deptFilterEl.innerHTML = pillsHtml;
+      deptFilterEl.style.display = 'flex';
+    } else {
+      deptFilterEl.innerHTML = '';
+      deptFilterEl.style.display = 'none';
+    }
+  }
   
   renderPermTable(scopedProjects);
   openM('permissions-modal');
@@ -6782,7 +7043,7 @@ function renderPermTable(projects) {
     const dtBadgeColor = allowedDts === null ? '#0369a1' : (allowedDts.length === 0 ? '#991b1b' : '#92400e');
 
     html += `
-      <tr class="perm-row" data-pid="${escHtml(p.id)}" data-text="${escHtml((p.code + ' ' + p.name + ' ' + (p.client||'')).toLowerCase())}" style="border-bottom:1px solid var(--bd,#f1f5f9);">
+      <tr class="perm-row" data-pid="${escHtml(p.id)}" data-ws="${escHtml(pWsId)}" data-text="${escHtml((p.code + ' ' + p.name + ' ' + (p.client||'')).toLowerCase())}" style="border-bottom:1px solid var(--bd,#f1f5f9);">
         <td style="padding:10px 14px;">
           <div style="font-weight:700;color:var(--tx);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="bidi-ltr">${escHtml(p.code)}</span>
@@ -6929,12 +7190,32 @@ async function clearAllDocTypes(pid) {
   await onDocTypeCheckboxChange(pid);
 }
 
+function setPermDeptFilter(wsId) {
+  window._ACTIVE_PERM_DEPT_FILTER = String(wsId || '').toUpperCase();
+  document.querySelectorAll('#perm-dept-filter .perm-dept-pill').forEach(btn => {
+    const bWs = String(btn.getAttribute('data-ws') || '').toUpperCase();
+    btn.classList.toggle('active', bWs === window._ACTIVE_PERM_DEPT_FILTER);
+  });
+  const searchVal = document.getElementById('perm-search')?.value || '';
+  filterPermProjects(searchVal);
+}
+
 function filterPermProjects(query) {
-  const q = (query || '').trim().toLowerCase();
+  const q = (query !== undefined ? query : (document.getElementById('perm-search')?.value || '')).trim().toLowerCase();
+  const wsFilter = String(window._ACTIVE_PERM_DEPT_FILTER || '').toUpperCase();
   const rows = document.querySelectorAll('.perm-row');
   rows.forEach(r => {
     const text = r.getAttribute('data-text') || '';
-    r.style.display = text.includes(q) ? '' : 'none';
+    const rWs = String(r.getAttribute('data-ws') || '').toUpperCase();
+    const matchText = !q || text.includes(q);
+    const matchWs = !wsFilter || rWs === wsFilter;
+    const show = matchText && matchWs;
+    r.style.display = show ? '' : 'none';
+    if (!show) {
+      const pid = r.getAttribute('data-pid');
+      const dtBox = pid ? document.getElementById('dt-box-' + pid) : null;
+      if (dtBox) dtBox.style.display = 'none';
+    }
   });
 }
 
@@ -10318,32 +10599,96 @@ body.dark .btn-sc:hover { background: #475569; }
 
 /* ── Modern User Management & Scoped RBAC Modal ── */
 .admin-modal-wrap { display: flex; flex-direction: column; height: 100%; }
+.admin-tab-nav {
+  display: flex; gap: 4px; padding: 6px 18px 0; background: var(--surface, #f8fafc);
+  border-bottom: 1px solid var(--bd, #e2e8f0); flex-shrink: 0; overflow-x: auto;
+}
+body.dark .admin-tab-nav { background: #0f172a; border-bottom-color: #334155; }
+.admin-tab-btn {
+  padding: 7px 14px; font-size: 12px; font-weight: 600; border: none;
+  border-bottom: 2px solid transparent; background: transparent; cursor: pointer;
+  color: var(--mu, #64748b); border-radius: 0; white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.admin-tab-btn:hover { color: var(--tx, #0f172a); }
+body.dark .admin-tab-btn:hover { color: #f8fafc; }
+.admin-tab-btn.active { border-bottom-color: var(--pr, #0ea5e9); font-weight: 700; color: var(--tx, #0f172a); }
+body.dark .admin-tab-btn.active { color: #f8fafc; }
 .admin-toolbar {
-  padding: 12px 18px; background: var(--surface, #ffffff); border-bottom: 1px solid var(--bd, #e2e8f0);
-  display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+  padding: 9px 18px; background: var(--surface, #ffffff); border-bottom: 1px solid var(--bd, #e2e8f0);
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
 }
 body.dark .admin-toolbar { background: #1e293b; border-bottom-color: #334155; }
-.admin-toolbar-left, .admin-toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin-toolbar-left, .admin-toolbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .user-tbl-wrap {
   overflow-x: auto; border-radius: 6px; border: 1px solid var(--bd, #e2e8f0);
-  background: var(--wh, #ffffff); margin: 14px 18px;
+  background: var(--wh, #ffffff); margin: 10px 18px 14px;
 }
+.user-tbl-wrap.user-tbl-scroll { max-height: calc(90vh - 230px); overflow-y: auto; overflow-x: auto; }
 body.dark .user-tbl-wrap { background: #0f172a; border-color: #334155; }
-.user-tbl { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-.user-tbl th {
+.user-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; text-align: left; }
+.user-tbl thead th {
+  position: sticky; top: 0; z-index: 4;
   background: var(--bg, #f8fafc); color: var(--tx-mu, #64748b); font-weight: 600;
-  padding: 10px 14px; border-bottom: 1px solid var(--bd, #e2e8f0);
-  text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.5px; white-space: nowrap;
+  padding: 8px 10px; border-bottom: 1px solid var(--bd, #e2e8f0);
+  box-shadow: inset 0 -1px 0 var(--bd, #e2e8f0);
+  text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.4px; white-space: nowrap;
 }
-body.dark .user-tbl th { background: #0b1322; border-bottom-color: #334155; color: #94a3b8; }
+body.dark .user-tbl thead th { background: #0b1322; border-bottom-color: #334155; box-shadow: inset 0 -1px 0 #334155; color: #94a3b8; }
 .user-tbl td {
-  padding: 10px 14px; border-bottom: 1px solid var(--bd, #e2e8f0);
+  padding: 6px 10px; border-bottom: 1px solid var(--bd, #e2e8f0);
   color: var(--tx, #0f172a); vertical-align: middle;
 }
 body.dark .user-tbl td { border-bottom-color: #1e293b; color: #f8fafc; }
 .user-tbl tr:last-child td { border-bottom: none; }
 .user-tbl tr:hover { background: var(--row-hover, #f8fafc); }
 body.dark .user-tbl tr:hover { background: rgba(255, 255, 255, 0.04); }
+.dept-tbl th, .dept-tbl td { padding: 7px 9px; }
+.dept-desc-cell {
+  max-width: 185px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11.5px; color: var(--mu);
+}
+.dept-act-btn { padding: 3px 6px !important; font-size: 10.5px !important; gap: 3px !important; white-space: nowrap; height: 26px; }
+.dept-act-arrow { padding: 0 !important; width: 24px; height: 26px; justify-content: center; }
+.user-tbl-actions-cell { display: flex; gap: 4px; justify-content: flex-end; align-items: center; flex-wrap: nowrap; white-space: nowrap; }
+.adm-act-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  height: 26px; padding: 0 7px; font-size: 10.5px; font-weight: 700; border-radius: 6px;
+  white-space: nowrap; line-height: 1;
+}
+.adm-act-pill-drive { min-width: 62px; }
+.adm-act-pill-dl { min-width: 58px; }
+.adm-act-pill-perm { min-width: 50px; padding: 0 7px !important; height: 26px; }
+.adm-act-icon { width: 26px; height: 26px; padding: 0 !important; justify-content: center; flex-shrink: 0; }
+.adm-role-badge {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+.adm-role-superadmin { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; }
+.adm-role-admin { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.adm-role-editor { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+.adm-role-viewer { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.adm-role-mixed { background: #fdf4ff; color: #86198f; border: 1px solid #f0abfc; }
+body.dark .adm-role-superadmin { background: rgba(139, 92, 246, 0.22); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.45); }
+body.dark .adm-role-admin { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(251, 191, 36, 0.4); }
+body.dark .adm-role-editor { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); }
+body.dark .adm-role-viewer { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+body.dark .adm-role-mixed { background: rgba(192, 38, 211, 0.2); color: #f0abfc; border-color: rgba(232, 121, 249, 0.4); }
+.adm-tools-wrap { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 14px; }
+.adm-tool-card { padding: 14px 16px; border: 1px solid var(--bd, #e2e8f0); border-radius: 8px; background: var(--surface, var(--bg, #f8fafc)); }
+body.dark .adm-tool-card { background: #162438; border-color: #304257; }
+.perm-header-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.perm-header-note { font-size: 11px; color: var(--mu, #64748b); margin-top: 4px; }
+.perm-dept-pills { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.perm-dept-pill {
+  padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--bd, #cbd5e1); background: var(--wh, #ffffff); color: var(--tx, #334155);
+  cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+}
+.perm-dept-pill:hover { border-color: var(--pr, #0ea5e9); }
+.perm-dept-pill.active { background: var(--pr, #0ea5e9); color: #ffffff; border-color: var(--pr, #0ea5e9); }
+body.dark .perm-dept-pill { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+body.dark .perm-dept-pill.active { background: var(--pr, #0ea5e9); color: #ffffff; border-color: var(--pr, #0ea5e9); }
 .u-avatar {
   width: 28px; height: 28px; border-radius: 50%; background: #e0f2fe; color: #0284c7;
   display: inline-flex; align-items: center; justify-content: center; font-weight: 700;
