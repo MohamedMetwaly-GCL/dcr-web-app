@@ -4198,6 +4198,18 @@ def ensure_audit_schema():
     except Exception as e:
         logger.warning("ensure_audit_schema warning: %s", e)
 
+    # Best-effort trigram extension + GIN search index (managed Postgres may restrict CREATE EXTENSION)
+    try:
+        exe("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
+        exe("""CREATE INDEX IF NOT EXISTS idx_audit_search_trgm ON audit_log USING GIN (
+            (COALESCE(doc_no, '') || ' ' || COALESCE(detail, '') || ' ' || COALESCE(username, '') || ' ' ||
+             COALESCE(action, '') || ' ' || COALESCE(field_name, '') || ' ' || COALESCE(old_value, '') || ' ' ||
+             COALESCE(new_value, '') || ' ' || COALESCE(project_id, '') || ' ' || COALESCE(ip_address, '') || ' ' ||
+             COALESCE(device, '')) gin_trgm_ops
+        );""")
+    except Exception as e:
+        logger.warning("ensure_audit_schema pg_trgm skipped: %s", e)
+
 def log_action(username, action, project_id=None, dt_id=None, record_id=None,
                doc_no=None, field_name=None, old_value=None, new_value=None, detail=None,
                ip_address=None, user_agent=None, device=None):
@@ -4236,35 +4248,142 @@ def log_action(username, action, project_id=None, dt_id=None, record_id=None,
         logger.error("audit_log_failed action=%s project_id=%s dt_id=%s record_id=%s error=%s",
                      action, project_id, dt_id, record_id, e)
 
-def get_audit_log(project_id=None, username=None, action=None,
-                  limit=200, offset=0, allowed_project_ids=None, allowed_usernames=None):
-    """Fetch audit entries with optional filters."""
+def _build_audit_where(project_id=None, username=None, action=None,
+                       allowed_project_ids=None, allowed_usernames=None,
+                       search=None, date_from=None, date_to=None, scope_mode=None):
+    """Build parameterized SQL WHERE clause for audit_log queries.
+
+    Returns (where_sql, params, empty_shortcut).
+    When empty_shortcut is True, no rows can match (e.g. empty authorized scope).
+    """
     conditions = []
     params = []
-    if project_id:
-        conditions.append("project_id=%s"); params.append(project_id)
-    elif allowed_project_ids is not None:
-        if not allowed_project_ids:
-            return []
-        conditions.append("project_id = ANY(%s)"); params.append(list(allowed_project_ids))
 
-    if username:
-        conditions.append("username=%s"); params.append(username)
-    elif allowed_usernames is not None:
-        if not allowed_usernames:
-            return []
-        conditions.append("username = ANY(%s)"); params.append(list(allowed_usernames))
+    use_ws_admin_or = (
+        scope_mode == "workspace_admin"
+        or (allowed_project_ids is not None and allowed_usernames is not None)
+    )
+
+    if use_ws_admin_or:
+        projs = list(allowed_project_ids) if allowed_project_ids else []
+        usrs = list(allowed_usernames) if allowed_usernames else []
+        if not projs and not usrs:
+            return "WHERE FALSE", [], True
+        proj_clause = "project_id = ANY(%s)" if projs else "FALSE"
+        user_clause = "(project_id IS NULL AND username = ANY(%s))" if usrs else "FALSE"
+        conditions.append(f"(({proj_clause}) OR {user_clause})")
+        if projs:
+            params.append(projs)
+        if usrs:
+            params.append(usrs)
+
+        if project_id:
+            conditions.append("project_id = %s")
+            params.append(project_id)
+        if username:
+            conditions.append("username = %s")
+            params.append(username)
+    else:
+        if allowed_project_ids is not None:
+            projs = list(allowed_project_ids)
+            if not projs:
+                return "WHERE FALSE", [], True
+            conditions.append("project_id = ANY(%s)")
+            params.append(projs)
+        if project_id:
+            conditions.append("project_id = %s")
+            params.append(project_id)
+
+        if allowed_usernames is not None:
+            usrs = list(allowed_usernames)
+            if not usrs:
+                return "WHERE FALSE", [], True
+            conditions.append("username = ANY(%s)")
+            params.append(usrs)
+        if username:
+            conditions.append("username = %s")
+            params.append(username)
 
     if action:
-        conditions.append("action=%s"); params.append(action)
+        conditions.append("action = %s")
+        params.append(action)
+
+    term = str(search).strip() if search is not None else ""
+    if term:
+        like_pat = f"%{term}%"
+        conditions.append(
+            "(COALESCE(doc_no, '') ILIKE %s OR COALESCE(detail, '') ILIKE %s OR "
+            "COALESCE(username, '') ILIKE %s OR COALESCE(action, '') ILIKE %s OR "
+            "COALESCE(field_name, '') ILIKE %s OR COALESCE(old_value, '') ILIKE %s OR "
+            "COALESCE(new_value, '') ILIKE %s OR COALESCE(project_id, '') ILIKE %s OR "
+            "COALESCE(ip_address, '') ILIKE %s OR COALESCE(device, '') ILIKE %s)"
+        )
+        params.extend([like_pat] * 10)
+
+    if date_from:
+        conditions.append("ts >= %s::date")
+        params.append(date_from)
+
+    if date_to:
+        conditions.append("ts < (%s::date + INTERVAL '1 day')")
+        params.append(date_to)
+
     where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
-    params += [limit, offset]
-    return q(f"""SELECT id,ts,username,action,project_id,dt_id,
+    return where, params, False
+
+
+def count_audit_log(project_id=None, username=None, action=None,
+                    allowed_project_ids=None, allowed_usernames=None,
+                    search=None, date_from=None, date_to=None, scope_mode=None):
+    """Return exact count of audit entries matching the given filters."""
+    where, params, empty_shortcut = _build_audit_where(
+        project_id=project_id,
+        username=username,
+        action=action,
+        allowed_project_ids=allowed_project_ids,
+        allowed_usernames=allowed_usernames,
+        search=search,
+        date_from=date_from,
+        date_to=date_to,
+        scope_mode=scope_mode,
+    )
+    if empty_shortcut:
+        return 0
+    row = q(f"SELECT COUNT(*) AS cnt FROM audit_log {where}", params, one=True)
+    return int(row["cnt"]) if row and row.get("cnt") is not None else 0
+
+
+def get_audit_log(project_id=None, username=None, action=None,
+                  limit=200, offset=0, allowed_project_ids=None, allowed_usernames=None,
+                  search=None, date_from=None, date_to=None, scope_mode=None,
+                  include_total=False):
+    """Fetch audit entries with optional filters, search, date bounds, and scoped RBAC."""
+    where, params, empty_shortcut = _build_audit_where(
+        project_id=project_id,
+        username=username,
+        action=action,
+        allowed_project_ids=allowed_project_ids,
+        allowed_usernames=allowed_usernames,
+        search=search,
+        date_from=date_from,
+        date_to=date_to,
+        scope_mode=scope_mode,
+    )
+    if empty_shortcut:
+        return ([], 0) if include_total else []
+
+    query_params = list(params) + [limit, offset]
+    rows = q(f"""SELECT id,ts,username,action,project_id,dt_id,
                         doc_no,field_name,old_value,new_value,detail,
                         ip_address,user_agent,device
                  FROM audit_log {where}
                  ORDER BY ts DESC
-                 LIMIT %s OFFSET %s""", params)
+                 LIMIT %s OFFSET %s""", query_params)
+    if include_total:
+        cnt_row = q(f"SELECT COUNT(*) AS cnt FROM audit_log {where}", params, one=True)
+        total = int(cnt_row["cnt"]) if cnt_row and cnt_row.get("cnt") is not None else len(rows)
+        return rows, total
+    return rows
 
 def get_audit_actions():
     """Return distinct action types for filter dropdown."""

@@ -4980,6 +4980,17 @@ window.tStatus = function(val) {{
   const k = map[low] || map[lowNoCommaSpace];
   return k ? window.t(k) : raw;
 }};
+window.tAuditAction = function(action) {{
+  const raw = String(action || '').trim();
+  if (!raw) return '';
+  const normKey = raw.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const k = 'audit_action.' + normKey;
+  const dict = window.DCR_I18N || {{}};
+  if (Object.prototype.hasOwnProperty.call(dict, k) && dict[k]) {{
+    return dict[k];
+  }}
+  return raw;
+}};
 window.setLanguage = function(nextLang) {{
   const lang = (String(nextLang || '').trim().toLowerCase() === 'ar') ? 'ar' : 'en';
   try {{
@@ -7744,6 +7755,17 @@ window.tStatus = function(val) {{
   const k = map[low] || map[lowNoCommaSpace];
   return k ? window.t(k) : raw;
 }};
+window.tAuditAction = function(action) {{
+  const raw = String(action || '').trim();
+  if (!raw) return '';
+  const normKey = raw.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const k = 'audit_action.' + normKey;
+  const dict = window.DCR_I18N || {{}};
+  if (Object.prototype.hasOwnProperty.call(dict, k) && dict[k]) {{
+    return dict[k];
+  }}
+  return raw;
+}};
 window.setLanguage = function(nextLang) {{
   const lang = (String(nextLang || '').trim().toLowerCase() === 'ar') ? 'ar' : 'en';
   try {{
@@ -8429,8 +8451,11 @@ html[dir="rtl"] #om-aud-tbl td {{
       </div>
       <!-- Filters -->
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+        <input type="search" id="om-aud-q" oninput="debouncedOmAudit()"
+          placeholder="{t("dash.aud_search_placeholder", norm)}"
+          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:210px;flex:1 1 210px;max-width:300px;background:var(--bg);color:var(--tx)">
         <select id="om-aud-pid" onchange="loadOmAudit(true)"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:160px;background:var(--bg);color:var(--tx)">
+          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:150px;background:var(--bg);color:var(--tx)">
           <option value="">{t("om.aud_all_contracts", norm)}</option>
         </select>
         <select id="om-aud-user" onchange="loadOmAudit(true)"
@@ -8441,6 +8466,17 @@ html[dir="rtl"] #om-aud-tbl td {{
           style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_actions", norm)}</option>
         </select>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu)">
+          <span>{t("dash.aud_date_from", norm)}</span>
+          <input type="date" id="om-aud-from" onchange="loadOmAudit(true)"
+            style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;background:var(--bg);color:var(--tx)">
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu)">
+          <span>{t("dash.aud_date_to", norm)}</span>
+          <input type="date" id="om-aud-to" onchange="loadOmAudit(true)"
+            style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;background:var(--bg);color:var(--tx)">
+        </label>
+        <button type="button" id="om-aud-clear" class="tbtn" onclick="clearOmAuditFilters()" style="font-size:11px">{t("dash.aud_clear", norm)}</button>
       </div>
       <!-- Table -->
       <style>
@@ -8754,8 +8790,24 @@ async function delProject(pid, pname) {{
 }}
 
 let _omAuditOffset = 0;
+let _omAuditLimit = 100;
+let _omAuditTotal = 0;
 let _omAuditHasMore = false;
 let _omAuditProjMap = {{}};
+let _omAuditDebounce = null;
+
+function debouncedOmAudit() {{
+  clearTimeout(_omAuditDebounce);
+  _omAuditDebounce = setTimeout(() => loadOmAudit(true), 300);
+}}
+
+function clearOmAuditFilters() {{
+  ['om-aud-q', 'om-aud-pid', 'om-aud-user', 'om-aud-action', 'om-aud-from', 'om-aud-to'].forEach(id => {{
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  }});
+  loadOmAudit(true);
+}}
 
 async function loadOmAudit(reset=false) {{
   if (reset) _omAuditOffset = 0;
@@ -8764,13 +8816,20 @@ async function loadOmAudit(reset=false) {{
   const pid = document.getElementById('om-aud-pid')?.value || '';
   const user = document.getElementById('om-aud-user')?.value || '';
   const action = document.getElementById('om-aud-action')?.value || '';
+  const qVal = (document.getElementById('om-aud-q')?.value || '').trim();
+  const dateFrom = document.getElementById('om-aud-from')?.value || '';
+  const dateTo = document.getElementById('om-aud-to')?.value || '';
   const ws = document.body.getAttribute('data-workspace') || 'OM';
   
   const params = new URLSearchParams();
   if (pid) params.set('pid', pid);
   if (user) params.set('username', user);
   if (action) params.set('action', action);
+  if (qVal) params.set('q', qVal);
+  if (dateFrom) params.set('date_from', dateFrom);
+  if (dateTo) params.set('date_to', dateTo);
   params.set('offset', _omAuditOffset);
+  params.set('limit', _omAuditLimit);
   params.set('workspace_id', ws);
   
   if (tbody && (reset || _omAuditOffset === 0)) {{
@@ -8790,28 +8849,31 @@ async function loadOmAudit(reset=false) {{
       if (pSel) {{
         const curPid = pSel.value;
         pSel.innerHTML = `<option value="">${{escHtml(_omT('om.aud_all_contracts', null, 'All Contracts / Facilities'))}}</option>` +
-          (data.projects || []).map(p => `<option value="${{p.id}}"${{p.id === curPid ? ' selected' : ''}}>${{p.code ? p.code + ' — ' : ''}}${{p.name}}</option>`).join('');
+          (data.projects || []).map(p => `<option value="${{escHtml(p.id)}}"${{p.id === curPid ? ' selected' : ''}}>${{p.code ? escHtml(p.code) + ' — ' : ''}}${{escHtml(p.name)}}</option>`).join('');
       }}
 
       const uSel = document.getElementById('om-aud-user');
       if (uSel) {{
         const curU = uSel.value;
         uSel.innerHTML = `<option value="">${{escHtml(_omT('dash.aud_all_users', null, 'All Users'))}}</option>` +
-          (data.users || []).map(u => `<option value="${{u}}"${{u === curU ? ' selected' : ''}}>${{u}}</option>`).join('');
+          (data.users || []).map(u => `<option value="${{escHtml(u)}}"${{u === curU ? ' selected' : ''}}>${{escHtml(u)}}</option>`).join('');
       }}
 
       const aSel = document.getElementById('om-aud-action');
       if (aSel) {{
         const curA = aSel.value;
         aSel.innerHTML = `<option value="">${{escHtml(_omT('dash.aud_all_actions', null, 'All Actions'))}}</option>` +
-          (data.actions || []).map(a => `<option value="${{a}}"${{a === curA ? ' selected' : ''}}>${{a}}</option>`).join('');
+          (data.actions || []).map(a => `<option value="${{escHtml(a)}}" title="${{escHtml(a)}}"${{a === curA ? ' selected' : ''}}>${{escHtml(window.tAuditAction ? window.tAuditAction(a) : a)}}</option>`).join('');
       }}
     }} else if (data.projects) {{
       (data.projects || []).forEach(p => {{ _omAuditProjMap[p.id] = p.name || p.code || p.id; }});
     }}
 
     const rows = data.rows || [];
-    _omAuditHasMore = rows.length === 100;
+    const limit = Number(data.limit) || _omAuditLimit || 100;
+    _omAuditLimit = limit;
+    _omAuditTotal = (typeof data.total === 'number') ? data.total : rows.length;
+    _omAuditHasMore = (typeof data.has_more === 'boolean') ? data.has_more : ((_omAuditOffset + rows.length) < _omAuditTotal);
 
     if (!rows.length) {{
       if (tbody) tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--mu)">${{escHtml(_omT('dash.aud_no_activity', null, 'No activity found'))}}</td></tr>`;
@@ -8820,8 +8882,9 @@ async function loadOmAudit(reset=false) {{
       const _val = (v) => {{
         if (v === null || v === undefined) return _dash;
         const s = String(v).trim();
-        return s ? s : _dash;
+        return s ? escHtml(s) : _dash;
       }};
+      const isDark = document.body.classList.contains('dark');
 
       let html = '';
       rows.forEach((r, i) => {{
@@ -8829,34 +8892,53 @@ async function loadOmAudit(reset=false) {{
         const ts = new Date(rawTs);
         const tsStr = (!rawTs || isNaN(ts.getTime())) ? '—' : (ts.toLocaleDateString('en-GB') + ' ' + ts.toLocaleTimeString('en-US', {{hour:'2-digit', minute:'2-digit', hour12:true}}));
         
-        const actionBg =
-          (r.action === 'ADD' || r.action === 'USER_CREATE' || r.action === 'IMPORT_EXCEL' || r.action === 'IMPORT_PROJECT') ? '#bbf7d0' :
-          (r.action === 'EDIT' || r.action === 'PROJECT_ASSIGN' || r.action === 'USER_EDIT') ? '#dbeafe' :
-          (r.action === 'DELETE' || r.action === 'USER_DELETE' || r.action === 'LOGIN_FAIL' || r.action === 'ACCESS DENIED' || r.action === 'EXPORT_PDF' || r.action === 'SECURITY_ALERT' || r.action === 'BRUTE_FORCE_BLOCKED' || r.action === 'LOGIN_LOCKOUT' || r.action === 'FILE_REJECTED') ? '#fee2e2' :
-          (r.action === 'PROJECT VIEW' || r.action === 'TAB_VIEW' || r.action === 'DOC_VIEW' || r.action === 'DRIVE_LINK_CLICK') ? '#e0f2fe' :
-          (r.action === 'FILE_DOWNLOAD') ? '#f3e8ff' :
+        let actionBg =
+          (r.action === 'ADD' || r.action === 'USER_CREATE' || r.action === 'USER_ADD' || r.action === 'IMPORT_EXCEL' || r.action === 'IMPORT_PROJECT' || r.action === 'PROJECT_CREATE' || r.action === 'WORKSPACE_CREATE') ? '#bbf7d0' :
+          (r.action === 'EDIT' || r.action === 'PROJECT_ASSIGN' || r.action === 'USER_EDIT' || r.action === 'USER_UPDATE' || r.action === 'PROJECT_EDIT' || r.action === 'WORKSPACE_UPDATE') ? '#dbeafe' :
+          (r.action === 'DELETE' || r.action === 'USER_DELETE' || r.action === 'PROJECT_DELETE' || r.action === 'LOGIN_FAIL' || r.action === 'ACCESS DENIED' || r.action === 'EXPORT_PDF' || r.action === 'SECURITY_ALERT' || r.action === 'BRUTE_FORCE_BLOCKED' || r.action === 'LOGIN_LOCKOUT' || r.action === 'FILE_REJECTED') ? '#fee2e2' :
+          (r.action === 'PROJECT VIEW' || r.action === 'TAB_VIEW' || r.action === 'DOC_VIEW' || r.action === 'DRIVE_LINK_CLICK' || r.action === 'FILE_VIEW') ? '#e0f2fe' :
+          (r.action === 'FILE_DOWNLOAD' || r.action === 'EXPORT_EXCEL' || r.action === 'PASSWORD_CHANGE') ? '#f3e8ff' :
           (r.action === 'AI QUERY') ? '#ede9fe' :
-          (r.action === 'SEARCH') ? '#fef3c7' :
-          (r.action === 'EXPORT_EXCEL' || r.action === 'PASSWORD_CHANGE') ? '#f3e8ff' : '#f1f5f9';
+          (r.action === 'SEARCH') ? '#fef3c7' : '#f1f5f9';
           
-        const actionColor =
-          (r.action === 'ADD' || r.action === 'USER_CREATE' || r.action === 'IMPORT_EXCEL') ? '#166534' :
-          (r.action === 'EDIT' || r.action === 'PROJECT_ASSIGN' || r.action === 'USER_EDIT') ? '#1e40af' :
-          (r.action === 'DELETE' || r.action === 'USER_DELETE' || r.action === 'LOGIN_FAIL' || r.action === 'ACCESS DENIED') ? '#991b1b' :
+        let actionColor =
+          (r.action === 'ADD' || r.action === 'USER_CREATE' || r.action === 'USER_ADD' || r.action === 'IMPORT_EXCEL' || r.action === 'IMPORT_PROJECT' || r.action === 'PROJECT_CREATE' || r.action === 'WORKSPACE_CREATE') ? '#166534' :
+          (r.action === 'EDIT' || r.action === 'PROJECT_ASSIGN' || r.action === 'USER_EDIT' || r.action === 'USER_UPDATE' || r.action === 'PROJECT_EDIT' || r.action === 'WORKSPACE_UPDATE') ? '#1e40af' :
+          (r.action === 'DELETE' || r.action === 'USER_DELETE' || r.action === 'PROJECT_DELETE' || r.action === 'LOGIN_FAIL' || r.action === 'ACCESS DENIED' || r.action === 'SECURITY_ALERT' || r.action === 'BRUTE_FORCE_BLOCKED' || r.action === 'LOGIN_LOCKOUT' || r.action === 'FILE_REJECTED') ? '#991b1b' :
           '#374151';
 
+        if (isDark) {{
+          actionBg =
+            (r.action === 'ADD' || r.action === 'USER_CREATE' || r.action === 'USER_ADD' || r.action === 'IMPORT_EXCEL' || r.action === 'IMPORT_PROJECT' || r.action === 'PROJECT_CREATE' || r.action === 'WORKSPACE_CREATE') ? 'rgba(34,197,94,0.18)' :
+            (r.action === 'EDIT' || r.action === 'PROJECT_ASSIGN' || r.action === 'USER_EDIT' || r.action === 'USER_UPDATE' || r.action === 'PROJECT_EDIT' || r.action === 'WORKSPACE_UPDATE') ? 'rgba(59,130,246,0.18)' :
+            (r.action === 'DELETE' || r.action === 'USER_DELETE' || r.action === 'PROJECT_DELETE' || r.action === 'LOGIN_FAIL' || r.action === 'ACCESS DENIED' || r.action === 'EXPORT_PDF' || r.action === 'SECURITY_ALERT' || r.action === 'BRUTE_FORCE_BLOCKED' || r.action === 'LOGIN_LOCKOUT' || r.action === 'FILE_REJECTED') ? 'rgba(239,68,68,0.22)' :
+            (r.action === 'PROJECT VIEW' || r.action === 'TAB_VIEW' || r.action === 'DOC_VIEW' || r.action === 'DRIVE_LINK_CLICK' || r.action === 'FILE_VIEW') ? 'rgba(14,165,233,0.18)' :
+            (r.action === 'FILE_DOWNLOAD' || r.action === 'EXPORT_EXCEL' || r.action === 'PASSWORD_CHANGE') ? 'rgba(168,85,247,0.22)' :
+            (r.action === 'AI QUERY') ? 'rgba(139,92,246,0.2)' :
+            (r.action === 'SEARCH') ? 'rgba(245,158,11,0.2)' : 'rgba(148,163,184,0.16)';
+          actionColor =
+            (r.action === 'ADD' || r.action === 'USER_CREATE' || r.action === 'USER_ADD' || r.action === 'IMPORT_EXCEL' || r.action === 'IMPORT_PROJECT' || r.action === 'PROJECT_CREATE' || r.action === 'WORKSPACE_CREATE') ? '#86efac' :
+            (r.action === 'EDIT' || r.action === 'PROJECT_ASSIGN' || r.action === 'USER_EDIT' || r.action === 'USER_UPDATE' || r.action === 'PROJECT_EDIT' || r.action === 'WORKSPACE_UPDATE') ? '#93c5fd' :
+            (r.action === 'DELETE' || r.action === 'USER_DELETE' || r.action === 'PROJECT_DELETE' || r.action === 'LOGIN_FAIL' || r.action === 'ACCESS DENIED' || r.action === 'EXPORT_PDF' || r.action === 'SECURITY_ALERT' || r.action === 'BRUTE_FORCE_BLOCKED' || r.action === 'LOGIN_LOCKOUT' || r.action === 'FILE_REJECTED') ? '#fca5a5' :
+            (r.action === 'PROJECT VIEW' || r.action === 'TAB_VIEW' || r.action === 'DOC_VIEW' || r.action === 'DRIVE_LINK_CLICK' || r.action === 'FILE_VIEW') ? '#7dd3fc' :
+            (r.action === 'FILE_DOWNLOAD' || r.action === 'EXPORT_EXCEL' || r.action === 'PASSWORD_CHANGE') ? '#d8b4fe' :
+            (r.action === 'AI QUERY') ? '#c4b5fd' :
+            (r.action === 'SEARCH') ? '#fcd34d' : '#cbd5e1';
+        }}
+
+        const actionLabel = window.tAuditAction ? window.tAuditAction(r.action) : (r.action || '');
         const projRaw = _omAuditProjMap[r.project_id] || r.project_id || '';
         const projDisplay = _val(projRaw);
         const docDisplay = (r.doc_no || r.document_id) ? `<span class="bidi-ltr" style="color:var(--pr);font-weight:600">${{escHtml(r.doc_no || r.document_id)}}</span>` : _dash;
-        const oldDisplay = r.old_value ? `<span style="color:#dc2626">${{escHtml(r.old_value)}}</span>` : _dash;
-        const newDisplay = r.new_value ? `<span style="color:#166534">${{escHtml(r.new_value)}}</span>` : _dash;
+        const oldDisplay = r.old_value ? `<span style="color:${{isDark ? '#f87171' : '#dc2626'}}">${{escHtml(r.old_value)}}</span>` : _dash;
+        const newDisplay = r.new_value ? `<span style="color:${{isDark ? '#4ade80' : '#166534'}}">${{escHtml(r.new_value)}}</span>` : _dash;
         const ipDisplay = r.ip_address ? `<span class="bidi-ltr" style="font-family:monospace;color:var(--mu);font-size:9.5px">${{escHtml(r.ip_address)}}</span>` : _dash;
         const devDisplay = (r.device || r.user_agent) ? `<span class="bidi-ltr" style="color:var(--tx);font-size:9.5px">${{escHtml(r.device || r.user_agent)}}</span>` : _dash;
 
         html += `<tr class="${{i % 2 === 0 ? '' : 'alt'}}">
           <td class="aud-ts" style="font-size:10px;color:var(--mu);white-space:nowrap"><span class="bidi-ltr">${{tsStr}}</span></td>
           <td style="font-weight:600;font-size:11px"><span class="bidi-ltr">${{escHtml(r.username || '')}}</span></td>
-          <td><span class="bidi-ltr" style="background:${{actionBg}};color:${{actionColor}};font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;white-space:nowrap">${{escHtml(r.action || '')}}</span></td>
+          <td><span title="${{escHtml(r.action || '')}}" style="background:${{actionBg}};color:${{actionColor}};border:1px solid ${{isDark ? actionColor + '40' : 'transparent'}};font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;white-space:nowrap">${{escHtml(actionLabel)}}</span></td>
           <td style="font-size:10px;color:var(--mu)" title="${{escHtml(r.project_id || '')}}">${{projDisplay}}</td>
           <td style="font-size:11px" title="${{escHtml(r.doc_no || r.document_id || '')}}">${{docDisplay}}</td>
           <td style="font-size:10px;color:var(--mu)" title="${{escHtml(r.field_name || '')}}">${{_val(r.field_name)}}</td>
@@ -8870,8 +8952,16 @@ async function loadOmAudit(reset=false) {{
       if (tbody) tbody.innerHTML = html;
     }}
 
-    const page = Math.floor(_omAuditOffset / 100) + 1;
-    if (countEl) countEl.textContent = _omT('dash.aud_showing', {{count: rows.length}}, `Showing ${{rows.length}} entries`);
+    const page = Math.floor(_omAuditOffset / _omAuditLimit) + 1;
+    if (countEl) {{
+      if (_omAuditTotal === 0 || !rows.length) {{
+        countEl.textContent = _omT('dash.aud_showing_empty', null, 'Showing 0 of 0');
+      }} else {{
+        const start = _omAuditOffset + 1;
+        const end = _omAuditOffset + rows.length;
+        countEl.textContent = _omT('dash.aud_showing_range', {{start, end, total: _omAuditTotal}}, `Showing ${{start}}–${{end}} of ${{_omAuditTotal}}`);
+      }}
+    }}
     const pEl = document.getElementById('om-aud-page');
     if (pEl) pEl.textContent = _omT('dash.aud_page', {{page}}, `Page ${{page}}`);
     const prevBtn = document.getElementById('om-aud-prev');
@@ -8884,7 +8974,7 @@ async function loadOmAudit(reset=false) {{
 }}
 
 function omAuditPage(dir) {{
-  _omAuditOffset = Math.max(0, _omAuditOffset + dir * 100);
+  _omAuditOffset = Math.max(0, _omAuditOffset + dir * _omAuditLimit);
   loadOmAudit();
 }}
 </script>
@@ -9641,6 +9731,23 @@ async function loadHseDailyDigest() {
   }
 }
 
+let _hseAuditLimit = 100;
+let _hseAuditTotal = 0;
+let _hseAuditDebounce = null;
+
+function debouncedHseAudit() {
+  clearTimeout(_hseAuditDebounce);
+  _hseAuditDebounce = setTimeout(() => loadHseAudit(true), 300);
+}
+
+function clearHseAuditFilters() {
+  ['hse-aud-q', 'hse-aud-pid', 'hse-aud-user', 'hse-aud-action', 'hse-aud-from', 'hse-aud-to'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  loadHseAudit(true);
+}
+
 async function loadHseAudit(reset = false) {
   if (reset) _hseAuditOffset = 0;
   const tbody = document.getElementById('hse-aud-tbody');
@@ -9648,10 +9755,16 @@ async function loadHseAudit(reset = false) {
   const pid = document.getElementById('hse-aud-pid')?.value || '';
   const user = document.getElementById('hse-aud-user')?.value || '';
   const action = document.getElementById('hse-aud-action')?.value || '';
-  const params = new URLSearchParams({ offset: _hseAuditOffset, workspace_id: 'HSE' });
+  const qVal = (document.getElementById('hse-aud-q')?.value || '').trim();
+  const dateFrom = document.getElementById('hse-aud-from')?.value || '';
+  const dateTo = document.getElementById('hse-aud-to')?.value || '';
+  const params = new URLSearchParams({ offset: _hseAuditOffset, limit: _hseAuditLimit, workspace_id: 'HSE' });
   if (pid) params.set('pid', pid);
   if (user) params.set('username', user);
   if (action) params.set('action', action);
+  if (qVal) params.set('q', qVal);
+  if (dateFrom) params.set('date_from', dateFrom);
+  if (dateTo) params.set('date_to', dateTo);
   try {
     const data = await apiFetch('/api/audit?' + params.toString());
     if (!data) return;
@@ -9663,23 +9776,40 @@ async function loadHseAudit(reset = false) {
       const uSel = document.getElementById('hse-aud-user');
       if (uSel) uSel.innerHTML = `<option value="">${escHtml(_hseT('dash.aud_all_users', null, 'All Users'))}</option>` + (data.users || []).map(u => `<option value="${escHtml(u)}"${u === user ? ' selected' : ''}>${escHtml(u)}</option>`).join('');
       const aSel = document.getElementById('hse-aud-action');
-      if (aSel) aSel.innerHTML = `<option value="">${escHtml(_hseT('dash.aud_all_actions', null, 'All Actions'))}</option>` + (data.actions || []).map(a => `<option value="${escHtml(a)}"${a === action ? ' selected' : ''}>${escHtml(a)}</option>`).join('');
+      if (aSel) aSel.innerHTML = `<option value="">${escHtml(_hseT('dash.aud_all_actions', null, 'All Actions'))}</option>` + (data.actions || []).map(a => `<option value="${escHtml(a)}" title="${escHtml(a)}"${a === action ? ' selected' : ''}>${escHtml(window.tAuditAction ? window.tAuditAction(a) : a)}</option>`).join('');
     }
     const rows = data.rows || [];
-    _hseAuditHasMore = rows.length === 100;
+    const limit = Number(data.limit) || _hseAuditLimit || 100;
+    _hseAuditLimit = limit;
+    _hseAuditTotal = (typeof data.total === 'number') ? data.total : rows.length;
+    _hseAuditHasMore = (typeof data.has_more === 'boolean') ? data.has_more : ((_hseAuditOffset + rows.length) < _hseAuditTotal);
     tbody.innerHTML = rows.length ? rows.map(r => {
       const rawTs = r.ts || r.created_at;
       const ts = new Date(rawTs);
       const tsStr = (!rawTs || isNaN(ts.getTime())) ? '—' : (ts.toLocaleDateString('en-GB') + ' ' + ts.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', hour12:true }));
+      const actionLabel = window.tAuditAction ? window.tAuditAction(r.action) : (r.action || '');
       return `<tr>
         <td class="aud-ts" style="font-size:10px;color:var(--mu);white-space:nowrap"><span class="bidi-ltr">${tsStr}</span></td>
         <td style="font-weight:600;font-size:11px"><span class="bidi-ltr">${escHtml(r.username || '')}</span></td>
-        <td><span class="badge bidi-ltr" style="font-size:9px;">${escHtml(r.action || '')}</span></td>
+        <td><span class="badge" title="${escHtml(r.action || '')}" style="font-size:9px;">${escHtml(actionLabel)}</span></td>
         <td style="font-size:10px;color:var(--mu)">${escHtml(_hseAuditProjMap[r.project_id] || r.project_id || '—')}</td>
         <td style="font-size:11px"><span class="bidi-ltr">${escHtml(r.doc_no || r.document_id || '—')}</span></td>
         <td style="font-size:10px;color:var(--mu)">${escHtml(r.detail || '—')}</td>
       </tr>`;
     }).join('') : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mu)">${escHtml(_hseT('hse.aud_no_activity', null, 'No HSE activity found'))}</td></tr>`;
+    const countEl = document.getElementById('hse-aud-count');
+    if (countEl) {
+      if (_hseAuditTotal === 0 || !rows.length) {
+        countEl.textContent = _hseT('dash.aud_showing_empty', null, 'Showing 0 of 0');
+      } else {
+        const start = _hseAuditOffset + 1;
+        const end = _hseAuditOffset + rows.length;
+        countEl.textContent = _hseT('dash.aud_showing_range', { start, end, total: _hseAuditTotal }, `Showing ${start}–${end} of ${_hseAuditTotal}`);
+      }
+    }
+    const pageEl = document.getElementById('hse-aud-page');
+    const page = Math.floor(_hseAuditOffset / _hseAuditLimit) + 1;
+    if (pageEl) pageEl.textContent = _hseT('dash.aud_page', { page }, `Page ${page}`);
     const prevBtn = document.getElementById('hse-aud-prev');
     if (prevBtn) prevBtn.disabled = _hseAuditOffset === 0;
     const nextBtn = document.getElementById('hse-aud-next');
@@ -9690,7 +9820,7 @@ async function loadHseAudit(reset = false) {
 }
 
 function hseAuditPage(dir) {
-  _hseAuditOffset = Math.max(0, _hseAuditOffset + dir * 100);
+  _hseAuditOffset = Math.max(0, _hseAuditOffset + dir * _hseAuditLimit);
   loadHseAudit();
 }
 
@@ -10018,10 +10148,20 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
         <div class="hse-panel-title">{t("hse.aud_title", norm)}</div>
         <button class="tbtn" onclick="loadHseAudit(true)">{t("hse.refresh_btn", norm)}</button>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+        <input type="search" id="hse-aud-q" oninput="debouncedHseAudit()" placeholder="{t("dash.aud_search_placeholder", norm)}" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;min-width:200px;flex:1 1 200px;max-width:300px;outline:none;">
         <select id="hse-aud-pid" onchange="loadHseAudit(true)" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;"><option value="">{t("hse.aud_all_sites", norm)}</option></select>
         <select id="hse-aud-user" onchange="loadHseAudit(true)" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;"><option value="">{t("dash.aud_all_users", norm)}</option></select>
         <select id="hse-aud-action" onchange="loadHseAudit(true)" style="padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;"><option value="">{t("dash.aud_all_actions", norm)}</option></select>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);">
+          <span>{t("dash.aud_date_from", norm)}</span>
+          <input type="date" id="hse-aud-from" onchange="loadHseAudit(true)" style="padding:4px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:11px;">
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu);">
+          <span>{t("dash.aud_date_to", norm)}</span>
+          <input type="date" id="hse-aud-to" onchange="loadHseAudit(true)" style="padding:4px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:11px;">
+        </label>
+        <button type="button" id="hse-aud-clear" class="tbtn" onclick="clearHseAuditFilters()" style="font-size:11px;">{t("dash.aud_clear", norm)}</button>
       </div>
       <div style="overflow:auto;max-height:calc(100vh - 280px);border:1px solid var(--bd);border-radius:var(--rd);">
         <table class="dt-tbl" style="width:100%;">
@@ -10029,9 +10169,13 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
           <tbody id="hse-aud-tbody"></tbody>
         </table>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
-        <button id="hse-aud-prev" class="tbtn" onclick="hseAuditPage(-1)" disabled>{t("dash.aud_prev", norm)}</button>
-        <button id="hse-aud-next" class="tbtn" onclick="hseAuditPage(1)">{t("dash.aud_next", norm)}</button>
+      <div id="hse-aud-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--mu);flex-wrap:wrap;">
+        <span id="hse-aud-count"></span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="hse-aud-prev" class="tbtn" onclick="hseAuditPage(-1)" disabled>{t("dash.aud_prev", norm)}</button>
+          <span id="hse-aud-page" style="padding:5px 10px;font-size:11px;">{t("dash.aud_page", norm, page=1)}</span>
+          <button id="hse-aud-next" class="tbtn" onclick="hseAuditPage(1)">{t("dash.aud_next", norm)}</button>
+        </div>
       </div>
     </div>
   </div>
@@ -12394,18 +12538,33 @@ html[dir="rtl"] #aud-tbl td {{
       <div class="panel-title">{t("dash.aud_title", norm)}</div>
       <!-- Filters -->
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
-        <select id="aud-pid" onchange="loadAudit()"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:160px">
+        <input type="search" id="aud-q" oninput="debouncedAudit()"
+          placeholder="{t("dash.aud_search_placeholder", norm)}"
+          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:210px;flex:1 1 210px;max-width:300px;background:var(--bg);color:var(--tx)">
+        {f'<select id="aud-ws" onchange="loadAudit(true)" style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)"><option value="">{t("dash.aud_all_workspaces", norm)}</option></select>' if role == 'superadmin' else ''}
+        <select id="aud-pid" onchange="loadAudit(true)"
+          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;min-width:150px;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_projects", norm)}</option>
         </select>
-        <select id="aud-user" onchange="loadAudit()"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none">
+        <select id="aud-user" onchange="loadAudit(true)"
+          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_users", norm)}</option>
         </select>
-        <select id="aud-action" onchange="loadAudit()"
-          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none">
+        <select id="aud-action" onchange="loadAudit(true)"
+          style="padding:6px 10px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:12px;outline:none;background:var(--bg);color:var(--tx)">
           <option value="">{t("dash.aud_all_actions", norm)}</option>
         </select>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu)">
+          <span>{t("dash.aud_date_from", norm)}</span>
+          <input type="date" id="aud-from" onchange="loadAudit(true)"
+            style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;background:var(--bg);color:var(--tx)">
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mu)">
+          <span>{t("dash.aud_date_to", norm)}</span>
+          <input type="date" id="aud-to" onchange="loadAudit(true)"
+            style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rd);font-size:11px;outline:none;background:var(--bg);color:var(--tx)">
+        </label>
+        <button type="button" id="aud-clear" class="tbtn" onclick="clearAuditFilters()" style="font-size:11px">{t("dash.aud_clear", norm)}</button>
         <button class="tbtn" onclick="resetAuditColWidths()" title="{t("dash.aud_reset_widths_title", norm)}" style="font-size:11px;margin-inline-start:auto">{t("dash.aud_reset_widths", norm)}</button>
         <button class="tbtn" onclick="loadAudit(true)">{t("dash.aud_refresh", norm)}</button>
       </div>
@@ -13767,16 +13926,42 @@ function initAuditColResize(){{
   }});
 }}
 
+let _auditLimit=100;
+let _auditTotal=0;
+let _auditDebounce=null;
+
+function debouncedAudit(){{
+  clearTimeout(_auditDebounce);
+  _auditDebounce=setTimeout(()=>loadAudit(true),300);
+}}
+
+function clearAuditFilters(){{
+  ['aud-q','aud-ws','aud-pid','aud-user','aud-action','aud-from','aud-to'].forEach(id=>{{
+    const el=document.getElementById(id);
+    if(el)el.value='';
+  }});
+  loadAudit(true);
+}}
+
 async function loadAudit(reset=false){{
   if(reset)_auditOffset=0;
+  const ws=document.getElementById('aud-ws')?.value||'';
   const pid=document.getElementById('aud-pid')?.value||'';
   const user=document.getElementById('aud-user')?.value||'';
   const action=document.getElementById('aud-action')?.value||'';
+  const qVal=(document.getElementById('aud-q')?.value||'').trim();
+  const dateFrom=document.getElementById('aud-from')?.value||'';
+  const dateTo=document.getElementById('aud-to')?.value||'';
   const params=new URLSearchParams();
+  if(ws)params.set('workspace_id',ws);
   if(pid)params.set('pid',pid);
   if(user)params.set('username',user);
   if(action)params.set('action',action);
+  if(qVal)params.set('q',qVal);
+  if(dateFrom)params.set('date_from',dateFrom);
+  if(dateTo)params.set('date_to',dateTo);
   params.set('offset',_auditOffset);
+  params.set('limit',_auditLimit);
   const data=await apiFetch('/api/audit?'+params);
   if(!data)return;
 
@@ -13787,20 +13972,28 @@ async function loadAudit(reset=false){{
     _auditProjMap={{}};
     (data.projects||[]).forEach(p=>{{ _auditProjMap[p.id]=p.name||p.code||p.id; }});
 
+    const wSel=document.getElementById('aud-ws');
+    if(wSel && Array.isArray(data.workspaces)){{
+      const curW=wSel.value;
+      const isAr=window.DCR_LANG==='ar';
+      wSel.innerHTML=`<option value="">${{escHtml(_dT('dash.aud_all_workspaces',null,'All Workspaces'))}}</option>`+
+        data.workspaces.map(w=>`<option value="${{escHtml(w.id)}}"${{w.id===curW?' selected':''}}>${{escHtml(isAr?(w.name_ar||w.name||w.id):(w.name||w.id))}}</option>`).join('');
+    }}
+
     const pSel=document.getElementById('aud-pid');
     const curPid=pSel.value;
     pSel.innerHTML=`<option value="">${{escHtml(_dT('dash.aud_all_projects',null,'All Projects'))}}</option>`+
-      (data.projects||[]).map(p=>`<option value="${{p.id}}"${{p.id===curPid?' selected':''}}>${{p.code}} — ${{p.name}}</option>`).join('');
+      (data.projects||[]).map(p=>`<option value="${{escHtml(p.id)}}"${{p.id===curPid?' selected':''}}>${{p.code?escHtml(p.code)+' — ':''}}${{escHtml(p.name)}}</option>`).join('');
 
     const uSel=document.getElementById('aud-user');
     const curU=uSel.value;
     uSel.innerHTML=`<option value="">${{escHtml(_dT('dash.aud_all_users',null,'All Users'))}}</option>`+
-      (data.users||[]).map(u=>`<option value="${{u}}"${{u===curU?' selected':''}}>${{u}}</option>`).join('');
+      (data.users||[]).map(u=>`<option value="${{escHtml(u)}}"${{u===curU?' selected':''}}>${{escHtml(u)}}</option>`).join('');
 
     const aSel=document.getElementById('aud-action');
     const curA=aSel.value;
     aSel.innerHTML=`<option value="">${{escHtml(_dT('dash.aud_all_actions',null,'All Actions'))}}</option>`+
-      (data.actions||[]).map(a=>`<option value="${{a}}"${{a===curA?' selected':''}}>${{a}}</option>`).join('');
+      (data.actions||[]).map(a=>`<option value="${{escHtml(a)}}" title="${{escHtml(a)}}"${{a===curA?' selected':''}}>${{escHtml(window.tAuditAction?window.tAuditAction(a):a)}}</option>`).join('');
   }}else if(data.projects){{
     (data.projects||[]).forEach(p=>{{ _auditProjMap[p.id]=p.name||p.code||p.id; }});
   }}
@@ -13808,7 +14001,10 @@ async function loadAudit(reset=false){{
   const tbody=document.getElementById('aud-tbody');
   tbody.innerHTML='';
   const rows=data.rows||[];
-  _auditHasMore=rows.length===100;
+  const limit=Number(data.limit)||_auditLimit||100;
+  _auditLimit=limit;
+  _auditTotal=(typeof data.total==='number')?data.total:rows.length;
+  _auditHasMore=(typeof data.has_more==='boolean')?data.has_more:((_auditOffset+rows.length)<_auditTotal);
 
   if(!rows.length){{
     tbody.innerHTML=`<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--mu)">${{escHtml(_dT('dash.aud_no_activity',null,'No activity found'))}}</td></tr>`;
@@ -13817,79 +14013,89 @@ async function loadAudit(reset=false){{
     const _val=(v)=>{{
       if(v===null||v===undefined)return _dash;
       const s=String(v).trim();
-      return s?s:_dash;
+      return s?escHtml(s):_dash;
     }};
 
     rows.forEach((r,i)=>{{
       const tr=document.createElement('tr');
       tr.className=i%2===0?'':'alt';
       const ts=new Date(r.ts);
-      const tsStr=ts.toLocaleDateString('en-GB')+' '+ts.toLocaleTimeString('en-US',{{hour:'2-digit',minute:'2-digit',hour12:true}});
+      const tsStr=(!r.ts||isNaN(ts.getTime()))?'—':(ts.toLocaleDateString('en-GB')+' '+ts.toLocaleTimeString('en-US',{{hour:'2-digit',minute:'2-digit',hour12:true}}));
       const isDark = document.body.classList.contains('dark');
       let actionColor = ACTION_COLORS[r.action] || '#374151';
       let actionBg =
-        (r.action==='ADD'||r.action==='USER_CREATE'||r.action==='IMPORT_EXCEL'||r.action==='IMPORT_PROJECT') ? '#bbf7d0' :
-        (r.action==='EDIT'||r.action==='PROJECT_ASSIGN'||r.action==='USER_EDIT') ? '#dbeafe' :
-        (r.action==='DELETE'||r.action==='USER_DELETE'||r.action==='LOGIN_FAIL'||r.action==='ACCESS DENIED'||r.action==='EXPORT_PDF'||r.action==='SECURITY_ALERT'||r.action==='BRUTE_FORCE_BLOCKED'||r.action==='LOGIN_LOCKOUT'||r.action==='FILE_REJECTED') ? '#fee2e2' :
-        (r.action==='PROJECT VIEW'||r.action==='TAB_VIEW'||r.action==='DOC_VIEW'||r.action==='DRIVE_LINK_CLICK') ? '#e0f2fe' : (r.action==='FILE_DOWNLOAD') ? '#f3e8ff' :
+        (r.action==='ADD'||r.action==='USER_CREATE'||r.action==='USER_ADD'||r.action==='IMPORT_EXCEL'||r.action==='IMPORT_PROJECT'||r.action==='PROJECT_CREATE'||r.action==='WORKSPACE_CREATE') ? '#bbf7d0' :
+        (r.action==='EDIT'||r.action==='PROJECT_ASSIGN'||r.action==='USER_EDIT'||r.action==='USER_UPDATE'||r.action==='PROJECT_EDIT'||r.action==='WORKSPACE_UPDATE') ? '#dbeafe' :
+        (r.action==='DELETE'||r.action==='USER_DELETE'||r.action==='PROJECT_DELETE'||r.action==='LOGIN_FAIL'||r.action==='ACCESS DENIED'||r.action==='EXPORT_PDF'||r.action==='SECURITY_ALERT'||r.action==='BRUTE_FORCE_BLOCKED'||r.action==='LOGIN_LOCKOUT'||r.action==='FILE_REJECTED') ? '#fee2e2' :
+        (r.action==='PROJECT VIEW'||r.action==='TAB_VIEW'||r.action==='DOC_VIEW'||r.action==='DRIVE_LINK_CLICK'||r.action==='FILE_VIEW') ? '#e0f2fe' : (r.action==='FILE_DOWNLOAD') ? '#f3e8ff' :
         (r.action==='AI QUERY') ? '#ede9fe' :
         (r.action==='SEARCH') ? '#fef3c7' :
         (r.action==='EXPORT_EXCEL'||r.action==='PASSWORD_CHANGE'||r.action==='DOWNLOAD_PERM_UPDATE') ? '#f3e8ff' : '#f1f5f9';
 
       if (isDark) {{
         actionBg =
-          (r.action==='ADD'||r.action==='USER_CREATE'||r.action==='IMPORT_EXCEL'||r.action==='IMPORT_PROJECT') ? 'rgba(34,197,94,0.18)' :
-          (r.action==='EDIT'||r.action==='PROJECT_ASSIGN'||r.action==='USER_EDIT') ? 'rgba(59,130,246,0.18)' :
-          (r.action==='DELETE'||r.action==='USER_DELETE'||r.action==='LOGIN_FAIL'||r.action==='ACCESS DENIED'||r.action==='EXPORT_PDF'||r.action==='SECURITY_ALERT'||r.action==='BRUTE_FORCE_BLOCKED'||r.action==='LOGIN_LOCKOUT'||r.action==='FILE_REJECTED') ? 'rgba(239,68,68,0.22)' :
-          (r.action==='PROJECT VIEW'||r.action==='TAB_VIEW'||r.action==='DOC_VIEW'||r.action==='DRIVE_LINK_CLICK') ? 'rgba(14,165,233,0.18)' :
+          (r.action==='ADD'||r.action==='USER_CREATE'||r.action==='USER_ADD'||r.action==='IMPORT_EXCEL'||r.action==='IMPORT_PROJECT'||r.action==='PROJECT_CREATE'||r.action==='WORKSPACE_CREATE') ? 'rgba(34,197,94,0.18)' :
+          (r.action==='EDIT'||r.action==='PROJECT_ASSIGN'||r.action==='USER_EDIT'||r.action==='USER_UPDATE'||r.action==='PROJECT_EDIT'||r.action==='WORKSPACE_UPDATE') ? 'rgba(59,130,246,0.18)' :
+          (r.action==='DELETE'||r.action==='USER_DELETE'||r.action==='PROJECT_DELETE'||r.action==='LOGIN_FAIL'||r.action==='ACCESS DENIED'||r.action==='EXPORT_PDF'||r.action==='SECURITY_ALERT'||r.action==='BRUTE_FORCE_BLOCKED'||r.action==='LOGIN_LOCKOUT'||r.action==='FILE_REJECTED') ? 'rgba(239,68,68,0.22)' :
+          (r.action==='PROJECT VIEW'||r.action==='TAB_VIEW'||r.action==='DOC_VIEW'||r.action==='DRIVE_LINK_CLICK'||r.action==='FILE_VIEW') ? 'rgba(14,165,233,0.18)' :
           (r.action==='FILE_DOWNLOAD'||r.action==='EXPORT_EXCEL'||r.action==='PASSWORD_CHANGE'||r.action==='DOWNLOAD_PERM_UPDATE') ? 'rgba(168,85,247,0.22)' :
           (r.action==='AI QUERY') ? 'rgba(139,92,246,0.2)' :
           (r.action==='SEARCH') ? 'rgba(245,158,11,0.2)' : 'rgba(148,163,184,0.16)';
         actionColor =
-          (r.action==='ADD'||r.action==='USER_CREATE'||r.action==='IMPORT_EXCEL'||r.action==='IMPORT_PROJECT') ? '#86efac' :
-          (r.action==='EDIT'||r.action==='PROJECT_ASSIGN'||r.action==='USER_EDIT') ? '#93c5fd' :
-          (r.action==='DELETE'||r.action==='USER_DELETE'||r.action==='LOGIN_FAIL'||r.action==='ACCESS DENIED'||r.action==='EXPORT_PDF'||r.action==='SECURITY_ALERT'||r.action==='BRUTE_FORCE_BLOCKED'||r.action==='LOGIN_LOCKOUT'||r.action==='FILE_REJECTED') ? '#fca5a5' :
-          (r.action==='PROJECT VIEW'||r.action==='TAB_VIEW'||r.action==='DOC_VIEW'||r.action==='DRIVE_LINK_CLICK') ? '#7dd3fc' :
+          (r.action==='ADD'||r.action==='USER_CREATE'||r.action==='USER_ADD'||r.action==='IMPORT_EXCEL'||r.action==='IMPORT_PROJECT'||r.action==='PROJECT_CREATE'||r.action==='WORKSPACE_CREATE') ? '#86efac' :
+          (r.action==='EDIT'||r.action==='PROJECT_ASSIGN'||r.action==='USER_EDIT'||r.action==='USER_UPDATE'||r.action==='PROJECT_EDIT'||r.action==='WORKSPACE_UPDATE') ? '#93c5fd' :
+          (r.action==='DELETE'||r.action==='USER_DELETE'||r.action==='PROJECT_DELETE'||r.action==='LOGIN_FAIL'||r.action==='ACCESS DENIED'||r.action==='EXPORT_PDF'||r.action==='SECURITY_ALERT'||r.action==='BRUTE_FORCE_BLOCKED'||r.action==='LOGIN_LOCKOUT'||r.action==='FILE_REJECTED') ? '#fca5a5' :
+          (r.action==='PROJECT VIEW'||r.action==='TAB_VIEW'||r.action==='DOC_VIEW'||r.action==='DRIVE_LINK_CLICK'||r.action==='FILE_VIEW') ? '#7dd3fc' :
           (r.action==='FILE_DOWNLOAD'||r.action==='EXPORT_EXCEL'||r.action==='PASSWORD_CHANGE'||r.action==='DOWNLOAD_PERM_UPDATE') ? '#d8b4fe' :
           (r.action==='AI QUERY') ? '#c4b5fd' :
           (r.action==='SEARCH') ? '#fcd34d' : '#cbd5e1';
       }}
 
+      const actionLabel=window.tAuditAction?window.tAuditAction(r.action):(r.action||'');
       const projRaw=_auditProjMap[r.project_id]||r.project_id||'';
       const projDisplay=_val(projRaw);
-      const docDisplay=r.doc_no?`<span class="docno bidi-ltr" style="color:var(--pr);font-weight:600">${{r.doc_no}}</span>`:_dash;
+      const docDisplay=r.doc_no?`<span class="docno bidi-ltr" style="color:var(--pr);font-weight:600">${{escHtml(r.doc_no)}}</span>`:_dash;
       const oldColor = isDark ? '#f87171' : '#dc2626';
       const newColor = isDark ? '#4ade80' : '#166534';
-      const oldDisplay=r.old_value?`<span class="aud-old-val" style="color:${{oldColor}};font-weight:600;">${{r.old_value}}</span>`:_dash;
-      const newDisplay=r.new_value?`<span class="aud-new-val" style="color:${{newColor}};font-weight:600;">${{r.new_value}}</span>`:_dash;
-      const ipDisplay=r.ip_address?`<span class="bidi-ltr" style="font-family:monospace;color:var(--mu);font-size:9.5px">${{r.ip_address}}</span>`:_dash;
-      const devDisplay=r.device?`<span class="bidi-ltr" style="color:var(--tx);font-size:9.5px">${{r.device}}</span>`:_dash;
+      const oldDisplay=r.old_value?`<span class="aud-old-val" style="color:${{oldColor}};font-weight:600;">${{escHtml(r.old_value)}}</span>`:_dash;
+      const newDisplay=r.new_value?`<span class="aud-new-val" style="color:${{newColor}};font-weight:600;">${{escHtml(r.new_value)}}</span>`:_dash;
+      const ipDisplay=r.ip_address?`<span class="bidi-ltr" style="font-family:monospace;color:var(--mu);font-size:9.5px">${{escHtml(r.ip_address)}}</span>`:_dash;
+      const devDisplay=r.device?`<span class="bidi-ltr" style="color:var(--tx);font-size:9.5px">${{escHtml(r.device)}}</span>`:_dash;
 
       tr.innerHTML=`
         <td class="aud-ts" style="font-size:10px;color:var(--mu);white-space:nowrap"><span class="bidi-ltr">${{tsStr}}</span></td>
-        <td style="font-weight:600;font-size:11px"><span class="bidi-ltr">${{r.username||''}}</span></td>
-        <td><span class="bidi-ltr" style="background:${{actionBg}};color:${{actionColor}};border:1px solid ${{isDark?actionColor+'40':'transparent'}};font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;white-space:nowrap">${{r.action||''}}</span></td>
-        <td style="font-size:10px;color:var(--mu)" title="${{r.project_id||''}}">${{projDisplay}}</td>
-        <td style="font-size:11px" title="${{r.doc_no||''}}">${{docDisplay}}</td>
-        <td style="font-size:10px;color:var(--mu)" title="${{r.field_name||''}}">${{_val(r.field_name)}}</td>
-        <td style="font-size:10px" title="${{r.old_value||''}}">${{oldDisplay}}</td>
-        <td style="font-size:10px" title="${{r.new_value||''}}">${{newDisplay}}</td>
-        <td style="font-size:10px;color:var(--mu)" title="${{r.detail||''}}">${{_val(r.detail)}}</td>
-        <td style="font-size:10px" title="${{r.ip_address||''}}">${{ipDisplay}}</td>
-        <td style="font-size:10px" title="${{r.user_agent||''}}">${{devDisplay}}</td>`;
+        <td style="font-weight:600;font-size:11px"><span class="bidi-ltr">${{escHtml(r.username||'')}}</span></td>
+        <td><span title="${{escHtml(r.action||'')}}" style="background:${{actionBg}};color:${{actionColor}};border:1px solid ${{isDark?actionColor+'40':'transparent'}};font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;white-space:nowrap">${{escHtml(actionLabel)}}</span></td>
+        <td style="font-size:10px;color:var(--mu)" title="${{escHtml(r.project_id||'')}}">${{projDisplay}}</td>
+        <td style="font-size:11px" title="${{escHtml(r.doc_no||'')}}">${{docDisplay}}</td>
+        <td style="font-size:10px;color:var(--mu)" title="${{escHtml(r.field_name||'')}}">${{_val(r.field_name)}}</td>
+        <td style="font-size:10px" title="${{escHtml(r.old_value||'')}}">${{oldDisplay}}</td>
+        <td style="font-size:10px" title="${{escHtml(r.new_value||'')}}">${{newDisplay}}</td>
+        <td style="font-size:10px;color:var(--mu)" title="${{escHtml(r.detail||'')}}">${{_val(r.detail)}}</td>
+        <td style="font-size:10px" title="${{escHtml(r.ip_address||'')}}">${{ipDisplay}}</td>
+        <td style="font-size:10px" title="${{escHtml(r.user_agent||'')}}">${{devDisplay}}</td>`;
       tbody.appendChild(tr);
     }});
   }}
 
-  const page=Math.floor(_auditOffset/100)+1;
-  document.getElementById('aud-count').textContent=_dT('dash.aud_showing',{{count:rows.length}},`Showing ${{rows.length}} entries`);
+  const page=Math.floor(_auditOffset/_auditLimit)+1;
+  const countEl=document.getElementById('aud-count');
+  if(countEl){{
+    if(_auditTotal===0||!rows.length){{
+      countEl.textContent=_dT('dash.aud_showing_empty',null,'Showing 0 of 0');
+    }}else{{
+      const start=_auditOffset+1;
+      const end=_auditOffset+rows.length;
+      countEl.textContent=_dT('dash.aud_showing_range',{{start,end,total:_auditTotal}},`Showing ${{start}}–${{end}} of ${{_auditTotal}}`);
+    }}
+  }}
   document.getElementById('aud-page').textContent=_dT('dash.aud_page',{{page}},`Page ${{page}}`);
   document.getElementById('aud-prev').disabled=_auditOffset===0;
   document.getElementById('aud-next').disabled=!_auditHasMore;
 }}
 
 function auditPage(dir){{
-  _auditOffset=Math.max(0,_auditOffset+dir*100);
+  _auditOffset=Math.max(0,_auditOffset+dir*_auditLimit);
   loadAudit();
 }}
 
