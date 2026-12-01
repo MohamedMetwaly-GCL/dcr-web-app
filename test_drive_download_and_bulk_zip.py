@@ -351,7 +351,8 @@ class TestBulkZipEndpoint(unittest.TestCase):
             self.assertEqual(r.status_code, 200)
             today = datetime.date.today().strftime("%Y%m%d")
             cd = r.headers.get("Content-Disposition", "")
-            self.assertIn(f"PEM058_DS_Selected_{today}.zip", cd)
+            # Items span two doc types (DS + NOC) in PEM-058 -> PEM058_Selected_<YYYYMMDD>.zip
+            self.assertIn(f"PEM058_Selected_{today}.zip", cd)
 
             with zipfile.ZipFile(io.BytesIO(r.data), "r") as zf:
                 names = set(zf.namelist())
@@ -366,13 +367,19 @@ class TestBulkZipEndpoint(unittest.TestCase):
                 self.assertIn("NOC-007/Part_A/NOC_PartA_Sheet.pdf", names)
                 self.assertIn("NOC-007/Part_B/NOC_PartB_Approval.pdf", names)
 
-            # Audit log recorded
+            # Audit log recorded per distinct (pid, dt_id)
             dl_audits = [c for c in audit_calls if c[1] == "FILE_DOWNLOAD"]
-            self.assertEqual(len(dl_audits), 1)
-            self.assertEqual(dl_audits[0][0], "dc_eng")
-            self.assertEqual(dl_audits[0][2]["project_id"], "PEM-058")
-            self.assertIn("6 file(s)", dl_audits[0][2]["detail"])
-            self.assertIn("3 record(s)", dl_audits[0][2]["detail"])
+            self.assertEqual(len(dl_audits), 2)
+            by_dt = {c[2]["dt_id"]: c for c in dl_audits}
+            self.assertIn("DS", by_dt)
+            self.assertIn("NOC", by_dt)
+            self.assertEqual(by_dt["DS"][0], "dc_eng")
+            self.assertEqual(by_dt["DS"][2]["project_id"], "PEM-058")
+            self.assertIn("4 file(s)", by_dt["DS"][2]["detail"])
+            self.assertIn("2 record(s)", by_dt["DS"][2]["detail"])
+            self.assertEqual(by_dt["NOC"][2]["project_id"], "PEM-058")
+            self.assertIn("2 file(s)", by_dt["NOC"][2]["detail"])
+            self.assertIn("1 record(s)", by_dt["NOC"][2]["detail"])
 
     def test_04_bulk_zip_single_record_uses_resolved_folder_name(self):
         client = app.test_client()
@@ -480,6 +487,207 @@ class TestFrontendBulkDownloadParity(unittest.TestCase):
                     self.assertEqual(proc.returncode, 0, f"node --check failed ({lang_code} script #{idx}): {proc.stderr}")
                 finally:
                     os.unlink(tmp_path)
+
+
+class TestDriveSecurityRegressions(unittest.TestCase):
+
+    def test_01_zip_slip_traversal_sanitized_in_folder_zip_and_bulk_zip(self):
+        client = app.test_client()
+        u = {"username": "dc_eng", "role": "editor"}
+        rec = {
+            "_id": "rec-hostile",
+            "_project_id": "PEM-058",
+            "_dt_id": "DS",
+            "docNo": "../DS-001",
+            "attachments": {
+                "submission": {"folder_id": "fldHostile", "is_folder": True, "folder_name": "Hostile"},
+            },
+        }
+        hostile_files = [
+            {"id": "f1", "name": "../../../evil.txt", "size": 10, "mimeType": "text/plain", "subfolder": "../.."},
+            {"id": "f2", "name": "..\\..\\secret.pdf", "size": 10, "mimeType": "application/pdf", "subfolder": "x\\..\\y"},
+            {"id": "f3", "name": "..", "size": 10, "mimeType": "text/plain", "subfolder": "././."},
+        ]
+
+        # 1) api_folder_zip
+        p1, p2, p3 = _auth_patches(u)
+        with p1, p2, p3, \
+             patch("blueprints.drive_viewer.db.get_record_by_id", return_value=rec), \
+             patch("blueprints.drive_viewer.can_view_project", return_value=True), \
+             patch("blueprints.drive_viewer.can_access_doc_type", return_value=True), \
+             patch("blueprints.drive_viewer.can_edit", return_value=True), \
+             patch("blueprints.drive_viewer.db.can_user_view_drive_links", return_value=False), \
+             patch("blueprints.drive_viewer._hooks", return_value=("tok", MagicMock())), \
+             patch("blueprints.drive_viewer._list_folder", return_value=hostile_files), \
+             patch("blueprints.drive_viewer._drive_media", side_effect=lambda *a, **kw: _FakeMediaResp(b"SAFE")), \
+             patch("blueprints.drive_viewer.db.log_action"):
+            r = client.get("/api/drive/folder-zip/rec-hostile/submission")
+            self.assertEqual(r.status_code, 200)
+            with zipfile.ZipFile(io.BytesIO(r.data), "r") as zf:
+                for arc in zf.namelist():
+                    self.assertFalse(arc.startswith("/"))
+                    self.assertNotIn("..", arc.split("/"))
+
+        # 2) api_bulk_zip
+        p1, p2, p3 = _auth_patches(u)
+        with p1, p2, p3, \
+             patch("blueprints.drive_viewer.db.get_record_by_id", return_value=rec), \
+             patch("blueprints.drive_viewer.can_view_project", return_value=True), \
+             patch("blueprints.drive_viewer.can_access_doc_type", return_value=True), \
+             patch("blueprints.drive_viewer.can_edit", return_value=True), \
+             patch("blueprints.drive_viewer.db.can_user_view_drive_links", return_value=False), \
+             patch("blueprints.drive_viewer._hooks", return_value=("tok", MagicMock())), \
+             patch("blueprints.drive_viewer._list_folder", return_value=hostile_files), \
+             patch("blueprints.drive_viewer._drive_media", side_effect=lambda *a, **kw: _FakeMediaResp(b"SAFE")), \
+             patch("blueprints.drive_viewer.db.log_action"):
+            r = client.post("/api/drive/bulk-zip", json={
+                "items": [{"record_id": "rec-hostile", "slot": "submission"}],
+            })
+            self.assertEqual(r.status_code, 200)
+            with zipfile.ZipFile(io.BytesIO(r.data), "r") as zf:
+                for arc in zf.namelist():
+                    self.assertFalse(arc.startswith("/"))
+                    self.assertNotIn("..", arc.split("/"))
+
+    def test_02_spoofed_client_project_id_and_tab_code_ignored(self):
+        client = app.test_client()
+        u = {"username": "dc_eng", "role": "editor"}
+        recs = {
+            "r1": {
+                "_id": "r1", "_project_id": "REAL-P1", "_dt_id": "DS", "docNo": "DS-01",
+                "attachments": {"approval": {"file_id": "fid1", "file_name": "A.pdf"}},
+            },
+            "r2": {
+                "_id": "r2", "_project_id": "REAL-P1", "_dt_id": "DS", "docNo": "DS-02",
+                "attachments": {"approval": {"file_id": "fid2", "file_name": "B.pdf"}},
+            },
+        }
+        audit_calls = []
+
+        def fake_get_proj(pid):
+            if pid == "SECRET-PROJ":
+                return {"id": "SECRET-PROJ", "code": "TOPSECRET"}
+            return {"id": "REAL-P1", "code": "REAL01"}
+
+        p1, p2, p3 = _auth_patches(u)
+        with p1, p2, p3, \
+             patch("blueprints.drive_viewer.db.get_record_by_id", side_effect=lambda rid: recs.get(rid)), \
+             patch("blueprints.drive_viewer.db.get_project", side_effect=fake_get_proj), \
+             patch("blueprints.drive_viewer.can_view_project", return_value=True), \
+             patch("blueprints.drive_viewer.can_access_doc_type", return_value=True), \
+             patch("blueprints.drive_viewer.can_edit", return_value=True), \
+             patch("blueprints.drive_viewer.db.can_user_view_drive_links", return_value=False), \
+             patch("blueprints.drive_viewer._hooks", return_value=("tok", MagicMock())), \
+             patch("blueprints.drive_viewer.drive_upload.get_file", side_effect=lambda t, fid, fields="", http=None: {"id": fid, "name": f"{fid}.pdf", "size": 10, "mimeType": "application/pdf"}), \
+             patch("blueprints.drive_viewer._drive_media", side_effect=lambda *a, **kw: _FakeMediaResp(b"DATA")), \
+             patch("blueprints.drive_viewer.db.log_action", side_effect=lambda *a, **kw: audit_calls.append((a, kw))):
+            r = client.post("/api/drive/bulk-zip", json={
+                "project_id": "SECRET-PROJ",
+                "tab_code": "SPOOFED-TAB",
+                "items": [
+                    {"record_id": "r1", "slot": "approval"},
+                    {"record_id": "r2", "slot": "approval"},
+                ],
+            })
+            self.assertEqual(r.status_code, 200)
+            cd = r.headers.get("Content-Disposition", "")
+            self.assertNotIn("TOPSECRET", cd)
+            self.assertNotIn("SPOOFED-TAB", cd)
+            self.assertIn("REAL01_DS_Selected_", cd)
+            self.assertEqual(len(audit_calls), 1)
+            self.assertEqual(audit_calls[0][1]["project_id"], "REAL-P1")
+            self.assertEqual(audit_calls[0][1]["dt_id"], "DS")
+
+    def test_03_mid_stream_overflow_returns_413_and_closes_drive_response(self):
+        client = app.test_client()
+        u = {"username": "dc_eng", "role": "editor"}
+        rec = {
+            "_id": "rec-stream",
+            "_project_id": "PEM-058",
+            "_dt_id": "DS",
+            "docNo": "DS-99",
+            "attachments": {
+                "submission": {"folder_id": "fldStream", "is_folder": True, "folder_name": "BigExport"},
+                "approval": {"file_id": "gdocBig", "file_name": "BigDoc"},
+            },
+        }
+
+        class _ClosableResp(_FakeMediaResp):
+            def __init__(self, content):
+                super().__init__(content=content)
+                self.closed = False
+
+            def close(self):
+                self.closed = True
+
+        # 1) api_folder_zip mid-stream overflow
+        resp_folder = _ClosableResp(b"X" * 200)
+        p1, p2, p3 = _auth_patches(u)
+        with p1, p2, p3, \
+             patch("blueprints.drive_viewer.MAX_ZIP_BYTES", 50), \
+             patch("blueprints.drive_viewer.db.get_record_by_id", return_value=rec), \
+             patch("blueprints.drive_viewer.can_view_project", return_value=True), \
+             patch("blueprints.drive_viewer.can_access_doc_type", return_value=True), \
+             patch("blueprints.drive_viewer.can_edit", return_value=True), \
+             patch("blueprints.drive_viewer.db.can_user_view_drive_links", return_value=False), \
+             patch("blueprints.drive_viewer._hooks", return_value=("tok", MagicMock())), \
+             patch("blueprints.drive_viewer._list_folder", return_value=[{"id": "g1", "name": "Doc", "size": 0, "mimeType": "application/vnd.google-apps.document"}]), \
+             patch("blueprints.drive_viewer._drive_media", return_value=resp_folder):
+            r = client.get("/api/drive/folder-zip/rec-stream/submission")
+            self.assertEqual(r.status_code, 413)
+            self.assertTrue(resp_folder.closed)
+
+        # 2) api_bulk_zip mid-stream overflow
+        resp_bulk = _ClosableResp(b"Y" * 200)
+        p1, p2, p3 = _auth_patches(u)
+        with p1, p2, p3, \
+             patch("blueprints.drive_viewer.MAX_ZIP_BYTES", 50), \
+             patch("blueprints.drive_viewer.db.get_record_by_id", return_value=rec), \
+             patch("blueprints.drive_viewer.can_view_project", return_value=True), \
+             patch("blueprints.drive_viewer.can_access_doc_type", return_value=True), \
+             patch("blueprints.drive_viewer.can_edit", return_value=True), \
+             patch("blueprints.drive_viewer.db.can_user_view_drive_links", return_value=False), \
+             patch("blueprints.drive_viewer._hooks", return_value=("tok", MagicMock())), \
+             patch("blueprints.drive_viewer.drive_upload.get_file", return_value={"id": "gdocBig", "name": "BigDoc", "size": 0, "mimeType": "application/vnd.google-apps.document"}), \
+             patch("blueprints.drive_viewer._drive_media", return_value=resp_bulk):
+            r = client.post("/api/drive/bulk-zip", json={"items": [{"record_id": "rec-stream", "slot": "approval"}]})
+            self.assertEqual(r.status_code, 413)
+            self.assertTrue(resp_bulk.closed)
+
+    def test_04_control_chars_and_newlines_in_archive_name_return_200(self):
+        client = app.test_client()
+        u = {"username": "dc_eng", "role": "editor"}
+        rec = {
+            "_id": "rec-crlf",
+            "_project_id": "PEM-058",
+            "_dt_id": "DS",
+            "docNo": "DS-10",
+            "attachments": {
+                "submission": {"folder_id": "fldCrlf", "is_folder": True, "folder_name": "Bad\r\nX-Inject: 1"},
+            },
+        }
+        p1, p2, p3 = _auth_patches(u)
+        with p1, p2, p3, \
+             patch("blueprints.drive_viewer.db.get_record_by_id", return_value=rec), \
+             patch("blueprints.drive_viewer.can_view_project", return_value=True), \
+             patch("blueprints.drive_viewer.can_access_doc_type", return_value=True), \
+             patch("blueprints.drive_viewer.can_edit", return_value=True), \
+             patch("blueprints.drive_viewer.db.can_user_view_drive_links", return_value=False), \
+             patch("blueprints.drive_viewer._hooks", return_value=("tok", MagicMock())), \
+             patch("blueprints.drive_viewer._list_folder", return_value=[{"id": "f1", "name": "Ok.pdf", "size": 5, "mimeType": "application/pdf"}]), \
+             patch("blueprints.drive_viewer._drive_media", side_effect=lambda *a, **kw: _FakeMediaResp(b"OK")), \
+             patch("blueprints.drive_viewer.db.log_action"):
+            r = client.get("/api/drive/folder-zip/rec-crlf/submission")
+            self.assertEqual(r.status_code, 200)
+            cd = r.headers.get("Content-Disposition", "")
+            self.assertNotIn("\r", cd)
+            self.assertNotIn("\n", cd)
+
+            r2 = client.post("/api/drive/bulk-zip", json={"items": [{"record_id": "rec-crlf", "slot": "submission"}]})
+            self.assertEqual(r2.status_code, 200)
+            cd2 = r2.headers.get("Content-Disposition", "")
+            self.assertNotIn("\r", cd2)
+            self.assertNotIn("\n", cd2)
 
 
 if __name__ == "__main__":

@@ -53,8 +53,16 @@ _SLOT_FOLDER_LABELS = {
 
 
 def _sanitize_filename(name, fallback="documents"):
-    cleaned = re.sub(r'[\\/:*?"<>|]+', "_", str(name or "")).strip(" ._")
+    s = re.sub(r'[\x00-\x1f\x7f]+', " ", str(name or ""))
+    cleaned = re.sub(r'[\\/:*?"<>|]+', "_", s).strip(" ._")
     return cleaned or fallback
+
+
+def _safe_segment(s, max_len=150):
+    seg = re.sub(r'[\\/:*?"<>|\x00-\x1f\x7f]+', "_", str(s or "")).strip(" .\t\r\n")
+    if not seg or seg in (".", ".."):
+        return ""
+    return seg[:max_len].strip(" .")
 
 
 def _export_filename(name, mime_type):
@@ -898,6 +906,8 @@ def api_folder_zip(record_id, slot):
     tmp = None
     real_folder_name = ""
     doc_no = ctx["rec"].get("docNo") or ctx["rec"].get("nocNo") or ""
+    overflow = False
+    files_written = 0
     try:
         token, http = _hooks()
         real_folder_name = _resolve_folder_name(ctx, token, http)
@@ -911,25 +921,31 @@ def api_folder_zip(record_id, slot):
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED, allowZip64=True) as zf:
             for f in files:
                 resp = _drive_media(token, http, f)
-                if resp.status_code != 200:
-                    continue
-                sub = str(f.get("subfolder") or "").strip("/\\ ")
-                fname = _export_filename(f.get("name") or f["id"], f.get("mimeType"))
-                arc = f"{sub}/{fname}" if sub else fname
-                if arc in used:
-                    arc = "%s_%s" % (str(f["id"])[:6], arc)
-                used.add(arc)
-                with zf.open(arc, "w", force_zip64=True) as dest:
-                    it = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
-                    for chunk in it:
-                        if not chunk:
-                            continue
-                        total_written += len(chunk)
-                        if total_written > MAX_ZIP_BYTES:
-                            tmp.close()
-                            tmp = None
-                            return jsonify(error="Folder is larger than 1 GB - download files one by one"), 413
-                        dest.write(chunk)
+                try:
+                    if resp.status_code != 200:
+                        continue
+                    fname = _export_filename(f.get("name") or f["id"], f.get("mimeType"))
+                    arc = _unique_arc_path(used, [f.get("subfolder")], fname, f.get("id"))
+                    with zf.open(arc, "w", force_zip64=True) as dest:
+                        it = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
+                        for chunk in it:
+                            if not chunk:
+                                continue
+                            total_written += len(chunk)
+                            if total_written > MAX_ZIP_BYTES:
+                                overflow = True
+                                break
+                            dest.write(chunk)
+                    if overflow:
+                        break
+                    files_written += 1
+                finally:
+                    if hasattr(resp, "close"):
+                        resp.close()
+        if overflow:
+            tmp.close()
+            tmp = None
+            return jsonify(error="Folder is larger than 1 GB - download files one by one"), 413
         tmp.seek(0)
     except drive_upload.DriveUploadError as e:
         if tmp is not None:
@@ -949,7 +965,7 @@ def api_folder_zip(record_id, slot):
     zname = _sanitize_filename(raw_name, fallback="documents")
     if ctx.get("rev_label") and ctx["rev_label"].lower() not in zname.lower() and (not ctx.get("is_current_rev", True) or ctx["slot"] in attachments.NOC_SLOTS):
         zname = f"{zname}_{ctx['rev_label']}"
-    _log(ctx, "FILE_DOWNLOAD", "Downloaded folder '%s' as ZIP (%d files)" % (zname, len(files)))
+    _log(ctx, "FILE_DOWNLOAD", "Downloaded folder '%s' as ZIP (%d files)" % (zname, files_written))
     out = send_file(tmp, mimetype="application/zip", as_attachment=True, download_name=zname + ".zip")
     out.headers["Content-Disposition"] = _safe_disposition("attachment", zname + ".zip")
     out.call_on_close(tmp.close)
@@ -957,16 +973,21 @@ def api_folder_zip(record_id, slot):
 
 
 def _unique_arc_path(used, dir_parts, fname, file_id):
-    clean_dirs = [p for p in (str(x or "").strip("/\\ ") for x in dir_parts) if p]
-    clean_fname = str(fname or file_id or "file").strip("/\\") or "file"
+    clean_dirs = []
+    for raw_part in dir_parts:
+        for seg in re.split(r"[/\\]+", str(raw_part or "")):
+            s = _safe_segment(seg)
+            if s:
+                clean_dirs.append(s)
+    clean_fname = _safe_segment(fname) or _safe_segment(file_id) or "file"
     prefix = "/".join(clean_dirs)
     arc = f"{prefix}/{clean_fname}" if prefix else clean_fname
     if arc in used:
-        fid_prefix = str(file_id or "dup")[:6]
+        fid_prefix = _safe_segment(str(file_id or "dup")[:6]) or "dup"
         arc = f"{prefix}/{fid_prefix}_{clean_fname}" if prefix else f"{fid_prefix}_{clean_fname}"
     idx = 2
     while arc in used:
-        fid_prefix = str(file_id or "dup")[:6]
+        fid_prefix = _safe_segment(str(file_id or "dup")[:6]) or "dup"
         arc = f"{prefix}/{fid_prefix}_{idx}_{clean_fname}" if prefix else f"{fid_prefix}_{idx}_{clean_fname}"
         idx += 1
     used.add(arc)
@@ -1023,22 +1044,34 @@ def api_bulk_zip():
         return jsonify(error="No authorized downloadable documents found"), 404
 
     tmp = None
+    overflow = False
+    entries_to_zip = []
+    unique_rids = set()
+    distinct_pids = set()
+    distinct_dt_ids = set()
+    files_written = 0
+    files_by_scope = {}
+    records_by_scope = {}
     try:
         token, http = _hooks()
-        # First pass: collect file metadata and enforce cumulative MAX_ZIP_BYTES
-        entries_to_zip = []
+        # First pass: collect file metadata, deduplicate by file_id, and enforce cumulative MAX_ZIP_BYTES
         cumulative_meta_bytes = 0
         single_item_resolved_name = ""
-        unique_rids = set()
         slots_by_rid = {}
+        seen_file_ids = set()
         for rid, ctx in resolved_ctxs:
             rec_id = str(ctx["rec"].get("_id") or rid)
             unique_rids.add(rec_id)
             slots_by_rid.setdefault(rec_id, set()).add(ctx["slot"])
+            distinct_pids.add(str(ctx.get("pid") or "").strip())
+            distinct_dt_ids.add(str(ctx.get("dt_id") or "").strip())
+
+        is_single_item = (len(unique_rids) == 1 and len(resolved_ctxs) == 1)
 
         for rid, ctx in resolved_ctxs:
             rec = ctx["rec"]
             rec_id = str(rec.get("_id") or rid)
+            scope_key = (str(ctx.get("pid") or "").strip(), str(ctx.get("dt_id") or "").strip())
             doc_no_raw = rec.get("docNo") or rec.get("nocNo") or rec_id
             doc_dir = _sanitize_filename(doc_no_raw, fallback="record")
             slot = ctx["slot"]
@@ -1048,8 +1081,8 @@ def api_bulk_zip():
                 slot_label = _SLOT_FOLDER_LABELS.get(slot, slot)
             stored_files = ctx["entry"].get("files") if isinstance(ctx["entry"].get("files"), list) else None
             if ctx["kind"] == "folder":
-                rname = _resolve_folder_name(ctx, token, http)
-                if len(unique_rids) == 1 and len(resolved_ctxs) == 1:
+                if is_single_item:
+                    rname = _resolve_folder_name(ctx, token, http)
                     single_item_resolved_name = (
                         rname
                         or str(ctx["entry"].get("folder_name") or "").strip()
@@ -1058,24 +1091,34 @@ def api_bulk_zip():
                     )
                 files = _list_folder(token, http, ctx["target_id"], doc_no=doc_no_raw, stored_files=stored_files)
                 for f in files:
+                    fid = str(f.get("id") or "").strip()
+                    if fid and fid in seen_file_ids:
+                        continue
+                    if fid:
+                        seen_file_ids.add(fid)
                     cumulative_meta_bytes += int(f.get("size") or 0)
                     if cumulative_meta_bytes > MAX_ZIP_BYTES:
                         return jsonify(error="Selected documents exceed the 1 GB bulk download limit — please select fewer items"), 413
-                    entries_to_zip.append((doc_dir, slot_label, f))
+                    entries_to_zip.append((doc_dir, slot_label, f, scope_key, rec_id))
             else:
                 meta = drive_upload.get_file(token, ctx["target_id"], fields=FILE_FIELDS, http=http)
                 if not meta or meta.get("trashed"):
                     continue
-                if len(unique_rids) == 1 and len(resolved_ctxs) == 1:
+                if is_single_item:
                     single_item_resolved_name = (
                         str(meta.get("name") or "").strip()
                         or str(ctx["entry"].get("file_name") or "").strip()
                         or str(doc_no_raw or "").strip()
                     )
+                fid = str(meta.get("id") or ctx["target_id"] or "").strip()
+                if fid and fid in seen_file_ids:
+                    continue
+                if fid:
+                    seen_file_ids.add(fid)
                 cumulative_meta_bytes += int(meta.get("size") or 0)
                 if cumulative_meta_bytes > MAX_ZIP_BYTES:
                     return jsonify(error="Selected documents exceed the 1 GB bulk download limit — please select fewer items"), 413
-                entries_to_zip.append((doc_dir, slot_label, meta))
+                entries_to_zip.append((doc_dir, slot_label, meta, scope_key, rec_id))
 
         if not entries_to_zip:
             return jsonify(error="No downloadable files found in selected records"), 404
@@ -1083,27 +1126,36 @@ def api_bulk_zip():
         tmp = tempfile.TemporaryFile()
         used = set()
         total_written = 0
-        files_written = 0
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED, allowZip64=True) as zf:
-            for doc_dir, slot_label, fmeta in entries_to_zip:
+            for doc_dir, slot_label, fmeta, scope_key, rec_id in entries_to_zip:
                 resp = _drive_media(token, http, fmeta)
-                if resp.status_code != 200:
-                    continue
-                sub = str(fmeta.get("subfolder") or "").strip("/\\ ")
-                fname = _export_filename(fmeta.get("name") or fmeta.get("id") or "file", fmeta.get("mimeType"))
-                arc = _unique_arc_path(used, [doc_dir, slot_label, sub], fname, fmeta.get("id"))
-                with zf.open(arc, "w", force_zip64=True) as dest:
-                    it = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
-                    for chunk in it:
-                        if not chunk:
-                            continue
-                        total_written += len(chunk)
-                        if total_written > MAX_ZIP_BYTES:
-                            tmp.close()
-                            tmp = None
-                            return jsonify(error="Selected documents exceed the 1 GB bulk download limit — please select fewer items"), 413
-                        dest.write(chunk)
-                files_written += 1
+                try:
+                    if resp.status_code != 200:
+                        continue
+                    fname = _export_filename(fmeta.get("name") or fmeta.get("id") or "file", fmeta.get("mimeType"))
+                    arc = _unique_arc_path(used, [doc_dir, slot_label, fmeta.get("subfolder")], fname, fmeta.get("id"))
+                    with zf.open(arc, "w", force_zip64=True) as dest:
+                        it = resp.iter_content(1024 * 1024) if hasattr(resp, "iter_content") else iter([resp.content])
+                        for chunk in it:
+                            if not chunk:
+                                continue
+                            total_written += len(chunk)
+                            if total_written > MAX_ZIP_BYTES:
+                                overflow = True
+                                break
+                            dest.write(chunk)
+                    if overflow:
+                        break
+                    files_written += 1
+                    files_by_scope[scope_key] = files_by_scope.get(scope_key, 0) + 1
+                    records_by_scope.setdefault(scope_key, set()).add(rec_id)
+                finally:
+                    if hasattr(resp, "close"):
+                        resp.close()
+        if overflow:
+            tmp.close()
+            tmp = None
+            return jsonify(error="Selected documents exceed the 1 GB bulk download limit — please select fewer items"), 413
         if files_written == 0:
             tmp.close()
             tmp = None
@@ -1118,9 +1170,9 @@ def api_bulk_zip():
             tmp.close()
         raise
 
-    # Determine archive filename
-    req_pid = str(payload.get("project_id") or "").strip() or str(resolved_ctxs[0][1].get("pid") or "")
-    req_tab = str(payload.get("tab_code") or "").strip() or str(resolved_ctxs[0][1].get("dt_id") or "")
+    # Determine archive filename strictly from authorized _context() entries
+    auth_pids = [p for p in distinct_pids if p]
+    auth_dts = [d for d in distinct_dt_ids if d]
     date_str = datetime.date.today().strftime("%Y%m%d")
     if len(unique_rids) == 1:
         sole_ctx = resolved_ctxs[0][1]
@@ -1128,37 +1180,41 @@ def api_bulk_zip():
         base_single = single_item_resolved_name or sole_doc or f"Selected_Documents_{date_str}"
         zbase = _sanitize_filename(base_single, fallback=f"Selected_Documents_{date_str}")
         archive_name = zbase if zbase.lower().endswith(".zip") else (zbase + ".zip")
-    else:
+    elif len(auth_pids) == 1:
+        auth_pid = auth_pids[0]
         proj_code = ""
-        if req_pid:
-            try:
-                proj_obj = db.get_project(req_pid) or {}
-                proj_code = str(
-                    proj_obj.get("code")
-                    or (proj_obj.get("data") or {}).get("code")
-                    or req_pid
-                ).strip()
-            except Exception:
-                proj_code = req_pid
+        try:
+            proj_obj = db.get_project(auth_pid) or {}
+            proj_code = str(
+                proj_obj.get("code")
+                or (proj_obj.get("data") or {}).get("code")
+                or auth_pid
+            ).strip()
+        except Exception:
+            proj_code = auth_pid
         p_clean = _sanitize_filename(proj_code, fallback="") if proj_code else ""
-        t_clean = _sanitize_filename(req_tab, fallback="") if req_tab else ""
+        t_clean = _sanitize_filename(auth_dts[0], fallback="") if len(auth_dts) == 1 else ""
         if p_clean and t_clean:
             archive_name = f"{p_clean}_{t_clean}_Selected_{date_str}.zip"
         elif p_clean:
             archive_name = f"{p_clean}_Selected_{date_str}.zip"
         else:
             archive_name = f"Selected_Documents_{date_str}.zip"
+    else:
+        archive_name = f"Selected_Documents_{date_str}.zip"
 
-    try:
-        db.log_action(
-            u.get("username", ""),
-            "FILE_DOWNLOAD",
-            project_id=req_pid,
-            dt_id=req_tab,
-            detail="Bulk downloaded %d file(s) across %d record(s) as '%s'" % (files_written, len(unique_rids), archive_name),
-        )
-    except Exception:
-        pass
+    for (scope_pid, scope_dt), scope_fcount in sorted(files_by_scope.items()):
+        scope_rcount = len(records_by_scope.get((scope_pid, scope_dt), set()))
+        try:
+            db.log_action(
+                u.get("username", ""),
+                "FILE_DOWNLOAD",
+                project_id=scope_pid,
+                dt_id=scope_dt,
+                detail="Bulk downloaded %d file(s) across %d record(s) as '%s'" % (scope_fcount, scope_rcount, archive_name),
+            )
+        except Exception:
+            pass
 
     out = send_file(tmp, mimetype="application/zip", as_attachment=True, download_name=archive_name)
     out.headers["Content-Disposition"] = _safe_disposition("attachment", archive_name)

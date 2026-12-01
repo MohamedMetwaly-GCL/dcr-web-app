@@ -23949,7 +23949,7 @@ function _parseContentDispositionFilename(hdr){{
   if(!s) return '';
   const mStar = s.match(/filename\\*\\s*=\\s*(?:UTF-8''|utf-8'')([^;\\r\\n]+)/i);
   if(mStar && mStar[1]){{
-    try{{ return decodeURIComponent(mStar[1].trim().replace(/^"|"$/g, '')); }}catch(_e){{ return mStar[1].trim(); }}
+    try{{ return decodeURIComponent(mStar[1].trim().replace(/^"|"$/g, '')); }}catch(_e){{ /* fall through to ASCII filename */ }}
   }}
   const mPlain = s.match(/filename\\s*=\\s*"([^"]+)"/i) || s.match(/filename\\s*=\\s*([^;\\r\\n]+)/i);
   if(mPlain && mPlain[1]) return mPlain[1].trim().replace(/^"|"$/g, '');
