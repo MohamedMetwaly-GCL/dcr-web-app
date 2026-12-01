@@ -4823,11 +4823,77 @@ body.dark .uact-btn-del:hover {
   border-color: var(--pr);
 }
 .add-user-card {
-  margin: 12px 18px;
-  padding: 14px 16px;
-  border-radius: 6px;
+  margin: 10px 18px;
+  padding: 12px 16px;
+  border-radius: 8px;
   background: var(--surface);
   border: 1px solid var(--bd);
+}
+.add-user-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: end;
+}
+.add-user-perms-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.add-user-perm-chk {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--bg, #f8fafc);
+  border: 1px solid var(--bd, #cbd5e1);
+  padding: 0 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.dark .add-user-perm-chk {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+.add-user-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+@media (max-width: 639px) {
+  .add-user-grid {
+    grid-template-columns: 1fr;
+  }
+  .add-user-perms-row {
+    flex-wrap: wrap;
+  }
+}
+.dept-icon-pill.active {
+  border-color: var(--pr, #0ea5e9) !important;
+  background: rgba(14, 165, 233, 0.12) !important;
+  color: var(--pr, #0ea5e9) !important;
+  font-weight: 700 !important;
+}
+body.dark .dept-icon-pill {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+body.dark .dept-icon-pill.active {
+  border-color: var(--pr, #60a5fa) !important;
+  background: rgba(96, 165, 250, 0.16) !important;
+  color: var(--pr, #60a5fa) !important;
 }
 .perm-table {
   width: 100%;
@@ -5499,11 +5565,11 @@ async function openAdmin() {
     });
     
     addCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <strong style="font-size:13px;color:var(--tx);">${escHtml(_admT('admin.add_user_title', null, '➕ Add New User'))}</strong>
         <a href="#" style="font-size:11px;color:var(--mu);text-decoration:none;" onclick="event.preventDefault();toggleAddUserCard();">${escHtml(_admT('admin.close_x', null, 'Close ✕'))}</a>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)) auto;gap:8px;align-items:end;">
+      <div class="add-user-grid">
         <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_username', null, 'Username'))}</label><input id="nu-name" class="tbl-input bidi-ltr" placeholder="${escHtml(_admT('admin.ph_username', null, 'username'))}" autocomplete="off"></div>
         <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_email', null, 'Email'))}</label><input id="nu-email" class="tbl-input bidi-ltr" placeholder="${escHtml(_admT('admin.ph_email', null, 'user@company.com'))}"></div>
         <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_department', null, 'Department'))}</label><select id="nu-dept" class="tbl-select" style="width:100%">${addDeptOptions}</select></div>
@@ -5513,19 +5579,22 @@ async function openAdmin() {
           ${isSuper ? `<option value="admin">${escHtml(_admT('admin.role_admin', null, 'Admin'))}</option><option value="superadmin">${escHtml(_admT('admin.role_superadmin', null, 'Super Admin'))}</option>` : ''}
         </select></div>
         <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_password', null, 'Password'))}</label><input id="nu-pw" type="password" class="tbl-input bidi-ltr" placeholder="••••••••"></div>
-        <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_downloads', null, 'Downloads'))}</label>
-          <label style="display:flex;align-items:center;gap:4px;height:28px;font-size:11px;font-weight:600;cursor:pointer;background:var(--bg,#f8fafc);border:1px solid var(--bd,#cbd5e1);padding:0 8px;border-radius:4px;">
-            <input type="checkbox" id="nu-can-dl" style="cursor:pointer;margin:0;">
-            <span>${escHtml(_admT('admin.lbl_allow_dl', null, 'Allow 📥'))}</span>
-          </label>
+        <div class="fg" style="margin:0;">
+          <label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.btn_permissions', null, 'Permissions'))}</label>
+          <div class="add-user-perms-row">
+            <label class="add-user-perm-chk" title="${escHtml(_admT('admin.lbl_downloads', null, 'Downloads'))}">
+              <input type="checkbox" id="nu-can-dl" style="cursor:pointer;margin:0;">
+              <span>${escHtml(_admT('admin.lbl_allow_dl', null, 'Allow 📥'))}</span>
+            </label>
+            <label class="add-user-perm-chk" title="${escHtml(_admT('admin.lbl_drive_links', null, 'Direct Drive Links'))}">
+              <input type="checkbox" id="nu-can-drive-links" style="cursor:pointer;margin:0;">
+              <span>🔗 ${escHtml(_admT('admin.lbl_drive_links', null, 'Direct Drive Links'))}</span>
+            </label>
+          </div>
         </div>
-        <div class="fg" style="margin:0;"><label style="font-size:10px;font-weight:600;display:block;margin-bottom:2px;">${escHtml(_admT('admin.lbl_drive_links', null, 'Direct Drive Links'))}</label>
-          <label style="display:flex;align-items:center;gap:4px;height:28px;font-size:11px;font-weight:600;cursor:pointer;background:var(--bg,#f8fafc);border:1px solid var(--bd,#cbd5e1);padding:0 8px;border-radius:4px;white-space:nowrap;">
-            <input type="checkbox" id="nu-can-drive-links" style="cursor:pointer;margin:0;">
-            <span>🔗 ${escHtml(_admT('admin.lbl_drive_links', null, 'Direct Drive Links'))}</span>
-          </label>
-        </div>
-        <button class="btn btn-pr btn-sm" onclick="submitAddUser()" style="height:30px;padding:0 12px;">${escHtml(_admT('common.create', null, 'Create'))}</button>
+      </div>
+      <div class="add-user-actions">
+        <button class="btn btn-pr btn-sm" onclick="submitAddUser()" style="height:30px;padding:0 16px;font-weight:600;">${escHtml(_admT('common.create', null, 'Create'))}</button>
       </div>
     `;
     usersView.appendChild(addCard);
@@ -5875,17 +5944,7 @@ function selectDeptIcon(emoji) {
 
 function highlightDeptIconPill(emoji) {
   document.querySelectorAll('.dept-icon-pill').forEach(el => {
-    if (el.getAttribute('data-icon') === emoji) {
-      el.style.borderColor = 'var(--brand-teal)';
-      el.style.background = 'rgba(0, 180, 166, 0.12)';
-      el.style.color = 'var(--brand-teal)';
-      el.style.fontWeight = '700';
-    } else {
-      el.style.borderColor = 'var(--bd)';
-      el.style.background = 'var(--wh)';
-      el.style.color = 'var(--tx)';
-      el.style.fontWeight = '500';
-    }
+    el.classList.toggle('active', el.getAttribute('data-icon') === emoji);
   });
 }
 
@@ -6300,14 +6359,14 @@ function renderDepartmentsTable() {
         <span style="font-size:11px;color:var(--mu);">${escHtml(_admT('dept.enterprise_sub', null, 'Configure company departments, codes, descriptions, and icons across the platform'))}</span>
       </div>
       <div>
-        <button class="btn btn-pr btn-sm" onclick="toggleAddDeptCard(true, true)" style="display:inline-flex;align-items:center;gap:5px;padding:6px 14px;font-weight:700;background:var(--brand-teal);color:#fff;">
+        <button class="btn btn-pr btn-sm" onclick="toggleAddDeptCard(true, true)" style="display:inline-flex;align-items:center;gap:5px;padding:6px 14px;font-weight:700;">
           <span>➕</span><span>${escHtml(_admT('dept.btn_add', null, 'Add Department'))}</span>
         </button>
       </div>
     </div>
     
     <!-- Add / Edit Department Card -->
-    <div id="dept-edit-card" class="add-user-card" style="display:none;margin:12px 18px;background:var(--wh);border:1.5px solid var(--brand-teal);border-radius:10px;padding:16px 20px;box-shadow:0 4px 14px rgba(0,0,0,0.06);">
+    <div id="dept-edit-card" class="add-user-card" style="display:none;margin:12px 18px;background:var(--wh);border:1.5px solid var(--pr, #0ea5e9);border-radius:10px;padding:16px 20px;box-shadow:0 4px 14px rgba(0,0,0,0.06);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--bd);padding-bottom:8px;">
         <strong id="dept-form-title" style="font-size:13.5px;color:var(--tx);font-weight:800;display:flex;align-items:center;gap:6px;">
           <span>${escHtml(_admT('dept.form_add_title', null, '➕ Add New Department'))}</span>
@@ -6366,7 +6425,7 @@ function renderDepartmentsTable() {
       <!-- Actions -->
       <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;">
         <button class="btn btn-sc btn-sm" onclick="toggleAddDeptCard(false)">${escHtml(_admT('dept.btn_cancel', null, 'Cancel'))}</button>
-        <button class="btn btn-pr btn-sm" onclick="submitDepartmentForm()" style="padding:7px 18px;font-weight:700;background:var(--brand-teal);color:#fff;">
+        <button class="btn btn-pr btn-sm" onclick="submitDepartmentForm()" style="padding:7px 18px;font-weight:700;">
           <span>💾</span> <span id="dept-submit-lbl">${escHtml(_admT('dept.btn_save', null, 'Save Department'))}</span>
         </button>
       </div>
@@ -10735,10 +10794,35 @@ body.dark .tbl-input { background: #0f172a; color: #f8fafc; border-color: #33415
 body.dark .tbl-select { background: #0f172a; color: #f8fafc; border-color: #334155; }
 .tbl-select:focus { outline: none; border-color: var(--pr, #7ec832); }
 .add-user-card {
-  margin: 12px 18px; padding: 14px 16px; border-radius: 6px;
+  margin: 10px 18px; padding: 12px 16px; border-radius: 8px;
   background: var(--surface, #ffffff); border: 1px solid var(--bd, #e2e8f0);
 }
 body.dark .add-user-card { background: #1e293b; border-color: #334155; }
+.add-user-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; align-items: end;
+}
+.add-user-perms-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.add-user-perm-chk {
+  display: flex; align-items: center; gap: 5px; height: 29px; font-size: 11px; font-weight: 600;
+  cursor: pointer; background: var(--bg, #f8fafc); border: 1px solid var(--bd, #cbd5e1);
+  padding: 0 8px; border-radius: 4px; white-space: nowrap; flex: 1 1 0; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis;
+}
+body.dark .add-user-perm-chk { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+.add-user-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; }
+@media (max-width: 639px) {
+  .add-user-grid { grid-template-columns: 1fr; }
+  .add-user-perms-row { flex-wrap: wrap; }
+}
+.dept-icon-pill.active {
+  border-color: var(--pr, #0ea5e9) !important; background: rgba(14, 165, 233, 0.12) !important;
+  color: var(--pr, #0ea5e9) !important; font-weight: 700 !important;
+}
+body.dark .dept-icon-pill { background: #0f172a !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+body.dark .dept-icon-pill.active {
+  border-color: var(--pr, #60a5fa) !important; background: rgba(96, 165, 250, 0.16) !important;
+  color: var(--pr, #60a5fa) !important;
+}
 .perm-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .perm-table th {
   background: var(--bg, #f8fafc); padding: 8px 12px; border-bottom: 1px solid var(--bd, #e2e8f0);
