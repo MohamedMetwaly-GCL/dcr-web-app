@@ -2,8 +2,20 @@
 
 **Repository:** `D:\DCR-dev` (`main` ahead of `D:\DCR` and `origin/main` pending explicit production push authorization)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone:** `feat/hub-workspaces-ux-polish` (`HUB-UX-POLISH-01` through `HUB-TITLE-CLEANUP-05`, merged into `main` on top of `17081d8`)  
-**Release / Deployment Status:** `main` updated locally in `D:\DCR-dev` (Audit Log UI polish + `AGENTS.md` and Drive exact filenames & hardened RBAC bulk-zip deployed at `2b99789`; Admin Panel 3-tab UX overhaul merged at `5e52fb9`, `DCR-IP-02` / `FIX-IP-02-POLISH` attribution & `v2.4.9` global footers merged at `d57708d` / `17081d8`, and Enterprise Workspaces Hub UX & corporate layout overhaul merged into local `main` — awaiting explicit user authorization before pushing to `origin/main`, syncing to `D:\DCR`, and deploying to Railway).
+**Latest Merged Milestone:** `feat/project-period-activity` (`FEAT-PERIOD-ACTIVITY-01` & `FIX-PERIOD-ACTIVITY-01`, merged into local `main`)  
+**Release / Deployment Status:** Local `main` in `D:\DCR-dev` is ahead of `origin/main` (awaiting explicit user authorization before pushing to `origin/main`, syncing to `D:\DCR`, and deploying to Railway).
+
+---
+
+## Completed Milestone: Cross-Workspace Period Activity Report (`حركة الفترة الزمنية`) (`FEAT-PERIOD-ACTIVITY-01`, `FIX-PERIOD-ACTIVITY-01` → `main`)
+- **Backend Period Activity Engine & Endpoints (`db.py`, `blueprints/summary.py`, `blueprints/exporting.py`):**
+  - Added `db.get_project_period_activity()` to compute unique document activity within a date range across all authorized projects and registers, distinguishing `submitted`, `replied`, and `both` events without double-counting and supporting legacy `DD/MM/YYYY` dates.
+  - Added RBAC-scoped `GET /api/period_activity` and `GET /api/export_period_activity` (`.xlsx` workbook with Summary + Activity Details sheets and `_sanitize_excel_cell()` formula-injection neutralization).
+- **Cross-Workspace UI & Register Shortcut (`html_render.py`, `i18n.py`):**
+  - Added `#tab-period-activity` across all workspace dashboards (`ENG`, `OM`, `HSE`, and generic workspaces) with project/date/scope filters, register filter pills, client-side date-range validation, clean JSON error toasts, validated `dt_color` badges, and a project register toolbar shortcut (`#btn-period-activity` / `openPeriodActivity()`).
+- **AI Assistant Month & Date-Range Support (`blueprints/ai.py`, `blueprints/ai_tools.py`):**
+  - Added Arabic/English month and explicit date-range extraction (`_extract_date_range_from_text()`) with document-code exclusion (`SUB-2024-12-001`, `DWG-2026-11-05`) and modal `"may"` false-positive protection, plus deterministic fallback routing and `get_project_period_activity` / `search_submittals` date filtering (with `10000`-row ceiling when date filters are active and `execute_tool_call()` RBAC argument stripping).
+- **Verification:** Verified on local `main` via `test_period_activity.py` (12 tests, including `node --check` in EN/AR) and `test_i18n.py` (38 tests).
 
 ---
 
