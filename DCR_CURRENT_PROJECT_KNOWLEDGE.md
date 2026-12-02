@@ -2,20 +2,22 @@
 
 **Repository:** `D:\DCR-dev` (`main` ahead of `D:\DCR` and `origin/main` pending explicit production push authorization)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone:** `feat/project-period-activity` (`FEAT-PERIOD-ACTIVITY-01` & `FIX-PERIOD-ACTIVITY-01`, merged into local `main`)  
+**Latest Merged Milestone:** `UX-PERIOD-ACTIVITY-02` (`polish/period-activity-ux-filter` → local `main`, following `FEAT-PERIOD-ACTIVITY-01` & `FIX-PERIOD-ACTIVITY-01`)  
 **Release / Deployment Status:** Local `main` in `D:\DCR-dev` is ahead of `origin/main` (awaiting explicit user authorization before pushing to `origin/main`, syncing to `D:\DCR`, and deploying to Railway).
 
 ---
 
-## Completed Milestone: Cross-Workspace Period Activity Report (`حركة الفترة الزمنية`) (`FEAT-PERIOD-ACTIVITY-01`, `FIX-PERIOD-ACTIVITY-01` → `main`)
+## Completed Milestone: Cross-Workspace Period Activity Report (`حركة الفترة الزمنية`) (`FEAT-PERIOD-ACTIVITY-01`, `FIX-PERIOD-ACTIVITY-01`, `UX-PERIOD-ACTIVITY-02` → `main`)
 - **Backend Period Activity Engine & Endpoints (`db.py`, `blueprints/summary.py`, `blueprints/exporting.py`):**
   - Added `db.get_project_period_activity()` to compute unique document activity within a date range across all authorized projects and registers, distinguishing `submitted`, `replied`, and `both` events without double-counting and supporting legacy `DD/MM/YYYY` dates.
-  - Added RBAC-scoped `GET /api/period_activity` and `GET /api/export_period_activity` (`.xlsx` workbook with Summary + Activity Details sheets and `_sanitize_excel_cell()` formula-injection neutralization).
+  - Added `subtype` extraction and optional `dt_id` (single register) + `q` (case-insensitive substring match across `doc_no`, `title`, `subtype`, `dt_id`, `dt_code`, and `status`) filtering with filtered `summary` and `by_register` counts.
+  - Added RBAC-scoped `GET /api/period_activity` and `GET /api/export_period_activity` (`.xlsx` workbook with Summary + Activity Details sheets, `_sanitize_excel_cell()` formula-injection neutralization, and full `dt_id` + `q` export parity).
 - **Cross-Workspace UI & Register Shortcut (`html_render.py`, `i18n.py`):**
-  - Added `#tab-period-activity` across all workspace dashboards (`ENG`, `OM`, `HSE`, and generic workspaces) with project/date/scope filters, register filter pills, client-side date-range validation, clean JSON error toasts, validated `dt_color` badges, and a project register toolbar shortcut (`#btn-period-activity` / `openPeriodActivity()`).
+  - Added `#tab-period-activity` across all workspace dashboards (`ENG`, `OM`, `HSE`, and generic workspaces) with `Last 30 Days` (`pa.last_30_days`) as the default active preset alongside `This Month`, `Last Month`, and `Custom Range`.
+  - Suppressed duplicate `.psel-bar` topbar project/discipline/search filters via `_paToggleTopbarFilters()` when `period-activity` is active, and added `#pa-reg-sel` (Register dropdown synced with register pills, refetching with `dt_id`), `#pa-search` (debounced keyword/sub-tab search), and compact `.pa-subtype-badge` labels next to subjects, plus `#btn-period-activity` / `openPeriodActivity()` in project registers.
 - **AI Assistant Month & Date-Range Support (`blueprints/ai.py`, `blueprints/ai_tools.py`):**
   - Added Arabic/English month and explicit date-range extraction (`_extract_date_range_from_text()`) with document-code exclusion (`SUB-2024-12-001`, `DWG-2026-11-05`) and modal `"may"` false-positive protection, plus deterministic fallback routing and `get_project_period_activity` / `search_submittals` date filtering (with `10000`-row ceiling when date filters are active and `execute_tool_call()` RBAC argument stripping).
-- **Verification:** Verified on local `main` via `test_period_activity.py` (12 tests, including `node --check` in EN/AR) and `test_i18n.py` (38 tests).
+- **Verification:** Verified on local `main` via `test_period_activity.py` (13 tests, including `node --check` in EN/AR) and `test_i18n.py` (38 tests).
 
 ---
 
