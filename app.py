@@ -5,7 +5,7 @@ import db
 from utils import get_next_doc_no, get_next_plain_doc_no, doc_type_uses_revision
 
 from config import IS_RENDER, SECRET_KEY, SESSION_CONFIG
-from html_render import render_login, render_launchpad, render_dashboard, render_register, _head_icon_tags
+from html_render import render_login, render_launchpad, render_dashboard, render_register, _head_icon_tags, set_app_version
 from i18n import get_lang, LANG_COOKIE_NAME, LANG_COOKIE_MAX_AGE, SUPPORTED_LANGS, html_dir, t, get_client_i18n_json
 from security import validate_username, login_limiter, get_client_ip
 from blueprints.projects import projects_bp
@@ -26,6 +26,7 @@ from blueprints.hse import hse_bp
 app = Flask(__name__)
 APP_VERSION = "2.4.9"
 BUILD_ID = "20261111-security-hardening"
+set_app_version(APP_VERSION)
 app.secret_key = SECRET_KEY
 app.config.update(**SESSION_CONFIG)
 app.register_blueprint(projects_bp)
@@ -224,7 +225,7 @@ def login():
                 remaining_attempts=remaining_attempts
             ), 401
     lang = get_lang(request)
-    return render_login(lang=lang)
+    return render_login(lang=lang, app_version=APP_VERSION)
 
 @app.route("/logout", methods=["POST", "GET"])
 def logout():
@@ -261,7 +262,7 @@ def home():
             return render_launchpad(u, lang=lang)
         elif len(user_ws) == 1:
             ws_id = user_ws[0]["id"]
-    return render_dashboard(u, active_ws_id=ws_id, lang=lang)
+    return render_dashboard(u, active_ws_id=ws_id, lang=lang, app_version=APP_VERSION)
 
 _recent_project_views = {}
 
@@ -287,7 +288,7 @@ def register():
         pass
     ws_id = request.args.get("ws") or proj.get("workspace_id", "ENG")
     lang = get_lang(request)
-    return render_register(u, proj, active_ws_id=ws_id, lang=lang)
+    return render_register(u, proj, active_ws_id=ws_id, lang=lang, app_version=APP_VERSION)
 
 @app.route("/api/settings/holidays", methods=["GET"])
 def api_get_holidays():
