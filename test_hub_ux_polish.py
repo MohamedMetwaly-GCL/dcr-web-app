@@ -150,8 +150,17 @@ class TestHubUXPolish(unittest.TestCase):
         self.assertIn('<div class="hc-footer">', html)
         self.assertIn("margin-top: auto;", html)
         self.assertIn("border-inline-start: 1px solid var(--kpi-pill-border);", html)
-        # ENG, OM, and HSE all use Records (3 cards)
-        self.assertEqual(html.count('<div class="hc-kpi-lbl">Records</div>'), 3)
+        # 10. HUB-FINAL-UX-04: Decoupled Legend, compact min-height, Dark Mode contrast, :focus-visible parity, and unified Records across all 8 cards
+        self.assertIn('<span class="legend-lit">Authorized Workspace</span>', html)
+        self.assertNotIn("Authorized Workspace (Active)", html)
+        self.assertIn("min-height: 276px;", html)
+        self.assertIn("body.dark .legend-dim", html)
+        self.assertIn("--footer-text: #94a3b8;", html)
+        self.assertIn(".h-card.lit:focus-visible .btn-enter-workspace", html)
+        self.assertIn(".h-card.lit .btn-enter-workspace:focus-visible", html)
+        self.assertIn('tabindex="0"', html)
+        self.assertEqual(html.count('<div class="hc-kpi-lbl">Records</div>'), 8)
+        self.assertEqual(html.count('<div class="hc-kpi-lbl">Documents</div>'), 0)
 
     def test_restricted_workspaces_preserved_and_ar_rtl_parity(self):
         user = {"username": "eng_user", "role": "editor", "primary_workspace": "ENG"}
@@ -182,10 +191,14 @@ class TestHubUXPolish(unittest.TestCase):
         self.assertIn('<span class="hc-title">التشغيل والصيانة</span>', html_ar)
         self.assertNotIn("التشغيل والصيانة (O&amp;M)", html_ar)
 
-        # Arabic summary pill & Primary tooltip
+        # Arabic decoupled legend, summary pill, Primary tooltip, and unified Records
+        self.assertIn('<span class="legend-lit">قسم مصرّح به</span>', html_ar)
+        self.assertNotIn("قسم مصرّح به (نشط)", html_ar)
         self.assertIn('<strong class="bidi-ltr">8</strong> أقسام', html_ar)
         self.assertIn('<strong class="bidi-ltr">42</strong> إجمالي السجلات', html_ar)
         self.assertIn('title="مساحة العمل الرئيسية الافتراضية"', html_ar)
+        self.assertEqual(html_ar.count('<div class="hc-kpi-lbl">السجلات</div>'), 14)
+        self.assertEqual(html_ar.count('<div class="hc-kpi-lbl">الوثائق</div>'), 0)
 
         # 1 Active (ENG), 1 Ready (PROC), 6 Locked (unauthorized)
         self.assertEqual(html_ar.count('<span class="hc-status-pill active">● نشط</span>'), 1)

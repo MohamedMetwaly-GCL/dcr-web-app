@@ -10999,7 +10999,7 @@ def render_launchpad(u, lang=None):
             "glow": "rgba(139, 92, 246, 0.22)",
             "codeColor": "#7c3aed", "codeColorDark": "#c4b5fd",
             "iconBg": "rgba(139, 92, 246, 0.12)", "iconBorder": "rgba(139, 92, 246, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "FIN": {
             "code": "FIN", "name": t("ws.FIN.name", norm), "icon": "💰",
@@ -11008,7 +11008,7 @@ def render_launchpad(u, lang=None):
             "glow": "rgba(245, 158, 11, 0.22)",
             "codeColor": "#d97706", "codeColorDark": "#fbbf24",
             "iconBg": "rgba(245, 158, 11, 0.12)", "iconBorder": "rgba(245, 158, 11, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "PROC": {
             "code": "PROC", "name": t("ws.PROC.name", norm), "icon": "🛒",
@@ -11017,7 +11017,7 @@ def render_launchpad(u, lang=None):
             "glow": "rgba(6, 182, 212, 0.22)",
             "codeColor": "#0891b2", "codeColorDark": "#38bdf8",
             "iconBg": "rgba(6, 182, 212, 0.12)", "iconBorder": "rgba(6, 182, 212, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "WH": {
             "code": "WH", "name": t("ws.WH.name", norm), "icon": "🏬",
@@ -11026,7 +11026,7 @@ def render_launchpad(u, lang=None):
             "glow": "rgba(234, 179, 8, 0.22)",
             "codeColor": "#b45309", "codeColorDark": "#facc15",
             "iconBg": "rgba(234, 179, 8, 0.12)", "iconBorder": "rgba(234, 179, 8, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "HSE": {
             "code": "HSE", "name": t("ws.HSE.name", norm), "icon": "🛡️",
@@ -11044,7 +11044,7 @@ def render_launchpad(u, lang=None):
             "glow": "rgba(99, 102, 241, 0.22)",
             "codeColor": "#4f46e5", "codeColorDark": "#a5b4fc",
             "iconBg": "rgba(99, 102, 241, 0.12)", "iconBorder": "rgba(99, 102, 241, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
     }
 
@@ -11195,7 +11195,7 @@ def render_launchpad(u, lang=None):
             has_live_data = False
 
         lbl1 = meta.get("lbl1", t("hub.kpi_registers", norm))
-        lbl2 = meta.get("lbl2", t("hub.kpi_documents", norm))
+        lbl2 = meta.get("lbl2", t("hub.kpi_records", norm))
         card_cls = "lit" if is_lit else "dimmed"
         primary_title_esc = _html_escape(t("hub.badge_primary_title", norm))
         primary_badge = (
@@ -11212,12 +11212,14 @@ def render_launchpad(u, lang=None):
 
         if is_lit:
             onclick_attr = f"window.location.href='/?ws={ws_id}'"
+            focus_attrs = ' tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"'
             action_html = f"""<button class="btn-enter-workspace" type="button">
                 <span>{t("hub.btn_enter", norm)}</span>
                 <span class="btn-enter-arrow rtl-flip">➔</span>
               </button>"""
         else:
             onclick_attr = "notifyRestrictedToast()"
+            focus_attrs = ""
             action_html = f"""<button class="btn-enter-workspace" type="button" disabled>
                 <span>{t("hub.btn_restricted", norm)}</span>
                 <span>&times;</span>
@@ -11225,7 +11227,7 @@ def render_launchpad(u, lang=None):
               <div class="dim-tooltip">{t("hub.restricted_tooltip", norm)}</div>"""
 
         cards_html_list.append(f"""
-        <div class="h-card {card_cls}" data-ws-id="{ws_id}" data-lit="{'1' if is_lit else '0'}"
+        <div class="h-card {card_cls}" data-ws-id="{ws_id}" data-lit="{'1' if is_lit else '0'}"{focus_attrs}
              style="--card-bar:{meta['bar']};--card-glow:{meta['glow']};--card-code-color:{meta['codeColor']};--card-code-color-dark:{meta.get('codeColorDark', '#e2e8f0')};--icon-bg:{meta['iconBg']};--icon-border:{meta['iconBorder']};"
              onclick="{onclick_attr}">
           <div class="hc-body">
@@ -11298,7 +11300,9 @@ html[dir="rtl"], html[dir="rtl"] body {{
   direction: rtl;
   text-align: right;
 }}
-html[dir="rtl"] .h-card.lit:hover .btn-enter-arrow {{
+html[dir="rtl"] .h-card.lit:hover .btn-enter-arrow,
+html[dir="rtl"] .h-card.lit:focus-visible .btn-enter-arrow,
+html[dir="rtl"] .h-card.lit .btn-enter-workspace:focus-visible .btn-enter-arrow {{
   transform: scaleX(-1) translateX(4px);
 }}
 html[dir="rtl"] .h-card.lit::after {{
@@ -11399,8 +11403,8 @@ body.dark {{
   --btn-locked-bg: rgba(255, 255, 255, 0.03);
   --btn-locked-text: #94A3B8;
   --footer-bg: #060b13;
-  --footer-border: rgba(255, 255, 255, 0.06);
-  --footer-text: #64748B;
+  --footer-border: rgba(255, 255, 255, 0.08);
+  --footer-text: #94a3b8;
   --surface: #1e293b;
   --bg: #0f172a;
   --bd: #334155;
@@ -11781,6 +11785,10 @@ body.dark .legend-lit {{
   font-weight: 600;
 }}
 
+body.dark .legend-dim {{
+  color: #94a3b8;
+}}
+
 .hub-grid-8 {{
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -11793,6 +11801,9 @@ body.dark .legend-lit {{
     grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: 1fr;
     max-height: calc(100vh - 150px);
+  }}
+  .h-card {{
+    min-height: 276px;
   }}
 }}
 
@@ -11846,12 +11857,21 @@ body.dark .legend-lit {{
   pointer-events: none;
 }}
 
-.h-card.lit:hover {{
+.h-card.lit:hover,
+.h-card.lit:focus-visible {{
   transform: translateY(-4px);
   box-shadow: var(--card-lit-shadow-hover);
 }}
 
-.h-card.lit:hover .btn-enter-arrow {{
+.h-card.lit:focus-visible,
+.h-card.lit .btn-enter-workspace:focus-visible {{
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+}}
+
+.h-card.lit:hover .btn-enter-arrow,
+.h-card.lit:focus-visible .btn-enter-arrow,
+.h-card.lit .btn-enter-workspace:focus-visible .btn-enter-arrow {{
   transform: translateX(4px);
 }}
 
@@ -12131,7 +12151,9 @@ body.dark .hc-status-pill.ready {{
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }}
 
-.h-card.lit:hover .btn-enter-workspace {{
+.h-card.lit:hover .btn-enter-workspace,
+.h-card.lit:focus-visible .btn-enter-workspace,
+.h-card.lit .btn-enter-workspace:focus-visible {{
   background: var(--btn-enter-hover-bg) !important;
   border: var(--btn-enter-hover-border) !important;
   color: var(--btn-enter-hover-text) !important;
