@@ -113,7 +113,9 @@ class TestHubUXPolish(unittest.TestCase):
         self.assertNotIn("cost audits,", html)
         self.assertIn("Tender submissions, Bill of Quantities (BOQ), tender addenda, commercial bids and award tracking.", html)
 
-        # 4. Generalized subtitle
+        # 4. Generalized subtitle & shortened headline
+        self.assertIn("<h1>Company Workspaces</h1>", html)
+        self.assertIn("Enterprise Document Control Hub", html)
         self.assertIn("Select your authorized workspace to access live departmental registers, documents, and workflows.", html)
 
         # 5. Executive summary pill (8 Workspaces, 9,145 Total Records)
@@ -187,6 +189,7 @@ class TestHubUXPolish(unittest.TestCase):
             html_ar = html_render.render_launchpad(user, lang="ar")
 
         self.assertIn('<html lang="ar" dir="rtl">', html_ar)
+        self.assertIn("<h1>مساحات عمل الشركة</h1>", html_ar)
         self.assertIn(i18n.t("hub.headline_sub", "ar"), html_ar)
         self.assertIn('<span class="hc-title">التشغيل والصيانة</span>', html_ar)
         self.assertNotIn("التشغيل والصيانة (O&amp;M)", html_ar)

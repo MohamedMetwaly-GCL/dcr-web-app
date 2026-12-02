@@ -158,7 +158,7 @@ class TestPhase1ARenderersAndRoutes(unittest.TestCase):
              patch("db.q", return_value=[{"project_id": "24CP01", "c": 15}]):
             html_en = html_render.render_launchpad(user, lang="en")
             self.assertIn('<html lang="en" dir="ltr">', html_en)
-            self.assertIn("Company Workspaces Launchpad", html_en)
+            self.assertIn("<h1>Company Workspaces</h1>", html_en)
             self.assertIn("Engineering & Projects", html_en)
             self.assertIn("15", html_en)
             self.assertIn("Records", html_en)
@@ -166,7 +166,7 @@ class TestPhase1ARenderersAndRoutes(unittest.TestCase):
 
             html_ar = html_render.render_launchpad(user, lang="ar")
             self.assertIn('<html lang="ar" dir="rtl">', html_ar)
-            self.assertIn("منصة أقسام وإدارات الشركة", html_ar)
+            self.assertIn("<h1>مساحات عمل الشركة</h1>", html_ar)
             self.assertIn("المشروعات الهندسية", html_ar)
             self.assertIn("الصيانة والتشغيل", html_ar)
             self.assertIn("15", html_ar)
