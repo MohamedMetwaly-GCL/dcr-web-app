@@ -10978,72 +10978,72 @@ def render_launchpad(u, lang=None):
             "code": "ENG", "name": t("ws.ENG.name", norm), "icon": "🏗️",
             "desc": t("ws.ENG.desc", norm),
             "bar": "linear-gradient(90deg, #7ec832, #00b4a6)",
-            "btnHoverBg": "linear-gradient(135deg, #5da81a 0%, #00998d 100%)",
             "glow": "rgba(126, 200, 50, 0.22)",
-            "codeColor": "#5b9e18", "iconBg": "rgba(126, 200, 50, 0.12)", "iconBorder": "rgba(126, 200, 50, 0.35)",
+            "codeColor": "#5b9e18", "codeColorDark": "#a3e635",
+            "iconBg": "rgba(126, 200, 50, 0.12)", "iconBorder": "rgba(126, 200, 50, 0.35)",
             "lbl1": t("hub.kpi_projects", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "OM": {
             "code": "O&M", "name": t("ws.OM.name", norm), "icon": "⚙️",
             "desc": t("ws.OM.desc", norm),
             "bar": "linear-gradient(90deg, #00b4a6, #38bdf8)",
-            "btnHoverBg": "linear-gradient(135deg, #00998d 0%, #0284c7 100%)",
             "glow": "rgba(0, 180, 166, 0.22)",
-            "codeColor": "#00998d", "iconBg": "rgba(0, 180, 166, 0.12)", "iconBorder": "rgba(0, 180, 166, 0.35)",
+            "codeColor": "#00998d", "codeColorDark": "#2dd4bf",
+            "iconBg": "rgba(0, 180, 166, 0.12)", "iconBorder": "rgba(0, 180, 166, 0.35)",
             "lbl1": t("hub.kpi_contracts", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "HR": {
             "code": "HR", "name": t("ws.HR.name", norm), "icon": "👥",
             "desc": t("ws.HR.desc", norm),
             "bar": "linear-gradient(90deg, #8b5cf6, #ec4899)",
-            "btnHoverBg": "linear-gradient(135deg, #7c3aed 0%, #db2777 100%)",
             "glow": "rgba(139, 92, 246, 0.22)",
-            "codeColor": "#7c3aed", "iconBg": "rgba(139, 92, 246, 0.12)", "iconBorder": "rgba(139, 92, 246, 0.35)",
+            "codeColor": "#7c3aed", "codeColorDark": "#c4b5fd",
+            "iconBg": "rgba(139, 92, 246, 0.12)", "iconBorder": "rgba(139, 92, 246, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
         "FIN": {
             "code": "FIN", "name": t("ws.FIN.name", norm), "icon": "💰",
             "desc": t("ws.FIN.desc", norm),
             "bar": "linear-gradient(90deg, #f59e0b, #fbbf24)",
-            "btnHoverBg": "linear-gradient(135deg, #d97706 0%, #b45309 100%)",
             "glow": "rgba(245, 158, 11, 0.22)",
-            "codeColor": "#d97706", "iconBg": "rgba(245, 158, 11, 0.12)", "iconBorder": "rgba(245, 158, 11, 0.35)",
+            "codeColor": "#d97706", "codeColorDark": "#fbbf24",
+            "iconBg": "rgba(245, 158, 11, 0.12)", "iconBorder": "rgba(245, 158, 11, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
         "PROC": {
             "code": "PROC", "name": t("ws.PROC.name", norm), "icon": "🛒",
             "desc": t("ws.PROC.desc", norm),
             "bar": "linear-gradient(90deg, #06b6d4, #3b82f6)",
-            "btnHoverBg": "linear-gradient(135deg, #0891b2 0%, #2563eb 100%)",
             "glow": "rgba(6, 182, 212, 0.22)",
-            "codeColor": "#0891b2", "iconBg": "rgba(6, 182, 212, 0.12)", "iconBorder": "rgba(6, 182, 212, 0.35)",
+            "codeColor": "#0891b2", "codeColorDark": "#38bdf8",
+            "iconBg": "rgba(6, 182, 212, 0.12)", "iconBorder": "rgba(6, 182, 212, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
         "WH": {
             "code": "WH", "name": t("ws.WH.name", norm), "icon": "🏬",
             "desc": t("ws.WH.desc", norm),
             "bar": "linear-gradient(90deg, #eab308, #84cc16)",
-            "btnHoverBg": "linear-gradient(135deg, #ca8a04 0%, #65a30d 100%)",
             "glow": "rgba(234, 179, 8, 0.22)",
-            "codeColor": "#b45309", "iconBg": "rgba(234, 179, 8, 0.12)", "iconBorder": "rgba(234, 179, 8, 0.35)",
+            "codeColor": "#b45309", "codeColorDark": "#facc15",
+            "iconBg": "rgba(234, 179, 8, 0.12)", "iconBorder": "rgba(234, 179, 8, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
         "HSE": {
             "code": "HSE", "name": t("ws.HSE.name", norm), "icon": "🛡️",
             "desc": t("ws.HSE.desc", norm),
             "bar": "linear-gradient(90deg, #10b981, #059669)",
-            "btnHoverBg": "linear-gradient(135deg, #059669 0%, #047857 100%)",
             "glow": "rgba(16, 185, 129, 0.22)",
-            "codeColor": "#059669", "iconBg": "rgba(16, 185, 129, 0.12)", "iconBorder": "rgba(16, 185, 129, 0.35)",
+            "codeColor": "#059669", "codeColorDark": "#34d399",
+            "iconBg": "rgba(16, 185, 129, 0.12)", "iconBorder": "rgba(16, 185, 129, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "TND": {
             "code": "TND", "name": t("ws.TND.name", norm), "icon": "📑",
             "desc": t("ws.TND.desc", norm),
             "bar": "linear-gradient(90deg, #6366f1, #a855f7)",
-            "btnHoverBg": "linear-gradient(135deg, #4f46e5 0%, #9333ea 100%)",
             "glow": "rgba(99, 102, 241, 0.22)",
-            "codeColor": "#4f46e5", "iconBg": "rgba(99, 102, 241, 0.12)", "iconBorder": "rgba(99, 102, 241, 0.35)",
+            "codeColor": "#4f46e5", "codeColorDark": "#a5b4fc",
+            "iconBg": "rgba(99, 102, 241, 0.12)", "iconBorder": "rgba(99, 102, 241, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
     }
@@ -11160,6 +11160,8 @@ def render_launchpad(u, lang=None):
         ws_name = loc_meta["name"] or meta["name"]
         if ws_id_up == "OM" and ws_name.endswith(" (O&M)"):
             ws_name = ws_name[:-6].strip()
+        elif ws_id_up == "HSE" and ws_name.endswith(" (HSE)"):
+            ws_name = ws_name[:-6].strip()
 
         ws_icon = str(ws.get("icon") or "").strip()
         if not ws_icon:
@@ -11224,7 +11226,7 @@ def render_launchpad(u, lang=None):
 
         cards_html_list.append(f"""
         <div class="h-card {card_cls}" data-ws-id="{ws_id}" data-lit="{'1' if is_lit else '0'}"
-             style="--card-bar:{meta['bar']};--card-btn-hover-bg:{meta.get('btnHoverBg', meta['bar'])};--card-glow:{meta['glow']};--card-code-color:{meta['codeColor']};--icon-bg:{meta['iconBg']};--icon-border:{meta['iconBorder']};"
+             style="--card-bar:{meta['bar']};--card-glow:{meta['glow']};--card-code-color:{meta['codeColor']};--card-code-color-dark:{meta.get('codeColorDark', '#e2e8f0')};--icon-bg:{meta['iconBg']};--icon-border:{meta['iconBorder']};"
              onclick="{onclick_attr}">
           <div class="hc-body">
             <div class="hc-top">
@@ -11346,9 +11348,10 @@ html[dir="rtl"] .gc-brand-text span {{
   --btn-enter-bg: #f1f5f9;
   --btn-enter-border: 1px solid #cbd5e1;
   --btn-enter-text: #0f1d2e;
-  --btn-enter-hover-bg: var(--card-btn-hover-bg, linear-gradient(135deg, #1a2f4e 0%, #0f1d2e 100%));
-  --btn-enter-hover-border: 1px solid var(--card-code-color, transparent);
+  --btn-enter-hover-bg: linear-gradient(135deg, #162a42 0%, #0f1d2e 100%);
+  --btn-enter-hover-border: 1px solid #0f1d2e;
   --btn-enter-hover-text: #ffffff;
+  --btn-enter-hover-shadow: 0 6px 16px -2px rgba(15, 29, 46, 0.28);
   --btn-locked-bg: #dde4ee;
   --btn-locked-text: #64748b;
   --footer-bg: #e6ecf4;
@@ -11389,9 +11392,10 @@ body.dark {{
   --btn-enter-bg: rgba(255, 255, 255, 0.05);
   --btn-enter-border: 1px solid rgba(255, 255, 255, 0.14);
   --btn-enter-text: #e2e8f0;
-  --btn-enter-hover-bg: var(--card-btn-hover-bg, linear-gradient(135deg, #059669 0%, #10b981 100%));
-  --btn-enter-hover-border: 1px solid var(--card-code-color, transparent);
+  --btn-enter-hover-bg: linear-gradient(135deg, #1e3a5f 0%, #162a42 100%);
+  --btn-enter-hover-border: 1px solid rgba(148, 163, 184, 0.45);
   --btn-enter-hover-text: #ffffff;
+  --btn-enter-hover-shadow: 0 6px 16px -2px rgba(2, 6, 23, 0.65);
   --btn-locked-bg: rgba(255, 255, 255, 0.03);
   --btn-locked-text: #94A3B8;
   --footer-bg: #060b13;
@@ -11926,6 +11930,10 @@ body.dark .h-card.dimmed {{
   letter-spacing: 0.7px;
 }}
 
+body.dark .h-card.lit .hc-code {{
+  color: var(--card-code-color-dark, #e2e8f0);
+}}
+
 .h-card.dimmed .hc-code {{
   color: var(--card-dim-text);
 }}
@@ -12127,7 +12135,7 @@ body.dark .hc-status-pill.ready {{
   background: var(--btn-enter-hover-bg) !important;
   border: var(--btn-enter-hover-border) !important;
   color: var(--btn-enter-hover-text) !important;
-  box-shadow: 0 6px 16px -2px var(--card-glow, rgba(15, 29, 46, 0.25)) !important;
+  box-shadow: var(--btn-enter-hover-shadow, 0 6px 16px -2px rgba(15, 29, 46, 0.28)) !important;
 }}
 
 .h-card.dimmed .btn-enter-workspace {{

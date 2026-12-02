@@ -59,8 +59,8 @@ class TestHubUXPolish(unittest.TestCase):
             {
                 "id": "HSE",
                 "code": "HSE",
-                "name": "Health, Safety & Environment",
-                "name_ar": "السلامة والصحة المهنية والبيئة",
+                "name": "Health, Safety & Environment (HSE)",
+                "name_ar": "السلامة والصحة المهنية والبيئة (HSE)",
                 "icon": "🛡️",
                 "description": "Occupational safety audits, site inspection checklists, incident registers and ISO certifications.",
             },
@@ -135,12 +135,17 @@ class TestHubUXPolish(unittest.TestCase):
         self.assertIn("body.dark .hc-status-pill.ready", html)
         self.assertIn(".hub-summary-pill", html)
 
-        # 9. HUB-CARD-LAYOUT-02: Dynamic department-matched hover, neutral resting button, flex alignment, KPI divider, HSE Records label
+        # 9. HUB-CARD-LAYOUT-02 & HUB-CORPORATE-POLISH-03: Unified Corporate Navy hover, neutral resting button, HSE single-line title, Dark Mode code contrast, flex alignment, KPI divider, HSE Records label
         self.assertIn("--btn-enter-bg: #f1f5f9;", html)
         self.assertIn("--btn-enter-bg: rgba(255, 255, 255, 0.05);", html)
-        self.assertIn("--btn-enter-hover-bg: var(--card-btn-hover-bg,", html)
-        self.assertIn("--card-btn-hover-bg:linear-gradient(135deg, #7c3aed 0%, #db2777 100%)", html)
-        self.assertIn("--card-btn-hover-bg:linear-gradient(135deg, #5da81a 0%, #00998d 100%)", html)
+        self.assertIn("--btn-enter-hover-bg: linear-gradient(135deg, #162a42 0%, #0f1d2e 100%);", html)
+        self.assertIn("--btn-enter-hover-bg: linear-gradient(135deg, #1e3a5f 0%, #162a42 100%);", html)
+        self.assertNotIn("--card-btn-hover-bg", html)
+        self.assertIn('<span class="hc-title">Health, Safety &amp; Environment</span>', html)
+        self.assertNotIn("Health, Safety &amp; Environment (HSE)", html)
+        self.assertIn("body.dark .h-card.lit .hc-code", html)
+        self.assertIn("--card-code-color-dark:#c4b5fd", html)
+        self.assertIn("--card-code-color-dark:#a3e635", html)
         self.assertIn('<div class="hc-body">', html)
         self.assertIn('<div class="hc-footer">', html)
         self.assertIn("margin-top: auto;", html)
