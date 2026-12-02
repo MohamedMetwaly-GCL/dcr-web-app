@@ -1,9 +1,22 @@
 # DCR Current Project Knowledge
 
-**Repository:** `D:\DCR-dev` (`main` ahead of `D:\DCR` and `origin/main` pending release)  
+**Repository:** `D:\DCR-dev` (`main` ahead of `D:\DCR` and `origin/main` pending explicit production push authorization)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone Commit:** `d57708d` (merged `chore/ip-attribution-standardization` `5cf8d56` into `main`)  
-**Release / Deployment Status:** `main` updated in `D:\DCR-dev` (Audit Log UI polish + `AGENTS.md` and Drive exact filenames & hardened RBAC bulk-zip deployed at `2b99789`; Admin Panel 3-tab UX overhaul merged at `5e52fb9` and `DCR-IP-02` attribution & system info standardization merged at `d57708d`, awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+**Latest Merged Milestone:** `feat/hub-workspaces-ux-polish` (`HUB-UX-POLISH-01` through `HUB-TITLE-CLEANUP-05`, merged into `main` on top of `17081d8`)  
+**Release / Deployment Status:** `main` updated locally in `D:\DCR-dev` (Audit Log UI polish + `AGENTS.md` and Drive exact filenames & hardened RBAC bulk-zip deployed at `2b99789`; Admin Panel 3-tab UX overhaul merged at `5e52fb9`, `DCR-IP-02` / `FIX-IP-02-POLISH` attribution & `v2.4.9` global footers merged at `d57708d` / `17081d8`, and Enterprise Workspaces Hub UX & corporate layout overhaul merged into local `main` — awaiting explicit user authorization before pushing to `origin/main`, syncing to `D:\DCR`, and deploying to Railway).
+
+---
+
+## Completed Milestone: Enterprise Workspaces Hub UX & Corporate Layout Overhaul (`feat/hub-workspaces-ux-polish`, `369b081`..`6674ab6` → `main`)
+- **Copy, Codes & Headline Standardization (`html_render.py`, `i18n.py`):**
+  - Shortened Launchpad headline to `Company Workspaces` (EN) / `مساحات عمل الشركة` (AR), keeping `Enterprise Document Control Hub` in the top navigation bar; generalized subtitle (`hub.headline_sub`) and standardized EN/AR card descriptions and trailing punctuation (`ENG`, `OM`, `FIN`, `TND`).
+  - Normalized department codes (`PROC.` → `PROC`, `TEND.` → `TEND`), stripped duplicate `(O&M)` and `(HSE)` suffixes from Launchpad card titles for uniform single-line alignment, and unified secondary KPI labels across all 8 cards to `Records` (`السجلات`).
+- **Operational Status, Executive Summary & Accessibility (`html_render.py`, `i18n.py`):**
+  - Decoupled Legend authorization (`Authorized Workspace` / `قسم مصرّح به`) from operational status (`● Active` / `● نشط` for populated workspaces vs. muted `● Ready` / `● جاهز` for `0`-record authorized workspaces), while preserving `Restricted` / `🔒 Locked` states.
+  - Added dynamic `#hub-summary-pill` (`8 Workspaces • N Total Records` with `.bidi-ltr` numbers) and `Primary` badge tooltip (`Default primary workspace` / `مساحة العمل الرئيسية الافتراضية`).
+- **Corporate Navy Hover, Card Alignment & Dark Mode Contrast (`html_render.py`):**
+  - Unified `Enter Workspace` `:hover` and `:focus-visible` states to Corporate Navy across all 8 authorized cards over a neutral resting surface (`#f1f5f9` Light / `rgba(255, 255, 255, 0.05)` Dark), added `tabindex="0"` + `Enter`/`Space` card activation, anchored `.hc-footer` (`margin-top: auto`) with `min-height: 276px` desktop cards and `1px` `border-inline-start` KPI dividers, and boosted Dark Mode contrast for `.hc-code`, `.legend-dim`, and `--footer-text`.
+- **Verification:** Verified on `main` via `test_hub_ux_polish.py`, `test_i18n.py`, and `test_dept_metadata_persistence.py`.
 
 ---
 
