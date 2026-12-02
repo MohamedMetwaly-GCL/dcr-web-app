@@ -10977,58 +10977,74 @@ def render_launchpad(u, lang=None):
         "ENG": {
             "code": "ENG", "name": t("ws.ENG.name", norm), "icon": "🏗️",
             "desc": t("ws.ENG.desc", norm),
-            "bar": "linear-gradient(90deg, #7ec832, #00b4a6)", "glow": "rgba(126, 200, 50, 0.22)",
-            "codeColor": "#7ec832", "iconBg": "rgba(126, 200, 50, 0.12)", "iconBorder": "rgba(126, 200, 50, 0.35)",
+            "bar": "linear-gradient(90deg, #7ec832, #00b4a6)",
+            "glow": "rgba(126, 200, 50, 0.22)",
+            "codeColor": "#5b9e18", "codeColorDark": "#a3e635",
+            "iconBg": "rgba(126, 200, 50, 0.12)", "iconBorder": "rgba(126, 200, 50, 0.35)",
             "lbl1": t("hub.kpi_projects", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "OM": {
             "code": "O&M", "name": t("ws.OM.name", norm), "icon": "⚙️",
             "desc": t("ws.OM.desc", norm),
-            "bar": "linear-gradient(90deg, #00b4a6, #38bdf8)", "glow": "rgba(0, 180, 166, 0.22)",
-            "codeColor": "#00b4a6", "iconBg": "rgba(0, 180, 166, 0.12)", "iconBorder": "rgba(0, 180, 166, 0.35)",
+            "bar": "linear-gradient(90deg, #00b4a6, #38bdf8)",
+            "glow": "rgba(0, 180, 166, 0.22)",
+            "codeColor": "#00998d", "codeColorDark": "#2dd4bf",
+            "iconBg": "rgba(0, 180, 166, 0.12)", "iconBorder": "rgba(0, 180, 166, 0.35)",
             "lbl1": t("hub.kpi_contracts", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "HR": {
             "code": "HR", "name": t("ws.HR.name", norm), "icon": "👥",
             "desc": t("ws.HR.desc", norm),
-            "bar": "linear-gradient(90deg, #8b5cf6, #ec4899)", "glow": "rgba(139, 92, 246, 0.22)",
-            "codeColor": "#8b5cf6", "iconBg": "rgba(139, 92, 246, 0.12)", "iconBorder": "rgba(139, 92, 246, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "bar": "linear-gradient(90deg, #8b5cf6, #ec4899)",
+            "glow": "rgba(139, 92, 246, 0.22)",
+            "codeColor": "#7c3aed", "codeColorDark": "#c4b5fd",
+            "iconBg": "rgba(139, 92, 246, 0.12)", "iconBorder": "rgba(139, 92, 246, 0.35)",
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "FIN": {
             "code": "FIN", "name": t("ws.FIN.name", norm), "icon": "💰",
             "desc": t("ws.FIN.desc", norm),
-            "bar": "linear-gradient(90deg, #f59e0b, #fbbf24)", "glow": "rgba(245, 158, 11, 0.22)",
-            "codeColor": "#d97706", "iconBg": "rgba(245, 158, 11, 0.12)", "iconBorder": "rgba(245, 158, 11, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "bar": "linear-gradient(90deg, #f59e0b, #fbbf24)",
+            "glow": "rgba(245, 158, 11, 0.22)",
+            "codeColor": "#d97706", "codeColorDark": "#fbbf24",
+            "iconBg": "rgba(245, 158, 11, 0.12)", "iconBorder": "rgba(245, 158, 11, 0.35)",
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "PROC": {
             "code": "PROC", "name": t("ws.PROC.name", norm), "icon": "🛒",
             "desc": t("ws.PROC.desc", norm),
-            "bar": "linear-gradient(90deg, #06b6d4, #3b82f6)", "glow": "rgba(6, 182, 212, 0.22)",
-            "codeColor": "#06b6d4", "iconBg": "rgba(6, 182, 212, 0.12)", "iconBorder": "rgba(6, 182, 212, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "bar": "linear-gradient(90deg, #06b6d4, #3b82f6)",
+            "glow": "rgba(6, 182, 212, 0.22)",
+            "codeColor": "#0891b2", "codeColorDark": "#38bdf8",
+            "iconBg": "rgba(6, 182, 212, 0.12)", "iconBorder": "rgba(6, 182, 212, 0.35)",
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "WH": {
             "code": "WH", "name": t("ws.WH.name", norm), "icon": "🏬",
             "desc": t("ws.WH.desc", norm),
-            "bar": "linear-gradient(90deg, #eab308, #84cc16)", "glow": "rgba(234, 179, 8, 0.22)",
-            "codeColor": "#ca8a04", "iconBg": "rgba(234, 179, 8, 0.12)", "iconBorder": "rgba(234, 179, 8, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "bar": "linear-gradient(90deg, #eab308, #84cc16)",
+            "glow": "rgba(234, 179, 8, 0.22)",
+            "codeColor": "#b45309", "codeColorDark": "#facc15",
+            "iconBg": "rgba(234, 179, 8, 0.12)", "iconBorder": "rgba(234, 179, 8, 0.35)",
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "HSE": {
             "code": "HSE", "name": t("ws.HSE.name", norm), "icon": "🛡️",
             "desc": t("ws.HSE.desc", norm),
-            "bar": "linear-gradient(90deg, #10b981, #059669)", "glow": "rgba(16, 185, 129, 0.22)",
-            "codeColor": "#10b981", "iconBg": "rgba(16, 185, 129, 0.12)", "iconBorder": "rgba(16, 185, 129, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "bar": "linear-gradient(90deg, #10b981, #059669)",
+            "glow": "rgba(16, 185, 129, 0.22)",
+            "codeColor": "#059669", "codeColorDark": "#34d399",
+            "iconBg": "rgba(16, 185, 129, 0.12)", "iconBorder": "rgba(16, 185, 129, 0.35)",
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "TND": {
             "code": "TND", "name": t("ws.TND.name", norm), "icon": "📑",
             "desc": t("ws.TND.desc", norm),
-            "bar": "linear-gradient(90deg, #6366f1, #a855f7)", "glow": "rgba(99, 102, 241, 0.22)",
-            "codeColor": "#6366f1", "iconBg": "rgba(99, 102, 241, 0.12)", "iconBorder": "rgba(99, 102, 241, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "bar": "linear-gradient(90deg, #6366f1, #a855f7)",
+            "glow": "rgba(99, 102, 241, 0.22)",
+            "codeColor": "#4f46e5", "codeColorDark": "#a5b4fc",
+            "iconBg": "rgba(99, 102, 241, 0.12)", "iconBorder": "rgba(99, 102, 241, 0.35)",
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
     }
 
@@ -11123,20 +11139,40 @@ def render_launchpad(u, lang=None):
 
     cards_html_list = []
     palette_cycle = list(default_meta.values())
+    total_workspaces = len(all_ws)
+    total_records = 0
+
+    _legacy_en_desc_map = {
+        "EPC Submittals, Drawings, Material Approvals, IR, MIR, RFI & NOC Variation Orders.":
+            "EPC Submittals, Drawings, Material Approvals, IR, MIR, RFI, NOC & Variation Orders.",
+        "Facilities & Maintenance Contracts":
+            "Facilities & Maintenance Contracts.",
+        "Tender submissions, BOQ bill of quantities, tender addendums, commercial bids and award tracking.":
+            "Tender submissions, Bill of Quantities (BOQ), tender addenda, commercial bids and award tracking.",
+    }
 
     for idx, ws in enumerate(all_ws):
         ws_id = str(ws.get("id") or "").strip()
         ws_id_up = ws_id.upper()
-        ws_code = str(ws.get("code") or ws_id).strip()
+        ws_code = str(ws.get("code") or ws_id).strip().rstrip(".")
         meta = default_meta.get(ws_id_up) or default_meta.get(ws_code.upper()) or palette_cycle[idx % len(palette_cycle)]
         loc_meta = translate_workspace_meta(ws, norm)
         ws_name = loc_meta["name"] or meta["name"]
+        if ws_id_up == "OM" and ws_name.endswith(" (O&M)"):
+            ws_name = ws_name[:-6].strip()
+        elif ws_id_up == "HSE" and ws_name.endswith(" (HSE)"):
+            ws_name = ws_name[:-6].strip()
 
         ws_icon = str(ws.get("icon") or "").strip()
         if not ws_icon:
             ws_icon = meta["icon"]
 
         ws_desc = loc_meta["desc"] or meta["desc"]
+        if norm != "ar" and ws_desc:
+            if ws_desc in _legacy_en_desc_map:
+                ws_desc = _legacy_en_desc_map[ws_desc]
+            elif ws_desc.endswith(","):
+                ws_desc = ws_desc[:-1] + "."
         ws_code_esc = _html_escape(ws_code)
         ws_name_esc = _html_escape(ws_name)
         ws_desc_esc = _html_escape(ws_desc)
@@ -11149,26 +11185,41 @@ def render_launchpad(u, lang=None):
             ws_projs = ws_projs_map.get(ws_id, [])
             proj_cnt = len(ws_projs)
             doc_cnt = sum(rec_counts_by_proj.get(p.get("id"), 0) for p in ws_projs)
+            total_records += doc_cnt
             val1 = f"{proj_cnt:,}"
             val2 = f"{doc_cnt:,}"
+            has_live_data = (proj_cnt > 0 or doc_cnt > 0)
         else:
             val1 = "&mdash;"
             val2 = "&mdash;"
+            has_live_data = False
 
         lbl1 = meta.get("lbl1", t("hub.kpi_registers", norm))
-        lbl2 = meta.get("lbl2", t("hub.kpi_documents", norm))
+        lbl2 = meta.get("lbl2", t("hub.kpi_records", norm))
         card_cls = "lit" if is_lit else "dimmed"
-        primary_badge = f'<span class="hc-primary-pill">{t("hub.badge_primary", norm)}</span>' if (is_primary and is_lit) else ''
-        status_badge = f'<span class="hc-status-pill active">{t("hub.badge_active", norm)}</span>' if is_lit else f'<span class="hc-status-pill locked">{t("hub.badge_locked", norm)}</span>'
+        primary_title_esc = _html_escape(t("hub.badge_primary_title", norm))
+        primary_badge = (
+            f'<span class="hc-primary-pill" title="{primary_title_esc}" aria-label="{primary_title_esc}">'
+            f'{t("hub.badge_primary", norm)}</span>'
+            if (is_primary and is_lit) else ''
+        )
+        if not is_lit:
+            status_badge = f'<span class="hc-status-pill locked">{t("hub.badge_locked", norm)}</span>'
+        elif has_live_data:
+            status_badge = f'<span class="hc-status-pill active">{t("hub.badge_active", norm)}</span>'
+        else:
+            status_badge = f'<span class="hc-status-pill ready">{t("hub.badge_ready", norm)}</span>'
 
         if is_lit:
             onclick_attr = f"window.location.href='/?ws={ws_id}'"
+            focus_attrs = ' tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"'
             action_html = f"""<button class="btn-enter-workspace" type="button">
                 <span>{t("hub.btn_enter", norm)}</span>
                 <span class="btn-enter-arrow rtl-flip">➔</span>
               </button>"""
         else:
             onclick_attr = "notifyRestrictedToast()"
+            focus_attrs = ""
             action_html = f"""<button class="btn-enter-workspace" type="button" disabled>
                 <span>{t("hub.btn_restricted", norm)}</span>
                 <span>&times;</span>
@@ -11176,10 +11227,10 @@ def render_launchpad(u, lang=None):
               <div class="dim-tooltip">{t("hub.restricted_tooltip", norm)}</div>"""
 
         cards_html_list.append(f"""
-        <div class="h-card {card_cls}" data-ws-id="{ws_id}" data-lit="{'1' if is_lit else '0'}"
-             style="--card-bar:{meta['bar']};--card-glow:{meta['glow']};--card-code-color:{meta['codeColor']};--icon-bg:{meta['iconBg']};--icon-border:{meta['iconBorder']};"
+        <div class="h-card {card_cls}" data-ws-id="{ws_id}" data-lit="{'1' if is_lit else '0'}"{focus_attrs}
+             style="--card-bar:{meta['bar']};--card-glow:{meta['glow']};--card-code-color:{meta['codeColor']};--card-code-color-dark:{meta.get('codeColorDark', '#e2e8f0')};--icon-bg:{meta['iconBg']};--icon-border:{meta['iconBorder']};"
              onclick="{onclick_attr}">
-          <div>
+          <div class="hc-body">
             <div class="hc-top">
               <div class="hc-icon-title">
                 <div class="hc-icon">{ws_icon_esc}</div>
@@ -11196,6 +11247,8 @@ def render_launchpad(u, lang=None):
               </div>
             </div>
             <div class="hc-desc">{ws_desc_esc}</div>
+          </div>
+          <div class="hc-footer">
             <div class="hc-kpi-row">
               <div class="hc-kpi-cell">
                 <div class="hc-kpi-num bidi-ltr">{val1}</div>
@@ -11206,8 +11259,6 @@ def render_launchpad(u, lang=None):
                 <div class="hc-kpi-lbl">{lbl2}</div>
               </div>
             </div>
-          </div>
-          <div>
             {action_html}
           </div>
         </div>
@@ -11249,7 +11300,9 @@ html[dir="rtl"], html[dir="rtl"] body {{
   direction: rtl;
   text-align: right;
 }}
-html[dir="rtl"] .h-card.lit:hover .btn-enter-arrow {{
+html[dir="rtl"] .h-card.lit:hover .btn-enter-arrow,
+html[dir="rtl"] .h-card.lit:focus-visible .btn-enter-arrow,
+html[dir="rtl"] .h-card.lit .btn-enter-workspace:focus-visible .btn-enter-arrow {{
   transform: scaleX(-1) translateX(4px);
 }}
 html[dir="rtl"] .h-card.lit::after {{
@@ -11285,7 +11338,7 @@ html[dir="rtl"] .gc-brand-text span {{
   --card-lit-bg: #ffffff;
   --card-lit-border: #dbe4ef;
   --card-lit-shadow: 0 8px 24px -4px rgba(26, 47, 78, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
-  --card-lit-shadow-hover: 0 16px 36px -6px rgba(26, 47, 78, 0.16), 0 0 20px -2px rgba(126, 200, 50, 0.25);
+  --card-lit-shadow-hover: 0 16px 36px -6px rgba(26, 47, 78, 0.16), 0 0 20px -2px var(--card-glow, rgba(126, 200, 50, 0.25));
   --card-dim-bg: #e7edf5;
   --card-dim-border: #cbd6e4;
   --card-dim-title: #475569;
@@ -11296,12 +11349,13 @@ html[dir="rtl"] .gc-brand-text span {{
   --text-muted: #64748b;
   --kpi-pill-bg: #f8fafc;
   --kpi-pill-border: #e2e8f0;
-  --btn-enter-bg: linear-gradient(135deg, #1a2f4e 0%, #0f1d2e 100%);
-  --btn-enter-border: 1px solid #1a2f4e;
-  --btn-enter-text: #ffffff;
-  --btn-enter-hover-bg: linear-gradient(135deg, #059669 0%, #10b981 100%);
-  --btn-enter-hover-border: 1px solid #10b981;
+  --btn-enter-bg: #f1f5f9;
+  --btn-enter-border: 1px solid #cbd5e1;
+  --btn-enter-text: #0f1d2e;
+  --btn-enter-hover-bg: linear-gradient(135deg, #162a42 0%, #0f1d2e 100%);
+  --btn-enter-hover-border: 1px solid #0f1d2e;
   --btn-enter-hover-text: #ffffff;
+  --btn-enter-hover-shadow: 0 6px 16px -2px rgba(15, 29, 46, 0.28);
   --btn-locked-bg: #dde4ee;
   --btn-locked-text: #64748b;
   --footer-bg: #e6ecf4;
@@ -11328,7 +11382,7 @@ body.dark {{
   --card-lit-bg: linear-gradient(145deg, rgba(22, 38, 61, 0.92) 0%, rgba(13, 24, 40, 0.98) 100%);
   --card-lit-border: rgba(255, 255, 255, 0.12);
   --card-lit-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.6), 0 0 16px -2px rgba(126, 200, 50, 0.12);
-  --card-lit-shadow-hover: 0 16px 36px -6px rgba(0, 0, 0, 0.75), 0 0 24px -2px rgba(126, 200, 50, 0.35);
+  --card-lit-shadow-hover: 0 16px 36px -6px rgba(0, 0, 0, 0.75), 0 0 24px -2px var(--card-glow, rgba(126, 200, 50, 0.35));
   --card-dim-bg: rgba(13, 23, 38, 0.72);
   --card-dim-border: rgba(255, 255, 255, 0.08);
   --card-dim-title: #94A3B8;
@@ -11338,18 +11392,19 @@ body.dark {{
   --text-sub: #cbd5e1;
   --text-muted: #8da2bb;
   --kpi-pill-bg: rgba(7, 13, 22, 0.6);
-  --kpi-pill-border: rgba(255, 255, 255, 0.06);
-  --btn-enter-bg: linear-gradient(135deg, rgba(5, 150, 105, 0.22) 0%, rgba(15, 23, 42, 0.9) 100%);
-  --btn-enter-border: 1px solid rgba(52, 211, 153, 0.4);
-  --btn-enter-text: #34D399;
-  --btn-enter-hover-bg: linear-gradient(135deg, #059669 0%, #10b981 100%);
-  --btn-enter-hover-border: 1px solid #10b981;
+  --kpi-pill-border: rgba(255, 255, 255, 0.08);
+  --btn-enter-bg: rgba(255, 255, 255, 0.05);
+  --btn-enter-border: 1px solid rgba(255, 255, 255, 0.14);
+  --btn-enter-text: #e2e8f0;
+  --btn-enter-hover-bg: linear-gradient(135deg, #1e3a5f 0%, #162a42 100%);
+  --btn-enter-hover-border: 1px solid rgba(148, 163, 184, 0.45);
   --btn-enter-hover-text: #ffffff;
+  --btn-enter-hover-shadow: 0 6px 16px -2px rgba(2, 6, 23, 0.65);
   --btn-locked-bg: rgba(255, 255, 255, 0.03);
   --btn-locked-text: #94A3B8;
   --footer-bg: #060b13;
-  --footer-border: rgba(255, 255, 255, 0.06);
-  --footer-text: #64748B;
+  --footer-border: rgba(255, 255, 255, 0.08);
+  --footer-text: #94a3b8;
   --surface: #1e293b;
   --bg: #0f172a;
   --bd: #334155;
@@ -11649,6 +11704,45 @@ body.dark #view-hub {{
   font-weight: 500;
 }}
 
+.hub-headline-actions {{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}}
+
+.hub-summary-pill {{
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-sub);
+  background: var(--card-lit-bg);
+  border: 1px solid var(--card-lit-border);
+  padding: 5px 12px;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}}
+
+.hub-summary-pill strong {{
+  color: var(--text-main);
+  font-weight: 800;
+}}
+
+.hub-summary-dot {{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-teal);
+  flex-shrink: 0;
+}}
+
+.hub-summary-sep {{
+  color: var(--text-muted);
+  opacity: 0.6;
+}}
+
 .hub-legend {{
   display: flex;
   align-items: center;
@@ -11691,6 +11785,10 @@ body.dark .legend-lit {{
   font-weight: 600;
 }}
 
+body.dark .legend-dim {{
+  color: #94a3b8;
+}}
+
 .hub-grid-8 {{
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -11704,17 +11802,31 @@ body.dark .legend-lit {{
     grid-auto-rows: 1fr;
     max-height: calc(100vh - 150px);
   }}
+  .h-card {{
+    min-height: 276px;
+  }}
 }}
 
 .h-card {{
   border-radius: 12px;
-  padding: 13px 15px;
+  padding: 12px 14px;
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  height: 100%;
+  box-sizing: border-box;
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}}
+
+.hc-body {{
+  display: flex;
+  flex-direction: column;
+}}
+
+.hc-footer {{
+  margin-top: auto;
+  padding-top: 8px;
 }}
 
 .h-card.lit {{
@@ -11745,12 +11857,21 @@ body.dark .legend-lit {{
   pointer-events: none;
 }}
 
-.h-card.lit:hover {{
+.h-card.lit:hover,
+.h-card.lit:focus-visible {{
   transform: translateY(-4px);
   box-shadow: var(--card-lit-shadow-hover);
 }}
 
-.h-card.lit:hover .btn-enter-arrow {{
+.h-card.lit:focus-visible,
+.h-card.lit .btn-enter-workspace:focus-visible {{
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+}}
+
+.h-card.lit:hover .btn-enter-arrow,
+.h-card.lit:focus-visible .btn-enter-arrow,
+.h-card.lit .btn-enter-workspace:focus-visible .btn-enter-arrow {{
   transform: translateX(4px);
 }}
 
@@ -11823,10 +11944,14 @@ body.dark .h-card.dimmed {{
 
 .hc-code {{
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 800;
   color: var(--card-code-color, var(--brand-teal));
-  letter-spacing: 0.6px;
+  letter-spacing: 0.7px;
+}}
+
+body.dark .h-card.lit .hc-code {{
+  color: var(--card-code-color-dark, #e2e8f0);
 }}
 
 .h-card.dimmed .hc-code {{
@@ -11923,6 +12048,18 @@ body.dark .hc-status-pill.active {{
   border-color: rgba(5, 150, 105, 0.4);
 }}
 
+.hc-status-pill.ready {{
+  background: rgba(100, 116, 139, 0.10);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+}}
+
+body.dark .hc-status-pill.ready {{
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.28);
+}}
+
 .hc-status-pill.locked {{
   background: rgba(100, 116, 139, 0.12);
   color: var(--card-dim-text);
@@ -11933,7 +12070,7 @@ body.dark .hc-status-pill.active {{
   font-size: 10.5px;
   color: var(--text-sub);
   line-height: 1.38;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -11947,16 +12084,21 @@ body.dark .hc-status-pill.active {{
 .hc-kpi-row {{
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 0;
   background: var(--kpi-pill-bg);
   border: 1px solid var(--kpi-pill-border);
   border-radius: 6px;
-  padding: 5px 8px;
-  margin-bottom: 9px;
+  padding: 5px 6px;
+  margin-bottom: 8px;
 }}
 
 .hc-kpi-cell {{
   text-align: center;
+  padding: 0 6px;
+}}
+
+.hc-kpi-cell + .hc-kpi-cell {{
+  border-inline-start: 1px solid var(--kpi-pill-border);
 }}
 
 .hc-kpi-num {{
@@ -11985,7 +12127,7 @@ body.dark .hc-status-pill.active {{
 
 .btn-enter-workspace {{
   width: 100%;
-  padding: 8px 12px;
+  padding: 7px 11px;
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 800;
@@ -12006,14 +12148,16 @@ body.dark .hc-status-pill.active {{
   background: var(--btn-enter-bg);
   border: var(--btn-enter-border);
   color: var(--btn-enter-text);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }}
 
-.h-card.lit:hover .btn-enter-workspace {{
+.h-card.lit:hover .btn-enter-workspace,
+.h-card.lit:focus-visible .btn-enter-workspace,
+.h-card.lit .btn-enter-workspace:focus-visible {{
   background: var(--btn-enter-hover-bg) !important;
   border: var(--btn-enter-hover-border) !important;
   color: var(--btn-enter-hover-text) !important;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3) !important;
+  box-shadow: var(--btn-enter-hover-shadow, 0 6px 16px -2px rgba(15, 29, 46, 0.28)) !important;
 }}
 
 .h-card.dimmed .btn-enter-workspace {{
@@ -12218,9 +12362,17 @@ body.dark .hc-status-pill.active {{
         <h1>{t("hub.headline_title", norm)}</h1>
         <p>{t("hub.headline_sub", norm)}</p>
       </div>
-      <div class="hub-legend">
-        <span class="legend-lit">{t("hub.legend_active", norm)}</span>
-        <span class="legend-dim">{t("hub.legend_restricted", norm)}</span>
+      <div class="hub-headline-actions">
+        <div class="hub-summary-pill" id="hub-summary-pill">
+          <span class="hub-summary-dot"></span>
+          <span><strong class="bidi-ltr">{total_workspaces}</strong> {t("hub.summary_workspaces", norm)}</span>
+          <span class="hub-summary-sep">&bull;</span>
+          <span><strong class="bidi-ltr">{total_records:,}</strong> {t("hub.summary_records", norm)}</span>
+        </div>
+        <div class="hub-legend">
+          <span class="legend-lit">{t("hub.legend_active", norm)}</span>
+          <span class="legend-dim">{t("hub.legend_restricted", norm)}</span>
+        </div>
       </div>
     </div>
 
