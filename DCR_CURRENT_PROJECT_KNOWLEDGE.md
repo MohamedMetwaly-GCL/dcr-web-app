@@ -2,8 +2,20 @@
 
 **Repository:** `D:\DCR-dev` (`main` ahead of `D:\DCR` and `origin/main` pending release)  
 **Active Local Branch:** `main`  
-**Latest Merged Milestone Commit:** `5e52fb9` (merged `feat/admin-panel-ux-overhaul` `4e3dec8` into `main`)  
-**Release / Deployment Status:** `main` updated in `D:\DCR-dev` (Audit Log UI polish + `AGENTS.md` and Drive exact filenames & hardened RBAC bulk-zip deployed at `2b99789`; Admin Panel 3-tab UX overhaul merged at `5e52fb9`, awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+**Latest Merged Milestone Commit:** `d57708d` (merged `chore/ip-attribution-standardization` `5cf8d56` into `main`)  
+**Release / Deployment Status:** `main` updated in `D:\DCR-dev` (Audit Log UI polish + `AGENTS.md` and Drive exact filenames & hardened RBAC bulk-zip deployed at `2b99789`; Admin Panel 3-tab UX overhaul merged at `5e52fb9` and `DCR-IP-02` attribution & system info standardization merged at `d57708d`, awaiting user authorization before syncing to `D:\DCR` and deploying to Railway).
+
+---
+
+## Completed Milestone: DCR-IP-02 — Attribution & System Information Standardization (`chore/ip-attribution-standardization`, `5b9d830` & `5cf8d56` → `d57708d`, pending Railway release)
+- **Dynamic Version Rendering (`app.py`, `html_render.py`, `i18n.py`):**
+  - Kept `APP_VERSION = "2.4.9"` (`BUILD_ID = "20261111-security-hardening"`) in `app.py` as the single source of truth and exposed it via `set_app_version()` / `get_app_version()` without circular imports.
+  - Replaced hardcoded `v2` on Login Page and `v1.0.0` in `about.release_badge` with dynamic `v2.4.9` (`v2.4.9 — Enterprise Release` EN / `v2.4.9 — الإصدار المؤسسي` AR).
+- **Standardized Attribution & Footers (`html_render.py`, `i18n.py`):**
+  - Standardized EN/AR footer attribution (`Designed & Developed by Mohamed Metwaly` / `تصميم وتطوير: محمد متولي`) across Login Page, Main Hub right footer (preserving left corporate footer), `_global_footer_html` (including ENG, HSE, and Generic Workspace dashboards), and Register status bar `#sbar-center`.
+- **About System Modal & Spacing Polish (`html_render.py`, `i18n.py`, `print_transcript.py`):**
+  - Updated `about.purpose_body` (8-department enterprise scope) and `about.tech_frontend_val` (`Vanilla JavaScript, CSS & Chart.js`), and split credits into **Original Concept & Development** (`Mohamed Metwaly`) and **Corporate Adoption & Operations** (`Gas Chill — A Valmore Holding Company`).
+  - Tightened `#about-modal` spacing (`max-width: 620px`) for zero desktop vertical scrollbars while preserving responsive mobile scrolling and LTR/RTL parity; replaced hardcoded local path in `print_transcript.py` with CLI/env fallback.
 
 ---
 
