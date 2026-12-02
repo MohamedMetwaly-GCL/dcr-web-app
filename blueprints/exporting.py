@@ -2791,6 +2791,19 @@ def api_export_count(pid):
         return jsonify(ok=False, count=0, error=str(e)), 500
 
 
+_EXCEL_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _sanitize_excel_cell(val):
+    """Neutralize Excel formula injection on string cells starting with dangerous characters."""
+    if not isinstance(val, str):
+        return val
+    stripped = val.lstrip(" \n\v\f")
+    if stripped.startswith(_EXCEL_FORMULA_PREFIXES):
+        return f"'{val}"
+    return val
+
+
 @exporting_bp.route("/api/export_period_activity", methods=["GET"])
 def api_export_period_activity():
     """Export cross-register period activity to an Excel (.xlsx) workbook under strict RBAC."""
@@ -2874,7 +2887,7 @@ def api_export_period_activity():
         c1.fill = fill("EEF2F7")
         c1.border = thin_border
         ws_sum.merge_cells(start_row=idx, start_column=2, end_row=idx, end_column=6)
-        c2 = ws_sum.cell(row=idx, column=2, value=val)
+        c2 = ws_sum.cell(row=idx, column=2, value=_sanitize_excel_cell(val))
         c2.font = Font(name="Arial", size=10, color="0F172A")
         for col_i in range(2, 7):
             ws_sum.cell(row=idx, column=col_i).border = thin_border
@@ -2922,7 +2935,7 @@ def api_export_period_activity():
         ]
         bg = ALT if (r_idx % 2 == 1) else WHITE
         for ci, val in enumerate(vals, start=1):
-            c = ws_sum.cell(row=r_idx, column=ci, value=val)
+            c = ws_sum.cell(row=r_idx, column=ci, value=_sanitize_excel_cell(val))
             c.font = Font(name="Arial", size=10, bold=(ci in (1, 6)), color="0F172A")
             c.fill = fill(bg)
             c.border = thin_border
@@ -2986,7 +2999,7 @@ def api_export_period_activity():
         subj_col_idx = det_headers.index("Subject / Description") + 1
         bg = ALT if (row_num % 2 == 1) else WHITE
         for ci, val in enumerate(row_vals, start=1):
-            c = ws_det.cell(row=row_num, column=ci, value=val)
+            c = ws_det.cell(row=row_num, column=ci, value=_sanitize_excel_cell(val))
             c.border = thin_border
             if ci == ev_col_idx:
                 c.fill = fill(ev_bg)

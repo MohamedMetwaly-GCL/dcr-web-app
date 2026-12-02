@@ -479,6 +479,8 @@ def _extract_date_range_from_text(text: str, today: datetime.date = None) -> dic
         return {}
     ref_today = today or datetime.date.today()
     norm_txt = str(text).translate(_AR_DIGITS_TRANS).strip()
+    # Strip alphanumeric document-code tokens (e.g. SUB-2024-12-001, DWG-2026-11-05) so embedded digits are not parsed as dates
+    norm_txt = re.sub(r"(?<![A-Za-z0-9_/-])[A-Za-z]{1,10}(?:[-/]\d+){2,}[A-Za-z0-9-]*(?![A-Za-z0-9_/-])", " ", norm_txt)
     low = norm_txt.lower()
 
     def _month_bounds(year: int, month: int) -> dict:
@@ -522,7 +524,7 @@ def _extract_date_range_from_text(text: str, today: datetime.date = None) -> dic
         year = int(m_num.group(2)) if m_num.group(2) else _infer_year(month)
         return _month_bounds(year, month)
 
-    m_ym = re.search(r"\b(20\d{2})[-/](1[0-2]|0?[1-9])\b", low)
+    m_ym = re.search(r"(?<![A-Za-z0-9_/-])(20\d{2})[-/](1[0-2]|0?[1-9])(?![A-Za-z0-9_/-])", low)
     if m_ym:
         return _month_bounds(int(m_ym.group(1)), int(m_ym.group(2)))
 
@@ -537,6 +539,13 @@ def _extract_date_range_from_text(text: str, today: datetime.date = None) -> dic
 
     # 5. English month names / abbreviations (strict word boundary to avoid 'summary' -> 'mar'/'may')
     for m_name, m_num_val in _EN_MONTHS.items():
+        if m_name == "may":
+            may_match = re.search(
+                r"(?:\b(?:in|during|for|month\s+of)\s+may\b|\bmay\s+month\b|\bmay[\s,/-]*20\d{2}\b|\b20\d{2}[\s,/-]*may\b)",
+                low,
+            )
+            if not may_match:
+                continue
         if re.search(r"\b" + re.escape(m_name) + r"\b", low):
             yr_m = re.search(r"\b" + re.escape(m_name) + r"\b[\s,]*(20\d{2})\b", low)
             if not yr_m:
@@ -792,6 +801,8 @@ def execute_tool_call(fn_name: str, fn_args: dict, allowed_project_ids: list, do
 
     # CRITICAL SECURITY BOUNDARY: Forced injection of user's authorized projects & doc types
     safe_args = dict(fn_args or {})
+    safe_args.pop("doc_type_scope", None)
+    safe_args.pop("limit", None)
     safe_args["allowed_project_ids"] = allowed_project_ids
     if doc_type_scope is not None:
         safe_args["doc_type_scope"] = doc_type_scope

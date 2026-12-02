@@ -967,7 +967,7 @@ def search_submittals(
     d_from_filter = parse_any_date(date_from) if date_from else None
     d_to_filter = parse_any_date(date_to) if date_to else None
     has_date_filter = bool(d_from_filter or d_to_filter)
-    raw_limit = max(fetch_limit * 10, 300) if has_date_filter else (fetch_limit * 3 if latest_revision_only else fetch_limit)
+    raw_limit = 10000 if has_date_filter else (fetch_limit * 3 if latest_revision_only else fetch_limit)
 
     sql = f"""
         SELECT 

@@ -8386,6 +8386,37 @@ function _paT(k, v, fb) {
   return (res && res !== k) ? res : (fb || k);
 }
 
+function _paToast(msg, type) {
+  if (typeof toast === 'function') toast(msg, type || 'er');
+  else if (typeof showToast === 'function') showToast(msg, type || 'er');
+  else alert(msg);
+}
+
+function _paExtractErrorMsg(err, fallback) {
+  const raw = (err && err.message) ? String(err.message) : String(err || '');
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.error) return String(parsed.error);
+    } catch (_) {}
+    if (!raw.startsWith('{')) return raw;
+  }
+  return fallback || _paT('pa.error', null, 'Failed to load period activity.');
+}
+
+function _paValidateDateRange() {
+  paInitDefaults();
+  const fromEl = document.getElementById('pa-from');
+  const toEl = document.getElementById('pa-to');
+  const dFrom = fromEl ? String(fromEl.value || '').trim() : '';
+  const dTo = toEl ? String(toEl.value || '').trim() : '';
+  if (dFrom && dTo && dFrom > dTo) {
+    _paToast(_paT('pa.invalid_date_range', null, 'From date must be on or before To date.'), 'er');
+    return false;
+  }
+  return true;
+}
+
 function _paFmtDateLocal(dt) {
   const y = dt.getFullYear();
   const m = String(dt.getMonth() + 1).padStart(2, '0');
@@ -8472,7 +8503,7 @@ function _paBuildQuery(includeRegisterFilter) {
 }
 
 async function loadPeriodActivity() {
-  paInitDefaults();
+  if (!_paValidateDateRange()) return;
   const tbody = document.getElementById('pa-tbody');
   if (tbody) {
     tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--mu);">' + escHtml(_paT('pa.loading', null, 'Loading period activity...')) + '</td></tr>';
@@ -8483,6 +8514,7 @@ async function loadPeriodActivity() {
     if (!res || res.error) {
       const msg = (res && res.error) ? res.error : _paT('pa.error', null, 'Failed to load period activity.');
       if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#ef4444;">' + escHtml(msg) + '</td></tr>';
+      _paToast(msg, 'er');
       return;
     }
     _PA_DATA = res;
@@ -8503,9 +8535,11 @@ async function loadPeriodActivity() {
     paRenderRegisterPills();
     paRenderTable();
   } catch (e) {
+    const msg = _paExtractErrorMsg(e, _paT('pa.error', null, 'Failed to load period activity.'));
     if (tbody) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#ef4444;">' + escHtml(_paT('pa.error', null, 'Failed to load period activity.')) + '</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#ef4444;">' + escHtml(msg) + '</td></tr>';
     }
+    _paToast(msg, 'er');
   }
 }
 
@@ -8575,7 +8609,9 @@ function paRenderTable() {
         evLbl = _paT('pa.ev_both', null, 'Both');
       }
       const stDisplay = typeof window.tStatus === 'function' ? window.tStatus(it.status || '') : (it.status || '—');
-      const regStyle = it.dt_color ? ' style="background:' + escHtml(it.dt_color) + '22;color:' + escHtml(it.dt_color) + ';"' : '';
+      const rawColor = String(it.dt_color || '').trim();
+      const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(rawColor) ? rawColor : '#64748b';
+      const regStyle = rawColor ? ' style="background:' + safeColor + '22;color:' + safeColor + ';"' : '';
       bodyHtml += '<tr>';
       if (isAll) {
         const pDisp = it.project_code ? (it.project_code + (it.project_name && it.project_name !== it.project_code ? ' — ' + it.project_name : '')) : (it.project_name || it.project_id || '—');
@@ -8602,9 +8638,47 @@ function paRenderTable() {
   }
 }
 
-function paExportExcel() {
+async function paExportExcel() {
+  if (!_paValidateDateRange()) return;
   const qs = _paBuildQuery(true);
-  window.location.href = '/api/export_period_activity?' + qs.toString();
+  const url = '/api/export_period_activity?' + qs.toString();
+  try {
+    const resp = await fetch(url, { credentials: 'include', cache: 'no-store' });
+    if (!resp.ok) {
+      let msg = _paT('pa.export_error', null, 'Failed to export period activity.');
+      const ct = (resp.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const j = await resp.json().catch(() => null);
+        if (j && j.error) msg = String(j.error);
+      } else {
+        const txt = await resp.text().catch(() => '');
+        if (txt) {
+          try {
+            const j = JSON.parse(txt);
+            if (j && j.error) msg = String(j.error);
+          } catch (_) {
+            msg = txt;
+          }
+        }
+      }
+      _paToast(msg, 'er');
+      return;
+    }
+    const blob = await resp.blob();
+    const disp = resp.headers.get('Content-Disposition') || '';
+    const mFn = disp.match(/filename\\*?=(?:UTF-8''|")?([^";\\n]+)/i);
+    const fname = mFn ? decodeURIComponent(mFn[1].replace(/"/g, '').trim()) : 'Period_Activity.xlsx';
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+  } catch (e) {
+    _paToast(_paExtractErrorMsg(e, _paT('pa.export_error', null, 'Failed to export period activity.')), 'er');
+  }
 }
 
 function paPrint() {

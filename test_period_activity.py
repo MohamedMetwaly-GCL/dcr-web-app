@@ -433,6 +433,154 @@ class TestAIAssistantPeriodSupport(unittest.TestCase):
         # Word boundary safety: "summary" must NOT match "mar" or "may"
         self.assertEqual(ai._extract_date_range_from_text("Give me overall project summary for CFC", today=ref), {})
 
+        # M1: Document codes with embedded YYYY-MM / YYYY-MM-DD and modal verb "may" must NOT match
+        self.assertEqual(ai._extract_date_range_from_text("SUB-2024-12-001 status", today=ref), {})
+        self.assertEqual(ai._extract_date_range_from_text("DWG-2026-11-05", today=ref), {})
+        self.assertEqual(ai._extract_date_range_from_text("what may be overdue", today=ref), {})
+
+        # M1: Explicit temporal "may" phrases and Arabic numeric month still parse accurately
+        r_in_may = ai._extract_date_range_from_text("in may 2026", today=ref)
+        self.assertEqual(r_in_may["date_from"], "2026-05-01")
+        self.assertEqual(r_in_may["date_to"], "2026-05-31")
+
+        r_may_yr = ai._extract_date_range_from_text("2026 may", today=ref)
+        self.assertEqual(r_may_yr["date_from"], "2026-05-01")
+
+        r_during_may = ai._extract_date_range_from_text("activity during may", today=ref)
+        self.assertEqual(r_during_may["date_from"], "2026-05-01")
+
+        r_ar_11 = ai._extract_date_range_from_text("شهر 11", today=ref)
+        self.assertEqual(r_ar_11["date_from"], "2026-11-01")
+        self.assertEqual(r_ar_11["date_to"], "2026-11-30")
+
+    def test_execute_tool_call_strips_model_doc_type_scope_and_limit(self):
+        captured = {}
+
+        def _fake_search(**kwargs):
+            captured.update(kwargs)
+            return {"count": 0, "records": []}
+
+        with patch.object(ai_tools, "search_submittals", side_effect=_fake_search):
+            ai.execute_tool_call(
+                "search_submittals",
+                {"project_code": "CFC", "doc_type_scope": {"PEM-058": ["ALL"]}, "limit": 99999},
+                allowed_project_ids=["PEM-058"],
+                doc_type_scope=None,
+            )
+        self.assertEqual(captured["allowed_project_ids"], ["PEM-058"])
+        self.assertNotIn("doc_type_scope", captured)
+        self.assertNotIn("limit", captured)
+
+    def test_search_submittals_date_filter_ignores_300_row_cap(self):
+        # Build 350 non-matching rows (Oct 2026) + 1 matching row (Nov 2026) at the end
+        non_matching = [
+            {
+                "id": f"nm-{i}",
+                "project_id": "PEM-058",
+                "dt_id": "MS",
+                "doc_type": "MS",
+                "doc_no": f"MS-{i:03d}",
+                "title": f"Old Item {i}",
+                "status": "Approved",
+                "doc_date": "2026-10-01",
+                "brand": "",
+                "discipline": "",
+                "trade": "",
+                "sub_trade": "",
+                "description": "",
+                "raw_pr_details": "",
+                "_raw_data": {"docNo": f"MS-{i:03d}", "issuedDate": "2026-10-01", "status": "Approved"},
+            }
+            for i in range(350)
+        ]
+        matching = {
+            "id": "m-351",
+            "project_id": "PEM-058",
+            "dt_id": "MS",
+            "doc_type": "MS",
+            "doc_no": "MS-351",
+            "title": "Target Nov Item",
+            "status": "Under Review",
+            "doc_date": "2026-11-15",
+            "brand": "",
+            "discipline": "",
+            "trade": "",
+            "sub_trade": "",
+            "description": "",
+            "raw_pr_details": "",
+            "_raw_data": {"docNo": "MS-351", "issuedDate": "2026-11-15", "status": "Under Review"},
+        }
+        all_rows = non_matching + [matching]
+        seen_sql_limits = []
+
+        def _fake_db_q(sql, params=None):
+            if "FROM records r" in sql and params:
+                seen_sql_limits.append(params[-1])
+                return list(all_rows[: int(params[-1])])
+            return []
+
+        with (
+            patch("blueprints.ai_tools.db.q", side_effect=_fake_db_q),
+            patch("blueprints.ai_tools.db.get_projects", side_effect=_mock_get_projects),
+            patch("blueprints.ai_tools.db.resolve_project_identifiers", side_effect=lambda ids: list(ids)),
+            patch("blueprints.ai_tools._resolve_project_aliases", return_value=["PEM-058"]),
+            patch("blueprints.ai_tools._resolve_target_projects", return_value=[SAMPLE_PROJECTS[0]]),
+        ):
+            res = ai_tools.search_submittals(
+                allowed_project_ids=["PEM-058"],
+                project_code="PEM-058",
+                date_from="2026-11-01",
+                date_to="2026-11-30",
+                limit=10,
+            )
+        self.assertTrue(seen_sql_limits and seen_sql_limits[0] >= 10000)
+        self.assertEqual(res["count"], 1)
+        self.assertEqual(res["records"][0]["doc_no"], "MS-351")
+
+    def test_excel_export_sanitizes_formula_injection(self):
+        user = {"username": "eng_user", "role": "superadmin", "workspace_id": "ENG"}
+        malicious_data = {
+            "summary": {"total_unique": 4, "submitted_count": 4, "replied_count": 0, "both_count": 0},
+            "by_register": [
+                {"dt_id": "MS", "dt_code": "=CMD()", "dt_name": "+SUM(1,2)", "submitted_count": 4, "replied_count": 0, "both_count": 0, "total_unique": 4}
+            ],
+            "items": [
+                {"project_id": "PEM-058", "project_code": "=1+1", "project_name": "Proj", "dt_id": "MS", "dt_code": "MS", "doc_no": "=1+1", "title": "+2+2", "event_type": "submitted", "submitted_date": "2026-11-05", "replied_date": "", "status": "-3+3"},
+                {"project_id": "PEM-058", "project_code": "PEM-058", "project_name": "Proj", "dt_id": "MS", "dt_code": "MS", "doc_no": "@SUM(A1)", "title": "  =HYPERLINK(\"http://x\")", "event_type": "submitted", "submitted_date": "2026-11-06", "replied_date": "", "status": "\t=1"},
+            ],
+        }
+        with (
+            patch("app.current_user", return_value=user),
+            patch("app.can_view_project", return_value=True),
+            patch("blueprints.exporting.current_user", return_value=user),
+            patch("blueprints.summary.current_user", return_value=user),
+            patch("blueprints.summary.can_view_project", return_value=True),
+            patch("blueprints.summary._resolve_project", return_value=SAMPLE_PROJECTS[0]),
+            patch("blueprints.summary.get_allowed_project_ids", return_value=["PEM-058"]),
+            patch("blueprints.summary.filter_allowed_doc_types", side_effect=lambda pid, dts, user=None: dts),
+            patch("db.get_doc_types", side_effect=_mock_get_doc_types),
+            patch("db.get_project", return_value={"id": "PEM-058", "code": "=EVIL", "name": "Test"}),
+            patch("db.get_project_period_activity", return_value=malicious_data),
+            patch("db.log_action"),
+        ):
+            resp = app.test_client().get("/api/export_period_activity?project_id=PEM-058&date_from=2026-11-01&date_to=2026-11-30")
+        self.assertEqual(resp.status_code, 200)
+        wb = openpyxl.load_workbook(io.BytesIO(resp.data))
+        ws_sum = wb["Summary"]
+        self.assertEqual(ws_sum["B2"].value, "'=EVIL - Test")
+        self.assertEqual(ws_sum["A11"].value, "'=CMD()")
+        self.assertEqual(ws_sum["B11"].value, "'+SUM(1,2)")
+        self.assertEqual(ws_sum["C11"].value, 4)
+
+        ws_det = wb["Activity Details"]
+        self.assertEqual(ws_det["A2"].value, 1)
+        self.assertEqual(ws_det["C2"].value, "'=1+1")
+        self.assertEqual(ws_det["D2"].value, "'+2+2")
+        self.assertEqual(ws_det["H2"].value, "'-3+3")
+        self.assertEqual(ws_det["C3"].value, "'@SUM(A1)")
+        self.assertEqual(ws_det["D3"].value, "'  =HYPERLINK(\"http://x\")")
+        self.assertEqual(ws_det["H3"].value, "'\t=1")
+
     def test_deterministic_fallback_routes_cfc_month_11_to_period_report(self):
         with (
             patch("db.q", side_effect=_mock_db_q),
