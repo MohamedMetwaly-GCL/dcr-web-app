@@ -6,6 +6,8 @@ they have explicit permission to view.
 Security Boundary: `allowed_project_ids` is NEVER exposed to the LLM; it is strictly
 injected on the backend into tool invocations.
 """
+import calendar
+import datetime
 import logging
 import os
 import re
@@ -18,6 +20,7 @@ from google.genai import types
 import db
 from auth import current_user, can_view_project, get_allowed_project_ids, _resolve_project, get_user_doc_type_scope
 from blueprints import ai_tools
+from utils import parse_any_date
 
 ai_bp = Blueprint("ai", __name__)
 logger = logging.getLogger(__name__)
@@ -31,7 +34,7 @@ def get_db_connection():
 SYSTEM_INSTRUCTION = (
     "You are the DCR Engineering AI Assistant for Gas Chill contracting projects. "
     "You assist engineers, project managers, and directors by querying project registers "
-    "using the provided tools: search_submittals, get_project_summary, get_noc_financials, "
+    "using the provided tools: search_submittals, get_project_summary, get_period_activity_report, get_noc_financials, "
     "get_overdue_submittals, and get_document_history.\n\n"
     "Document types in the register include:\n"
     "- 'PR': Purchase Requisition / Procurement Tracking (طلبات الشراء / أوامر الشراء والتوريد ومتابعة المشتريات).\n"
@@ -47,7 +50,9 @@ SYSTEM_INSTRUCTION = (
     "Guidelines:\n"
     "1. When the user asks about specific submittals, materials, PRs/procurement, equipment (valves, pumps, chillers, cables, pipes, etc.), "
     "disciplines (Architecture, Electrical, Mechanical, Civil, Structural), or document types, always call search_submittals.\n"
-    "2. When the user asks about KPIs, overall project totals, or register summary, call get_project_summary.\n"
+    "2. When the user asks about KPIs, overall project totals, or register summary, call get_project_summary. "
+    "When the user asks for documents, reports, or activity within a specific month or date range (e.g. 'شهر 11', 'November', 'last month', '2026-11-01 to 2026-11-30'), "
+    "call get_period_activity_report (or pass date_from/date_to to search_submittals/get_project_summary when filtering a specific equipment/doc_type).\n"
     "3. When the user asks about costs, variations, or NOC totals, call get_noc_financials. "
     "CRITICAL RULES FOR NOC QUERIES: If the query spans multiple projects (or all projects), "
     "you MUST display a structured Markdown table breaking down metrics for EACH project individually (from the 'by_project' list in tool result) "
@@ -115,7 +120,7 @@ HSE_COMPLIANCE_GUIDANCE = (
 HSE_SYSTEM_INSTRUCTION = (
     "You are the DCR Health, Safety & Environment (HSE) AI Assistant for Gas Chill contracting & site safety teams.\n"
     "You assist HSE managers and safety officers strictly within their authorized HSE sites using the tools: "
-    "get_hse_kpis, search_hse_records, and get_expiring_permits_and_equipment.\n\n"
+    "get_hse_kpis, search_hse_records, get_expiring_permits_and_equipment, and get_period_activity_report.\n\n"
     "HSE Registers include: PTW (Permit to Work), OBS (Safety Observations), INC (Incidents & First Aid: FAC/MTC/LTI), "
     "SVP (Safety Violations & Penalties), TBT (Toolbox Talks), FEI (Fire & Equipment Inspections), JSA (Job Safety Analysis), "
     "CEV (Contractor Evaluations), EVAC (Evacuation Drills), MHR (Man-Hours), WKR (Worker Register).\n\n"
@@ -168,6 +173,14 @@ search_submittals_declaration = types.FunctionDeclaration(
                 type=types.Type.STRING,
                 description="Filter by approval status: 'approved' (Approved / Status A / Status B / Approved As Noted), 'pending' (Under Review / Submitted), 'rejected' (Revise & Resubmit / Rejected).",
             ),
+            "date_from": types.Schema(
+                type=types.Type.STRING,
+                description="Optional start date filter in YYYY-MM-DD format (inclusive).",
+            ),
+            "date_to": types.Schema(
+                type=types.Type.STRING,
+                description="Optional end date filter in YYYY-MM-DD format (inclusive).",
+            ),
             "latest_revision_only": types.Schema(
                 type=types.Type.BOOLEAN,
                 description="Whether to keep only the latest revision of each document (REV 01 replaces REV 00). Defaults to True.",
@@ -193,7 +206,45 @@ get_project_summary_declaration = types.FunctionDeclaration(
                 type=types.Type.STRING,
                 description="Project code or alias (e.g. 'PEM-058', 'CFC', '24CP01', 'EKH', 'PEM-064', 'Suez', 'PEM-065', 'PEM-066', 'Eastmain', 'PEM-067', 'ANOPC', 'PEM-068', 'Four Season'). Pass None or omit to summarize across all accessible projects or registers. Do not carry over prior project codes for global summaries.",
             ),
+            "date_from": types.Schema(
+                type=types.Type.STRING,
+                description="Optional start date (YYYY-MM-DD) for period-scoped summary.",
+            ),
+            "date_to": types.Schema(
+                type=types.Type.STRING,
+                description="Optional end date (YYYY-MM-DD) for period-scoped summary.",
+            ),
         },
+    ),
+)
+
+get_period_activity_report_declaration = types.FunctionDeclaration(
+    name="get_period_activity_report",
+    description=(
+        "Retrieves a cross-register Period Activity Report (submitted/issued vs. replied/received documents "
+        "without double-counting) for a specific project or all authorized projects within a month or date range."
+    ),
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "project_code": types.Schema(
+                type=types.Type.STRING,
+                description="Project code or alias (e.g. 'PEM-058', 'CFC', '24CP01', 'EKH', 'Eastmain'). Omit or pass None for all authorized projects.",
+            ),
+            "date_from": types.Schema(
+                type=types.Type.STRING,
+                description="Start date in YYYY-MM-DD format (inclusive).",
+            ),
+            "date_to": types.Schema(
+                type=types.Type.STRING,
+                description="End date in YYYY-MM-DD format (inclusive).",
+            ),
+            "activity_scope": types.Schema(
+                type=types.Type.STRING,
+                description="Filter activity type: 'all' (default), 'submitted' (issued/submitted in range), or 'replied' (replied/received in range).",
+            ),
+        },
+        required=["date_from", "date_to"],
     ),
 )
 
@@ -318,6 +369,7 @@ DCR_TOOL = types.Tool(
     function_declarations=[
         search_submittals_declaration,
         get_project_summary_declaration,
+        get_period_activity_report_declaration,
         get_noc_financials_declaration,
         get_overdue_submittals_declaration,
         get_document_history_declaration,
@@ -329,12 +381,14 @@ DCR_HSE_TOOL = types.Tool(
         get_hse_kpis_declaration,
         search_hse_records_declaration,
         get_expiring_permits_and_equipment_declaration,
+        get_period_activity_report_declaration,
     ]
 )
 
 TOOL_REGISTRY = {
     "search_submittals": ai_tools.search_submittals,
     "get_project_summary": ai_tools.get_project_summary,
+    "get_period_activity_report": ai_tools.get_period_activity_report,
     "get_noc_financials": ai_tools.get_noc_financials,
     "get_overdue_submittals": ai_tools.get_overdue_submittals,
     "get_document_history": ai_tools.get_document_history,
@@ -389,6 +443,117 @@ def is_follow_up_prompt(prompt: str) -> bool:
             if re.search(r"\b" + re.escape(alias) + r"\b", p) or alias in p or alias_norm in p_norm:
                 return True
     return False
+
+
+_AR_DIGITS_TRANS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+_AR_MONTHS = {
+    "يناير": 1, "فبراير": 2, "مارس": 3,
+    "ابريل": 4, "أبريل": 4, "إبريل": 4,
+    "مايو": 5, "يونيو": 6, "يونية": 6,
+    "يوليو": 7, "يولية": 7, "اغسطس": 8, "أغسطس": 8,
+    "سبتمبر": 9, "اكتوبر": 10, "أكتوبر": 10,
+    "نوفمبر": 11, "ديسمبر": 12,
+}
+
+_EN_MONTHS = {
+    "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3,
+    "april": 4, "apr": 4, "may": 5, "june": 6, "jun": 6, "july": 7, "jul": 7,
+    "august": 8, "aug": 8, "september": 9, "sept": 9, "sep": 9,
+    "october": 10, "oct": 10, "november": 11, "nov": 11, "december": 12, "dec": 12,
+}
+
+_MONTH_NAMES_EN = {
+    1: "January", 2: "February", 3: "March", 4: "April", 5: "May", 6: "June",
+    7: "July", 8: "August", 9: "September", 10: "October", 11: "November", 12: "December",
+}
+_MONTH_NAMES_AR = {
+    1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
+    7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر",
+}
+
+
+def _extract_date_range_from_text(text: str, today: datetime.date = None) -> dict:
+    """Extract explicit date ranges, numeric/named months (AR/EN), or relative month phrases."""
+    if not text:
+        return {}
+    ref_today = today or datetime.date.today()
+    norm_txt = str(text).translate(_AR_DIGITS_TRANS).strip()
+    # Strip alphanumeric document-code tokens (e.g. SUB-2024-12-001, DWG-2026-11-05) so embedded digits are not parsed as dates
+    norm_txt = re.sub(r"(?<![A-Za-z0-9_/-])[A-Za-z]{1,10}(?:[-/]\d+){2,}[A-Za-z0-9-]*(?![A-Za-z0-9_/-])", " ", norm_txt)
+    low = norm_txt.lower()
+
+    def _month_bounds(year: int, month: int) -> dict:
+        last_day = calendar.monthrange(year, month)[1]
+        d_from = datetime.date(year, month, 1)
+        d_to = datetime.date(year, month, last_day)
+        return {
+            "date_from": d_from.isoformat(),
+            "date_to": d_to.isoformat(),
+            "period_label_en": f"{_MONTH_NAMES_EN[month]} {year}",
+            "period_label_ar": f"شهر {month} ({_MONTH_NAMES_AR[month]}) {year}",
+        }
+
+    def _infer_year(month: int) -> int:
+        return ref_today.year if month <= ref_today.month else (ref_today.year - 1)
+
+    # 1. Explicit two-date range (YYYY-MM-DD or DD/MM/YYYY or DD-MM-YYYY)
+    date_tokens = re.findall(r"\b(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})\b", norm_txt)
+    parsed_dates = [dt for dt in (parse_any_date(tok) for tok in date_tokens) if dt is not None]
+    if len(parsed_dates) >= 2:
+        d_from, d_to = min(parsed_dates[0], parsed_dates[1]), max(parsed_dates[0], parsed_dates[1])
+        return {
+            "date_from": d_from.isoformat(),
+            "date_to": d_to.isoformat(),
+            "period_label_en": f"{d_from.isoformat()} to {d_to.isoformat()}",
+            "period_label_ar": f"من {d_from.isoformat()} إلى {d_to.isoformat()}",
+        }
+
+    # 2. Relative phrases ("last month" / "this month")
+    if any(p in low for p in ("الشهر الماضي", "الشهر اللي فات", "الشهر السابق", "last month", "previous month")):
+        y = ref_today.year if ref_today.month > 1 else (ref_today.year - 1)
+        m = ref_today.month - 1 if ref_today.month > 1 else 12
+        return _month_bounds(y, m)
+    if any(p in low for p in ("هذا الشهر", "الشهر الحالي", "الشهر ده", "this month", "current month")):
+        return _month_bounds(ref_today.year, ref_today.month)
+
+    # 3. Numeric month ("شهر 11", "شهر 11 2026", "month 11", "2026-11")
+    m_num = re.search(r"(?:شهر|month)\s*(1[0-2]|0?[1-9])(?:\s*(?:لسنة|سنة|عام|/|-|,|in)?\s*(20\d{2}))?(?!\d)", low)
+    if m_num:
+        month = int(m_num.group(1))
+        year = int(m_num.group(2)) if m_num.group(2) else _infer_year(month)
+        return _month_bounds(year, month)
+
+    m_ym = re.search(r"(?<![A-Za-z0-9_/-])(20\d{2})[-/](1[0-2]|0?[1-9])(?![A-Za-z0-9_/-])", low)
+    if m_ym:
+        return _month_bounds(int(m_ym.group(1)), int(m_ym.group(2)))
+
+    # 4. Arabic month names
+    for m_name, m_num_val in _AR_MONTHS.items():
+        if re.search(r"(?:^|\s|[^\w])" + re.escape(m_name) + r"(?:$|\s|[^\w])", low):
+            yr_m = re.search(re.escape(m_name) + r"\s*(?:لسنة|سنة|عام)?\s*(20\d{2})", low)
+            if not yr_m:
+                yr_m = re.search(r"\b(20\d{2})\b", low)
+            year = int(yr_m.group(1)) if yr_m else _infer_year(m_num_val)
+            return _month_bounds(year, m_num_val)
+
+    # 5. English month names / abbreviations (strict word boundary to avoid 'summary' -> 'mar'/'may')
+    for m_name, m_num_val in _EN_MONTHS.items():
+        if m_name == "may":
+            may_match = re.search(
+                r"(?:\b(?:in|during|for|month\s+of)\s+may\b|\bmay\s+month\b|\bmay[\s,/-]*20\d{2}\b|\b20\d{2}[\s,/-]*may\b)",
+                low,
+            )
+            if not may_match:
+                continue
+        if re.search(r"\b" + re.escape(m_name) + r"\b", low):
+            yr_m = re.search(r"\b" + re.escape(m_name) + r"\b[\s,]*(20\d{2})\b", low)
+            if not yr_m:
+                yr_m = re.search(r"\b(20\d{2})\b", low)
+            year = int(yr_m.group(1)) if yr_m else _infer_year(m_num_val)
+            return _month_bounds(year, m_num_val)
+
+    return {}
 
 
 def _extract_inquiry_intent_from_text(text: str) -> dict:
@@ -524,10 +689,17 @@ def _extract_inquiry_intent_from_text(text: str) -> dict:
     elif any(w in p_low for w in ["قيد المراجعة", "معلق", "pending", "under review"]):
         status = "pending"
 
-    # 6. Intent (NOC, Overdue, Summary)
+    # 6. Intent (NOC, Overdue, Summary, Period Activity)
     is_noc = bool(dt == "NOC" or any(w in p_low for w in ["noc", "change", "تكلفة", "cost", "مالي", "أوامر تغيير", "أمر تغيير", "مطالبات", "مطالبة"]))
     is_overdue = bool(any(w in p_low for w in ["overdue", "متأخر", "متأخرات", "تأخير", "delay"]))
     is_summary = bool(any(w in p_low for w in ["summary", "ملخص", "إحصائيات", "احصائيات", "نسب اعتماد", "نسبة اعتماد", "kpi"]))
+
+    period_info = _extract_date_range_from_text(text)
+    activity_scope = "all"
+    if any(w in p_low for w in ["الردود", "المردود", "المرد عليه", "تم الرد", "replied only", "replies only", "received only"]):
+        activity_scope = "replied"
+    elif any(w in p_low for w in ["المرسلة", "المُرسلة", "الصادرة", "submitted only", "issued only"]):
+        activity_scope = "submitted"
 
     return {
         "project_code": proj_code,
@@ -539,6 +711,11 @@ def _extract_inquiry_intent_from_text(text: str) -> dict:
         "is_overdue": is_overdue,
         "is_summary": is_summary,
         "is_same_project": is_same_project,
+        "date_from": period_info.get("date_from"),
+        "date_to": period_info.get("date_to"),
+        "period_label_en": period_info.get("period_label_en"),
+        "period_label_ar": period_info.get("period_label_ar"),
+        "activity_scope": activity_scope,
         "raw_text": text,
     }
 
@@ -560,6 +737,7 @@ def _get_last_inquiry_from_history(history: list) -> dict:
                 or parsed.get("keyword")
                 or parsed.get("doc_type")
                 or parsed.get("discipline")
+                or parsed.get("date_from")
             ):
                 return parsed
     return {}
@@ -623,6 +801,8 @@ def execute_tool_call(fn_name: str, fn_args: dict, allowed_project_ids: list, do
 
     # CRITICAL SECURITY BOUNDARY: Forced injection of user's authorized projects & doc types
     safe_args = dict(fn_args or {})
+    safe_args.pop("doc_type_scope", None)
+    safe_args.pop("limit", None)
     safe_args["allowed_project_ids"] = allowed_project_ids
     if doc_type_scope is not None:
         safe_args["doc_type_scope"] = doc_type_scope
@@ -813,6 +993,91 @@ def _call_gemini_agent(
 # ZERO-503 DETERMINISTIC FALLBACK (Pure Python Resilient Generator)
 # ─────────────────────────────────────────────────────────────
 
+def _format_period_activity_markdown(report: dict, is_english: bool, period_label: str = "") -> str:
+    """Format get_period_activity_report output as a clean bilingual Markdown report."""
+    proj_title = report.get("project_display_name") or "All Projects"
+    d_from = report.get("date_from") or ""
+    d_to = report.get("date_to") or ""
+    p_disp = period_label or f"{d_from} to {d_to}"
+    summary = report.get("summary") or {}
+    by_reg = report.get("by_register") or []
+    items = report.get("items") or []
+
+    total_u = int(summary.get("total_unique", 0))
+    sub_cnt = int(summary.get("submitted_count", 0))
+    rep_cnt = int(summary.get("replied_count", 0))
+    both_cnt = int(summary.get("both_count", 0))
+
+    if is_english:
+        header = (
+            f"### 📅 Period Activity Report for {proj_title} ({p_disp})\n\n"
+            f"- **Period:** `{d_from}` to `{d_to}`\n"
+            f"- **Total Unique Records:** **{total_u}**\n"
+            f"- **Submitted / Issued:** **{sub_cnt}** | **Replied / Received:** **{rep_cnt}** | **Both:** **{both_cnt}**\n\n"
+        )
+        if not total_u:
+            return header + "No document activity was recorded in this period."
+        reg_lines = [
+            "#### Breakdown by Register",
+            "| Register | Submitted | Replied | Both | Total Unique |",
+            "| :--- | :---: | :---: | :---: | :---: |",
+        ]
+        for r in by_reg:
+            reg_lines.append(
+                f"| `{r.get('dt_code')}` | {r.get('submitted_count', 0)} | {r.get('replied_count', 0)} | "
+                f"{r.get('both_count', 0)} | {r.get('total_unique', 0)} |"
+            )
+        item_lines = [
+            "",
+            f"#### Key Activity Items ({min(len(items), 25)} of {report.get('total_items', len(items))} shown)",
+            "| Doc No | Register | Subject | Event | Submitted | Replied | Status |",
+            "| :--- | :---: | :--- | :---: | :---: | :---: | :--- |",
+        ]
+        for it in items[:25]:
+            subj = str(it.get("title") or "—").replace("|", "-").replace("\n", " ").strip()
+            st = str(it.get("status") or "—").replace("|", "-").replace("\n", " ").strip()
+            item_lines.append(
+                f"| `{it.get('doc_no')}` | `{it.get('dt_code')}` | {subj} | {it.get('event_type')} | "
+                f"{it.get('submitted_date') or '—'} | {it.get('replied_date') or '—'} | {st} |"
+            )
+        return header + "\n".join(reg_lines + item_lines)
+
+    header = (
+        f"### 📅 تقرير حركة الفترة الزمنية لمشروع {proj_title} ({p_disp})\n\n"
+        f"- **الفترة:** من `{d_from}` إلى `{d_to}`\n"
+        f"- **إجمالي السجلات الفريدة:** **{total_u}**\n"
+        f"- **المُرسل / الصادر:** **{sub_cnt}** | **المُرد عليه / الوارد:** **{rep_cnt}** | **إرسال ورد معاً:** **{both_cnt}**\n\n"
+    )
+    if not total_u:
+        return header + "لم يتم تسجيل أي حركة مستندات خلال هذه الفترة."
+    reg_lines = [
+        "#### التفصيل حسب السجل",
+        "| السجل | مُرسل / صادر | مُرد عليه / وارد | معاً | الإجمالي الفريد |",
+        "| :--- | :---: | :---: | :---: | :---: |",
+    ]
+    for r in by_reg:
+        reg_lines.append(
+            f"| `{r.get('dt_code')}` | {r.get('submitted_count', 0)} | {r.get('replied_count', 0)} | "
+            f"{r.get('both_count', 0)} | {r.get('total_unique', 0)} |"
+        )
+    item_lines = [
+        "",
+        f"#### أبرز المستندات ({min(len(items), 25)} من أصل {report.get('total_items', len(items))})",
+        "| رقم الوثيقة | السجل | الموضوع | الحركة | تاريخ الإرسال | تاريخ الرد | الحالة |",
+        "| :--- | :---: | :--- | :---: | :---: | :---: | :--- |",
+    ]
+    ev_ar = {"submitted": "مُرسل", "replied": "مُرد عليه", "both": "مُرسل ومُرد عليه"}
+    for it in items[:25]:
+        subj = str(it.get("title") or "—").replace("|", "-").replace("\n", " ").strip()
+        st = str(it.get("status") or "—").replace("|", "-").replace("\n", " ").strip()
+        ev = ev_ar.get(str(it.get("event_type") or "").lower(), it.get("event_type") or "")
+        item_lines.append(
+            f"| `{it.get('doc_no')}` | `{it.get('dt_code')}` | {subj} | {ev} | "
+            f"{it.get('submitted_date') or '—'} | {it.get('replied_date') or '—'} | {st} |"
+        )
+    return header + "\n".join(reg_lines + item_lines)
+
+
 def _execute_hse_deterministic_fallback(
     prompt: str,
     allowed_project_ids: list,
@@ -823,6 +1088,7 @@ def _execute_hse_deterministic_fallback(
     p_low = (prompt or "").lower()
     is_english = not bool(re.search(r"[\u0600-\u06FF]", prompt or ""))
     proj_filter = active_project_id if (active_project_id and str(active_project_id).upper() != "ALL") else None
+    period_info = _extract_date_range_from_text(prompt or "")
 
     # 1. Draft Safety Violation / NCR guidance
     if any(w in p_low for w in ("ncr", "violation", "draft", "مخالفة", "عدم مطابقة", "تقرير مخالفة")):
@@ -900,7 +1166,20 @@ def _execute_hse_deterministic_fallback(
                 )
             return f"### 🛡️ HSE `{detected_code}` Records ({len(recs)} shown)\n\n" + "\n".join(lines)
 
-    # 5. Default HSE KPI summary
+    # 5. Period Activity report if a month/date-range was explicitly requested
+    if period_info.get("date_from") and period_info.get("date_to"):
+        rep = ai_tools.get_period_activity_report(
+            allowed_project_ids=allowed_project_ids,
+            project_code=proj_filter,
+            date_from=period_info["date_from"],
+            date_to=period_info["date_to"],
+            doc_type_scope=doc_type_scope,
+            limit=50,
+        )
+        p_lbl = period_info.get("period_label_en") if is_english else period_info.get("period_label_ar")
+        return _format_period_activity_markdown(rep, is_english, period_label=p_lbl or "")
+
+    # 6. Default HSE KPI summary
     k = ai_tools.get_hse_kpis(
         allowed_project_ids=allowed_project_ids,
         project_code=proj_filter,
@@ -1014,6 +1293,17 @@ def _execute_deterministic_fallback(
     if is_follow_up and not is_summary_req and not detected_keyword and not detected_dt and prev_inquiry.get("is_summary"):
         is_summary_req = True
 
+    detected_date_from = curr_parsed.get("date_from")
+    detected_date_to = curr_parsed.get("date_to")
+    period_label_en = curr_parsed.get("period_label_en")
+    period_label_ar = curr_parsed.get("period_label_ar")
+    detected_activity_scope = curr_parsed.get("activity_scope") or "all"
+    if is_follow_up and not detected_date_from and prev_inquiry.get("date_from"):
+        detected_date_from = prev_inquiry.get("date_from")
+        detected_date_to = prev_inquiry.get("date_to")
+        period_label_en = prev_inquiry.get("period_label_en")
+        period_label_ar = prev_inquiry.get("period_label_ar")
+
     is_english = not bool(re.search(r"[\u0600-\u06FF]", prompt))
 
     # ── CASE 1: NOC Financial Query ──────────────────────────
@@ -1126,11 +1416,27 @@ def _execute_deterministic_fallback(
             + "\n".join(table_rows)
         )
 
+    # ── CASE 2.5: Period Activity Report (Month / Date Range) ──
+    if detected_date_from and detected_date_to and not detected_keyword and not detected_dt and not detected_disc and not detected_status and not is_overdue_req:
+        rep = ai_tools.get_period_activity_report(
+            allowed_project_ids=allowed_project_ids,
+            project_code=matched_proj_code,
+            date_from=detected_date_from,
+            date_to=detected_date_to,
+            activity_scope=detected_activity_scope,
+            doc_type_scope=doc_type_scope,
+            limit=50,
+        )
+        p_lbl = period_label_en if is_english else period_label_ar
+        return _format_period_activity_markdown(rep, is_english, period_label=p_lbl or "")
+
     # ── CASE 3: KPI / Project Summary Query ───────────────────
     if any(w in p_low for w in ["kpi", "تقرير", "ملخص", "summary", "إجمالي", "موقف", "breakdown", "overview", "status breakdown"]) or (global_query and not detected_dt and not detected_keyword):
         summary = ai_tools.get_project_summary(
             allowed_project_ids=allowed_project_ids,
             project_code=matched_proj_code,
+            date_from=detected_date_from,
+            date_to=detected_date_to,
             doc_type_scope=doc_type_scope,
         )
         proj_title = summary.get("project_display_name") or (summary.get("project_scope")[0] if summary.get("project_scope") else None) or "All Projects"
@@ -1207,6 +1513,8 @@ def _execute_deterministic_fallback(
         discipline=detected_disc,
         keyword=detected_keyword,
         status=detected_status,
+        date_from=detected_date_from,
+        date_to=detected_date_to,
         latest_revision_only=use_latest_rev,
         limit=50,
         doc_type_scope=doc_type_scope,
@@ -1640,7 +1948,7 @@ def api_ai_query():
             custom_inst = (
                 "You are the DCR Operation & Maintenance (O&M) AI Assistant for Gas Chill facilities and maintenance contracts. "
                 "You assist maintenance managers, engineers, and facility coordinators by querying maintenance registers "
-                "using the provided tools: search_submittals, get_project_summary, get_noc_financials, get_overdue_submittals, and get_document_history.\n\n"
+                "using the provided tools: search_submittals, get_project_summary, get_period_activity_report, get_noc_financials, get_overdue_submittals, and get_document_history.\n\n"
                 "Document types in the O&M register include:\n"
                 "- 'WO': Work Orders (أوامر العمل والصيانة).\n"
                 "- 'PPM': Preventive Maintenance (الصيانة الوقائية والجدولة الدورية).\n"

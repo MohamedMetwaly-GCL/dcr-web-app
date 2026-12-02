@@ -2791,4 +2791,243 @@ def api_export_count(pid):
         return jsonify(ok=False, count=0, error=str(e)), 500
 
 
+_EXCEL_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _sanitize_excel_cell(val):
+    """Neutralize Excel formula injection on string cells starting with dangerous characters."""
+    if not isinstance(val, str):
+        return val
+    stripped = val.lstrip(" \n\v\f")
+    if stripped.startswith(_EXCEL_FORMULA_PREFIXES):
+        return f"'{val}"
+    return val
+
+
+@exporting_bp.route("/api/export_period_activity", methods=["GET"])
+def api_export_period_activity():
+    """Export cross-register period activity to an Excel (.xlsx) workbook under strict RBAC."""
+    u = current_user()
+    from blueprints.summary import resolve_period_activity_request
+    params, err, status = resolve_period_activity_request(u, request.args)
+    if err:
+        return jsonify(error=err), status
+
+    data = db.get_project_period_activity(
+        params["target_pids"],
+        params["doc_type_ids_by_project"],
+        params["date_from"],
+        params["date_to"],
+        activity_scope=params["activity_scope"],
+        max_items=None,
+    )
+
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    is_all = params["is_all_projects"]
+    proj_label = "All Authorized Projects"
+    fname_scope = params["workspace_id"] or "AllProjects"
+    if not is_all and params["target_pids"]:
+        proj_obj = db.get_project(params["target_pids"][0]) or {}
+        p_code = proj_obj.get("code") or params["target_pids"][0]
+        p_name = proj_obj.get("name") or p_code
+        proj_label = f"{p_code} - {p_name}" if p_name != p_code else str(p_code)
+        fname_scope = re.sub(r"[^A-Za-z0-9_-]+", "_", str(p_code))[:32] or "Project"
+
+    if u:
+        try:
+            db.log_action(
+                u.get("username", ""),
+                "EXPORT_EXCEL",
+                project_id=None if is_all else params["project_id"],
+                detail=(
+                    f"Exported Period Activity ({params['date_from']} to {params['date_to']}, "
+                    f"scope={params['activity_scope']}, project={params['project_id']})"
+                ),
+            )
+        except Exception:
+            pass
+
+    wb = openpyxl.Workbook()
+    PRIMARY = "1F4E78"
+    ACCENT = "2563A8"
+    WHITE = "FFFFFF"
+    ALT = "F8FAFC"
+    MUTED = "374151"
+    thin_side = Side(style="thin", color="CBD5E1")
+    thin_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+
+    def fill(hex_color):
+        return PatternFill("solid", fgColor=hex_color)
+
+    # Sheet 1: Summary
+    ws_sum = wb.active
+    ws_sum.title = "Summary"
+    ws_sum.views.sheetView[0].showGridLines = True
+
+    ws_sum.merge_cells("A1:F1")
+    t_cell = ws_sum["A1"]
+    t_cell.value = "Period Activity Report"
+    t_cell.font = Font(name="Arial", size=14, bold=True, color=WHITE)
+    t_cell.fill = fill(PRIMARY)
+    t_cell.alignment = Alignment(horizontal="left", vertical="center")
+    ws_sum.row_dimensions[1].height = 28
+
+    meta_rows = [
+        ("Project / Scope", proj_label),
+        ("Period", f"{params['date_from']} to {params['date_to']}"),
+        ("Activity Scope", params["activity_scope"].capitalize()),
+        ("Generated At", datetime.datetime.now().strftime("%Y-%m-%d %H:%M")),
+    ]
+    for idx, (lbl, val) in enumerate(meta_rows, start=2):
+        c1 = ws_sum.cell(row=idx, column=1, value=lbl)
+        c1.font = Font(name="Arial", size=10, bold=True, color=MUTED)
+        c1.fill = fill("EEF2F7")
+        c1.border = thin_border
+        ws_sum.merge_cells(start_row=idx, start_column=2, end_row=idx, end_column=6)
+        c2 = ws_sum.cell(row=idx, column=2, value=_sanitize_excel_cell(val))
+        c2.font = Font(name="Arial", size=10, color="0F172A")
+        for col_i in range(2, 7):
+            ws_sum.cell(row=idx, column=col_i).border = thin_border
+
+    summary_obj = data.get("summary") or {}
+    kpi_header_row = 7
+    kpi_headers = ["Total Unique Records", "Submitted / Issued", "Replied / Received", "Both (Submitted & Replied)"]
+    for ci, h in enumerate(kpi_headers, start=1):
+        c = ws_sum.cell(row=kpi_header_row, column=ci, value=h)
+        c.font = Font(name="Arial", size=10, bold=True, color=WHITE)
+        c.fill = fill(ACCENT)
+        c.alignment = Alignment(horizontal="center", vertical="center")
+        c.border = thin_border
+
+    kpi_vals = [
+        int(summary_obj.get("total_unique", 0)),
+        int(summary_obj.get("submitted_count", 0)),
+        int(summary_obj.get("replied_count", 0)),
+        int(summary_obj.get("both_count", 0)),
+    ]
+    for ci, v in enumerate(kpi_vals, start=1):
+        c = ws_sum.cell(row=kpi_header_row + 1, column=ci, value=v)
+        c.font = Font(name="Arial", size=12, bold=True, color=PRIMARY)
+        c.alignment = Alignment(horizontal="center", vertical="center")
+        c.border = thin_border
+
+    reg_header_row = 10
+    reg_headers = ["Register Code", "Register Name", "Submitted", "Replied", "Both", "Total Unique"]
+    for ci, h in enumerate(reg_headers, start=1):
+        c = ws_sum.cell(row=reg_header_row, column=ci, value=h)
+        c.font = Font(name="Arial", size=10, bold=True, color=WHITE)
+        c.fill = fill(PRIMARY)
+        c.alignment = Alignment(horizontal="center", vertical="center")
+        c.border = thin_border
+
+    by_reg = data.get("by_register") or []
+    for r_idx, reg in enumerate(by_reg, start=reg_header_row + 1):
+        vals = [
+            reg.get("dt_code", ""),
+            reg.get("dt_name", ""),
+            int(reg.get("submitted_count", 0)),
+            int(reg.get("replied_count", 0)),
+            int(reg.get("both_count", 0)),
+            int(reg.get("total_unique", 0)),
+        ]
+        bg = ALT if (r_idx % 2 == 1) else WHITE
+        for ci, val in enumerate(vals, start=1):
+            c = ws_sum.cell(row=r_idx, column=ci, value=_sanitize_excel_cell(val))
+            c.font = Font(name="Arial", size=10, bold=(ci in (1, 6)), color="0F172A")
+            c.fill = fill(bg)
+            c.border = thin_border
+            c.alignment = Alignment(horizontal="left" if ci == 2 else "center", vertical="center")
+
+    for ci, width in enumerate((22, 32, 16, 16, 16, 16), start=1):
+        ws_sum.column_dimensions[get_column_letter(ci)].width = width
+
+    # Sheet 2: Activity Details
+    ws_det = wb.create_sheet(title="Activity Details")
+    ws_det.freeze_panes = "A2"
+
+    det_headers = ["#"]
+    if is_all:
+        det_headers.append("Project")
+    det_headers.extend([
+        "Register",
+        "Doc No.",
+        "Subject / Description",
+        "Period Event",
+        "Submitted Date",
+        "Reply Date",
+        "Current Status",
+    ])
+
+    for ci, h in enumerate(det_headers, start=1):
+        c = ws_det.cell(row=1, column=ci, value=h)
+        c.font = Font(name="Arial", size=10, bold=True, color=WHITE)
+        c.fill = fill(PRIMARY)
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        c.border = thin_border
+    ws_det.row_dimensions[1].height = 24
+
+    ev_labels = {
+        "submitted": ("Submitted", "DBEAFE", "1E40AF"),
+        "replied": ("Replied", "DCFCE7", "166534"),
+        "both": ("Submitted & Replied", "EDE9FE", "5B21B6"),
+    }
+
+    items = data.get("items") or []
+    col_max_lens = [len(h) + 2 for h in det_headers]
+    for idx, it in enumerate(items, start=1):
+        row_num = idx + 1
+        ev_key = str(it.get("event_type") or "").lower()
+        ev_lbl, ev_bg, ev_fg = ev_labels.get(ev_key, (ev_key.capitalize(), WHITE, "0F172A"))
+        row_vals = [idx]
+        if is_all:
+            p_disp = f"{it.get('project_code', '')} - {it.get('project_name', '')}".strip(" -")
+            row_vals.append(p_disp)
+        row_vals.extend([
+            it.get("dt_code") or it.get("dt_id") or "",
+            it.get("doc_no") or "",
+            it.get("title") or "",
+            ev_lbl,
+            it.get("submitted_date") or "",
+            it.get("replied_date") or "",
+            it.get("status") or "",
+        ])
+
+        ev_col_idx = det_headers.index("Period Event") + 1
+        subj_col_idx = det_headers.index("Subject / Description") + 1
+        bg = ALT if (row_num % 2 == 1) else WHITE
+        for ci, val in enumerate(row_vals, start=1):
+            c = ws_det.cell(row=row_num, column=ci, value=_sanitize_excel_cell(val))
+            c.border = thin_border
+            if ci == ev_col_idx:
+                c.fill = fill(ev_bg)
+                c.font = Font(name="Arial", size=9, bold=True, color=ev_fg)
+                c.alignment = Alignment(horizontal="center", vertical="center")
+            else:
+                c.fill = fill(bg)
+                c.font = Font(name="Arial", size=10, color="0F172A")
+                c.alignment = Alignment(
+                    horizontal="left" if ci == subj_col_idx or (is_all and ci == 2) else "center",
+                    vertical="center",
+                    wrap_text=(ci == subj_col_idx),
+                )
+            col_max_lens[ci - 1] = max(col_max_lens[ci - 1], min(len(str(val or "")) + 3, 52))
+
+    for ci, w in enumerate(col_max_lens, start=1):
+        ws_det.column_dimensions[get_column_letter(ci)].width = max(10, w)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    fname = f"Period_Activity_{fname_scope}_{params['date_from']}_to_{params['date_to']}.xlsx"
+    return send_file(
+        buf,
+        as_attachment=True,
+        download_name=fname,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+
 

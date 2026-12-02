@@ -1661,6 +1661,255 @@ def get_daily_digest(pid, doc_type_ids, target_date=None):
         "replied": [format_rec(x) for x in replied],
     }
 
+
+def get_project_period_activity(project_ids, doc_type_ids_by_project, date_from, date_to, activity_scope="all", max_items=500):
+    """Return cross-register period activity across one or more authorized projects.
+
+    Supports both YYYY-MM-DD and legacy DD/MM/YYYY strings inside records.data JSONB,
+    and avoids double-counting records that have both submission and reply events
+    within [date_from, date_to] by tagging event_type as 'submitted', 'replied', or 'both'.
+    """
+    from utils import parse_any_date
+
+    empty_res = {
+        "summary": {
+            "total_unique": 0,
+            "submitted_count": 0,
+            "replied_count": 0,
+            "both_count": 0,
+        },
+        "by_register": [],
+        "items": [],
+        "total_items": 0,
+        "truncated": False,
+    }
+
+    if isinstance(project_ids, str):
+        raw_pids = [project_ids]
+    elif project_ids is None:
+        raw_pids = []
+    else:
+        raw_pids = list(project_ids)
+    pids = _clean_project_ids(raw_pids) or []
+    if not pids:
+        return empty_res
+
+    d_from = parse_any_date(date_from)
+    d_to = parse_any_date(date_to)
+    if not d_from or not d_to or d_from > d_to:
+        return empty_res
+
+    scope = str(activity_scope or "all").strip().lower()
+    if scope not in ("all", "submitted", "replied"):
+        scope = "all"
+
+    # Normalize per-project doc_type restrictions
+    dt_scope_map = {}
+    if doc_type_ids_by_project is None:
+        for pid in pids:
+            dt_scope_map[pid] = None
+    elif isinstance(doc_type_ids_by_project, dict):
+        for pid in pids:
+            if pid not in doc_type_ids_by_project:
+                dt_scope_map[pid] = set()
+            elif doc_type_ids_by_project[pid] is None:
+                dt_scope_map[pid] = None
+            else:
+                dt_scope_map[pid] = {
+                    str(x).strip().upper()
+                    for x in doc_type_ids_by_project[pid]
+                    if str(x).strip()
+                }
+    else:
+        allowed_list = {
+            str(x).strip().upper()
+            for x in doc_type_ids_by_project
+            if str(x).strip()
+        }
+        for pid in pids:
+            dt_scope_map[pid] = allowed_list
+
+    target_pids = [
+        pid for pid in pids
+        if dt_scope_map.get(pid) is None or len(dt_scope_map.get(pid) or set()) > 0
+    ]
+    if not target_pids:
+        return empty_res
+
+    sql = """
+        SELECT id, project_id, dt_id, data
+        FROM records
+        WHERE project_id = ANY(%s)
+          AND data IS NOT NULL
+          AND jsonb_typeof(data) = 'object'
+          AND (
+              COALESCE(data->>'issuedDate', '') <> '' OR
+              COALESCE(data->>'partAIssueDate', '') <> '' OR
+              COALESCE(data->>'partCIssueDate', '') <> '' OR
+              COALESCE(data->>'hireDate', '') <> '' OR
+              COALESCE(data->>'actualReplyDate', '') <> '' OR
+              COALESCE(data->>'partBReturnDate', '') <> '' OR
+              COALESCE(data->>'partDReturnDate', '') <> '' OR
+              COALESCE(data->>'receivedDate', '') <> ''
+          )
+    """
+    rows = q(sql, (target_pids,))
+
+    dt_rows = q("SELECT * FROM doc_types WHERE project_id = ANY(%s) ORDER BY sort_order, id", (target_pids,))
+    dt_map = {}
+    for dr in dt_rows:
+        norm_dt = _normalize_doc_type_row(dr)
+        if norm_dt:
+            dt_map[(str(norm_dt.get("project_id", "")), str(norm_dt.get("id", "")))] = norm_dt
+
+    proj_rows = get_projects(project_ids=target_pids)
+    proj_map = {}
+    for p in proj_rows:
+        p_id = str(p.get("id", ""))
+        proj_map[p_id] = {
+            "code": str(p.get("code") or p_id),
+            "name": str(p.get("name") or p.get("code") or p_id),
+        }
+
+    items = []
+    for rec in rows:
+        pid = str(rec.get("project_id") or "")
+        dt_id = str(rec.get("dt_id") or "")
+        dt_info = dt_map.get((pid, dt_id), {})
+        dt_code = str(dt_info.get("code") or dt_id or "").strip()
+        dt_name = str(dt_info.get("name") or dt_code or dt_id).strip()
+        dt_color = str(dt_info.get("color") or "").strip()
+
+        allowed_dts = dt_scope_map.get(pid)
+        if allowed_dts is not None:
+            if dt_id.upper() not in allowed_dts and dt_code.upper() not in allowed_dts:
+                continue
+
+        d = rec.get("data") or {}
+        if not isinstance(d, dict):
+            continue
+
+        is_ltr = _is_ltr_dt(dt_code, dt_name)
+        direction = str(d.get("direction") or "").strip().lower()
+
+        sub_raw = []
+        if not (is_ltr and direction == "received"):
+            sub_raw.append(d.get("issuedDate"))
+        sub_raw.extend([d.get("partAIssueDate"), d.get("partCIssueDate"), d.get("hireDate")])
+
+        rep_raw = [
+            d.get("actualReplyDate"),
+            d.get("partBReturnDate"),
+            d.get("partDReturnDate"),
+            d.get("receivedDate"),
+        ]
+
+        sub_dates = [dt for dt in (parse_any_date(v) for v in sub_raw) if dt is not None]
+        rep_dates = [dt for dt in (parse_any_date(v) for v in rep_raw) if dt is not None]
+
+        sub_in_range = [dt for dt in sub_dates if d_from <= dt <= d_to]
+        rep_in_range = [dt for dt in rep_dates if d_from <= dt <= d_to]
+
+        if not sub_in_range and not rep_in_range:
+            continue
+
+        if sub_in_range and rep_in_range:
+            event_type = "both"
+            ev_date = max(sub_in_range + rep_in_range)
+        elif sub_in_range:
+            event_type = "submitted"
+            ev_date = max(sub_in_range)
+        else:
+            event_type = "replied"
+            ev_date = max(rep_in_range)
+
+        if scope == "submitted" and event_type not in ("submitted", "both"):
+            continue
+        if scope == "replied" and event_type not in ("replied", "both"):
+            continue
+
+        sub_display = max(sub_in_range) if sub_in_range else (max(sub_dates) if sub_dates else None)
+        rep_display = max(rep_in_range) if rep_in_range else (max(rep_dates) if rep_dates else None)
+        p_meta = proj_map.get(pid, {"code": pid, "name": pid})
+
+        doc_no = str(d.get("docNo") or d.get("prNo") or d.get("prNumber") or d.get("record_id") or "Untitled").strip()
+        title = str(d.get("title") or d.get("subject") or d.get("nocDescription") or d.get("description") or "").strip()
+        status = str(d.get("status") or d.get("partDStatus") or d.get("partBStatus") or "").strip()
+        discipline = str(d.get("discipline") or d.get("trade") or "").strip()
+
+        items.append({
+            "id": str(rec.get("id") or ""),
+            "project_id": pid,
+            "project_code": p_meta["code"],
+            "project_name": p_meta["name"],
+            "dt_id": dt_id,
+            "dt_code": dt_code or dt_id,
+            "dt_name": dt_name or dt_code or dt_id,
+            "dt_color": dt_color,
+            "doc_no": doc_no,
+            "title": title,
+            "status": status,
+            "discipline": discipline,
+            "event_type": event_type,
+            "event_date": ev_date.isoformat(),
+            "submitted_date": sub_display.isoformat() if sub_display else "",
+            "replied_date": rep_display.isoformat() if rep_display else "",
+        })
+
+    items.sort(key=lambda x: (x["event_date"], x["doc_no"]), reverse=True)
+    # Tie-break doc_no ascending for the same event_date
+    items.sort(key=lambda x: x["doc_no"])
+    items.sort(key=lambda x: x["event_date"], reverse=True)
+
+    submitted_count = sum(1 for it in items if it["event_type"] in ("submitted", "both"))
+    replied_count = sum(1 for it in items if it["event_type"] in ("replied", "both"))
+    both_count = sum(1 for it in items if it["event_type"] == "both")
+
+    reg_map = {}
+    for it in items:
+        reg_key = (it["dt_code"] or it["dt_id"]).upper()
+        if reg_key not in reg_map:
+            reg_map[reg_key] = {
+                "dt_id": it["dt_id"],
+                "dt_code": it["dt_code"],
+                "dt_name": it["dt_name"],
+                "dt_color": it["dt_color"],
+                "submitted_count": 0,
+                "replied_count": 0,
+                "both_count": 0,
+                "total_unique": 0,
+            }
+        entry = reg_map[reg_key]
+        entry["total_unique"] += 1
+        if it["event_type"] in ("submitted", "both"):
+            entry["submitted_count"] += 1
+        if it["event_type"] in ("replied", "both"):
+            entry["replied_count"] += 1
+        if it["event_type"] == "both":
+            entry["both_count"] += 1
+
+    by_register = sorted(reg_map.values(), key=lambda r: (-r["total_unique"], r["dt_code"]))
+
+    total_items = len(items)
+    truncated = False
+    out_items = items
+    if max_items is not None and int(max_items) > 0 and total_items > int(max_items):
+        out_items = items[:int(max_items)]
+        truncated = True
+
+    return {
+        "summary": {
+            "total_unique": total_items,
+            "submitted_count": submitted_count,
+            "replied_count": replied_count,
+            "both_count": both_count,
+        },
+        "by_register": by_register,
+        "items": out_items,
+        "total_items": total_items,
+        "truncated": truncated,
+    }
+
 # ── Distribution Matrix ────────────────────────────────────────
 def get_distribution(project_id):
     """Return all distribution rows for a project as a nested dict:
