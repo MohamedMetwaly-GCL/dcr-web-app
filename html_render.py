@@ -8236,7 +8236,8 @@ def _period_activity_css():
 .pa-title{font-size:15px;font-weight:800;color:var(--tx);display:flex;align-items:center;gap:8px;}
 .pa-filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin-bottom:12px;}
 .pa-field{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--mu);}
-.pa-field select,.pa-field input[type="date"]{padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;font-family:inherit;outline:none;}
+.pa-field select,.pa-field input[type="date"],.pa-field input[type="search"]{padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;font-family:inherit;outline:none;}
+.pa-field input[type="search"]{min-width:220px;}
 .pa-presets{display:inline-flex;align-items:center;gap:4px;background:var(--bg);padding:3px;border-radius:7px;border:1px solid var(--bd);}
 .pa-preset-btn{border:none;background:transparent;color:var(--mu);font-size:11px;font-weight:700;padding:4px 9px;border-radius:5px;cursor:pointer;font-family:inherit;transition:all .15s;}
 .pa-preset-btn.active{background:var(--pr, #1e3a5f);color:#fff;}
@@ -8267,9 +8268,10 @@ def _period_activity_css():
 .pa-ev-replied{background:#dcfce7;color:#166534;}
 .pa-ev-both{background:#ede9fe;color:#5b21b6;}
 .pa-reg-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:800;font-family:monospace;background:rgba(30,58,95,0.1);color:var(--pr,#1e3a5f);}
+.pa-subtype-badge{display:inline-block;margin-inline-start:6px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:rgba(100,116,139,0.12);color:var(--mu);vertical-align:middle;white-space:nowrap;}
 .pa-notice{margin-top:8px;font-size:11.5px;color:var(--mu);padding:0 4px;}
 body.dark .pa-header-card,body.dark .pa-filter-bar,body.dark .pa-kpi-card,body.dark .pa-reg-pill,body.dark .pa-tbl-wrap{background:#162132;border-color:#304257;color:#e2e8f0;}
-body.dark .pa-presets,body.dark .pa-field select,body.dark .pa-field input[type="date"],body.dark .pa-action-btn{background:#0f172a;border-color:#334155;color:#e2e8f0;}
+body.dark .pa-presets,body.dark .pa-field select,body.dark .pa-field input[type="date"],body.dark .pa-field input[type="search"],body.dark .pa-action-btn{background:#0f172a;border-color:#334155;color:#e2e8f0;}
 body.dark .pa-action-btn.primary{background:#2563a8;border-color:#2563a8;color:#fff;}
 body.dark .pa-action-btn.excel{background:#0f766e;border-color:#0f766e;color:#fff;}
 body.dark .pa-preset-btn{color:#94a3b8;}
@@ -8288,6 +8290,7 @@ body.dark .pa-ev-submitted{background:rgba(59,130,246,0.22);color:#93c5fd;}
 body.dark .pa-ev-replied{background:rgba(34,197,94,0.22);color:#86efac;}
 body.dark .pa-ev-both{background:rgba(139,92,246,0.24);color:#ddd6fe;}
 body.dark .pa-reg-badge{background:rgba(56,189,248,0.16);color:#7dd3fc;}
+body.dark .pa-subtype-badge{background:rgba(148,163,184,0.16);color:#cbd5e1;}
 @media print{
   #topbar,.psel-bar,.pa-filter-bar,.pa-actions-group,#ai-fab,#ai-drawer,#global-footer{display:none!important;}
   .pa-tbl-wrap{box-shadow:none;border:1px solid #cbd5e1;}
@@ -8322,7 +8325,8 @@ def _period_activity_pane_html(norm, accessible_projs, active_ws, extra_style=""
     </label>
 
     <div class="pa-presets" role="group" aria-label="Period Presets">
-      <button type="button" class="pa-preset-btn active" data-pa-preset="this_month" onclick="paSetPreset('this_month')">{t("pa.preset_this_month", norm)}</button>
+      <button type="button" class="pa-preset-btn active" data-pa-preset="last_30_days" onclick="paSetPreset('last_30_days')">{t("pa.last_30_days", norm)}</button>
+      <button type="button" class="pa-preset-btn" data-pa-preset="this_month" onclick="paSetPreset('this_month')">{t("pa.preset_this_month", norm)}</button>
       <button type="button" class="pa-preset-btn" data-pa-preset="last_month" onclick="paSetPreset('last_month')">{t("pa.preset_last_month", norm)}</button>
       <button type="button" class="pa-preset-btn" data-pa-preset="custom" onclick="paSetPreset('custom')">{t("pa.preset_custom", norm)}</button>
     </div>
@@ -8343,6 +8347,17 @@ def _period_activity_pane_html(norm, accessible_projs, active_ws, extra_style=""
         <option value="submitted">{t("pa.scope_submitted", norm)}</option>
         <option value="replied">{t("pa.scope_replied", norm)}</option>
       </select>
+    </label>
+
+    <label class="pa-field">
+      <span>{t("pa.filter_register", norm)}</span>
+      <select id="pa-reg-sel" onchange="paSelectRegister(this.value)">
+        <option value="">{t("pa.all_registers", norm)}</option>
+      </select>
+    </label>
+
+    <label class="pa-field pa-search-field">
+      <input type="search" id="pa-search" placeholder="{_h_esc(t("pa.search_placeholder", norm), quote=True)}" oninput="paOnSearchInput()" onkeydown="if(event.key==='Enter'){{event.preventDefault();paApplySearchNow();}}">
     </label>
 
     <button type="button" class="pa-action-btn primary" onclick="loadPeriodActivity()">🔄 {t("pa.btn_apply", norm)}</button>
@@ -8379,7 +8394,25 @@ const _PA_HOST_SEL = {host_sel_js};
 """ + """
 let _PA_DATA = null;
 let _PA_REG_FILTER = '';
+let _PA_ALL_REGISTERS = null;
+let _PA_ALL_TOTAL = 0;
+let _PA_SEARCH_TIMER = null;
 let _PA_INITED = false;
+
+function _paToggleTopbarFilters(hide) {
+  document.querySelectorAll('.psel-bar').forEach(bar => {
+    let seenSpacer = false;
+    Array.from(bar.children).forEach(ch => {
+      if (ch.classList && ch.classList.contains('sp')) {
+        seenSpacer = true;
+        return;
+      }
+      if (!seenSpacer) {
+        ch.style.display = hide ? 'none' : '';
+      }
+    });
+  });
+}
 
 function _paT(k, v, fb) {
   const res = typeof window.t === 'function' ? window.t(k, v) : '';
@@ -8431,10 +8464,9 @@ function paInitDefaults() {
   const toEl = document.getElementById('pa-to');
   if (fromEl && toEl && (!fromEl.value || !toEl.value)) {
     const now = new Date();
-    const first = new Date(now.getFullYear(), now.getMonth(), 1);
-    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    fromEl.value = _paFmtDateLocal(first);
-    toEl.value = _paFmtDateLocal(last);
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
+    fromEl.value = _paFmtDateLocal(start);
+    toEl.value = _paFmtDateLocal(now);
   }
   if (_PA_HOST_SEL) {
     const hostSel = document.getElementById(_PA_HOST_SEL);
@@ -8453,13 +8485,20 @@ function paSetPreset(preset) {
   const toEl = document.getElementById('pa-to');
   if (!fromEl || !toEl) return;
   const now = new Date();
-  if (preset === 'this_month') {
+  if (preset === 'last_30_days') {
+    fromEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29));
+    toEl.value = _paFmtDateLocal(now);
+    _PA_ALL_REGISTERS = null;
+    loadPeriodActivity();
+  } else if (preset === 'this_month') {
     fromEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth(), 1));
     toEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    _PA_ALL_REGISTERS = null;
     loadPeriodActivity();
   } else if (preset === 'last_month') {
     fromEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     toEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth(), 0));
+    _PA_ALL_REGISTERS = null;
     loadPeriodActivity();
   }
 }
@@ -8468,6 +8507,7 @@ function paOnCustomDate() {
   document.querySelectorAll('.pa-preset-btn').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-pa-preset') === 'custom');
   });
+  _PA_ALL_REGISTERS = null;
   loadPeriodActivity();
 }
 
@@ -8481,6 +8521,24 @@ function paOnProjectChange(val) {
       }
     }
   }
+  _PA_REG_FILTER = '';
+  _PA_ALL_REGISTERS = null;
+  const regSel = document.getElementById('pa-reg-sel');
+  if (regSel) regSel.value = '';
+  loadPeriodActivity();
+}
+
+function paOnSearchInput() {
+  clearTimeout(_PA_SEARCH_TIMER);
+  _PA_SEARCH_TIMER = setTimeout(() => {
+    if (!_PA_REG_FILTER) _PA_ALL_REGISTERS = null;
+    loadPeriodActivity();
+  }, 300);
+}
+
+function paApplySearchNow() {
+  clearTimeout(_PA_SEARCH_TIMER);
+  if (!_PA_REG_FILTER) _PA_ALL_REGISTERS = null;
   loadPeriodActivity();
 }
 
@@ -8490,6 +8548,7 @@ function _paBuildQuery(includeRegisterFilter) {
   const fromEl = document.getElementById('pa-from');
   const toEl = document.getElementById('pa-to');
   const scopeEl = document.getElementById('pa-scope');
+  const searchEl = document.getElementById('pa-search');
   const qs = new URLSearchParams();
   qs.set('workspace_id', _PA_WS);
   qs.set('project_id', (paSel && paSel.value) ? paSel.value : 'all');
@@ -8498,6 +8557,10 @@ function _paBuildQuery(includeRegisterFilter) {
   qs.set('activity_scope', (scopeEl && scopeEl.value) ? scopeEl.value : 'all');
   if (includeRegisterFilter && _PA_REG_FILTER) {
     qs.set('dt_id', _PA_REG_FILTER);
+  }
+  const qVal = searchEl ? String(searchEl.value || '').trim() : '';
+  if (qVal) {
+    qs.set('q', qVal);
   }
   return qs;
 }
@@ -8509,7 +8572,7 @@ async function loadPeriodActivity() {
     tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--mu);">' + escHtml(_paT('pa.loading', null, 'Loading period activity...')) + '</td></tr>';
   }
   try {
-    const qs = _paBuildQuery(false);
+    const qs = _paBuildQuery(true);
     const res = await apiFetch('/api/period_activity?' + qs.toString());
     if (!res || res.error) {
       const msg = (res && res.error) ? res.error : _paT('pa.error', null, 'Failed to load period activity.');
@@ -8518,8 +8581,11 @@ async function loadPeriodActivity() {
       return;
     }
     _PA_DATA = res;
-    if (_PA_REG_FILTER) {
-      const stillExists = (res.by_register || []).some(r => String(r.dt_code || r.dt_id).toUpperCase() === _PA_REG_FILTER.toUpperCase());
+    if (!_PA_REG_FILTER) {
+      _PA_ALL_REGISTERS = res.by_register || [];
+      _PA_ALL_TOTAL = (res.summary && res.summary.total_unique) || 0;
+    } else if (_PA_ALL_REGISTERS) {
+      const stillExists = _PA_ALL_REGISTERS.some(r => String(r.dt_code || r.dt_id).toUpperCase() === _PA_REG_FILTER.toUpperCase());
       if (!stillExists) _PA_REG_FILTER = '';
     }
     const s = res.summary || {};
@@ -8532,6 +8598,7 @@ async function loadPeriodActivity() {
     if (elRep) elRep.textContent = s.replied_count || 0;
     if (elBoth) elBoth.textContent = s.both_count || 0;
 
+    paRenderRegisterSelect();
     paRenderRegisterPills();
     paRenderTable();
   } catch (e) {
@@ -8545,15 +8612,33 @@ async function loadPeriodActivity() {
 
 function paSelectRegister(dtCode) {
   _PA_REG_FILTER = dtCode || '';
+  const regSel = document.getElementById('pa-reg-sel');
+  if (regSel && regSel.value !== _PA_REG_FILTER) {
+    regSel.value = _PA_REG_FILTER;
+  }
   paRenderRegisterPills();
-  paRenderTable();
+  loadPeriodActivity();
+}
+
+function paRenderRegisterSelect() {
+  const regSel = document.getElementById('pa-reg-sel');
+  if (!regSel || !_PA_DATA) return;
+  const regs = (_PA_ALL_REGISTERS && _PA_ALL_REGISTERS.length) ? _PA_ALL_REGISTERS : (_PA_DATA.by_register || []);
+  let html = '<option value="">' + escHtml(_paT('pa.all_registers', null, 'All Registers')) + '</option>';
+  regs.forEach(r => {
+    const code = String(r.dt_code || r.dt_id || '');
+    const label = typeof window.tDt === 'function' ? window.tDt(code, r.dt_name || code) : (r.dt_name || code);
+    const sel = (_PA_REG_FILTER && _PA_REG_FILTER.toUpperCase() === code.toUpperCase()) ? ' selected' : '';
+    html += '<option value="' + escHtml(code) + '"' + sel + '>' + escHtml(code + (label && label !== code ? ' — ' + label : '')) + ' (' + (r.total_unique || 0) + ')</option>';
+  });
+  regSel.innerHTML = html;
 }
 
 function paRenderRegisterPills() {
   const pillsEl = document.getElementById('pa-reg-pills');
   if (!pillsEl || !_PA_DATA) return;
-  const total = (_PA_DATA.summary && _PA_DATA.summary.total_unique) || 0;
-  const regs = _PA_DATA.by_register || [];
+  const regs = (_PA_ALL_REGISTERS && _PA_ALL_REGISTERS.length) ? _PA_ALL_REGISTERS : (_PA_DATA.by_register || []);
+  const total = (_PA_ALL_REGISTERS && _PA_ALL_REGISTERS.length) ? _PA_ALL_TOTAL : ((_PA_DATA.summary && _PA_DATA.summary.total_unique) || 0);
   let html = '<button type="button" class="pa-reg-pill' + (!_PA_REG_FILTER ? ' active' : '') + '" data-pa-dt="" onclick="paSelectRegister(this.dataset.paDt)">' +
     '<span>' + escHtml(_paT('pa.all_registers', null, 'All Registers')) + '</span>' +
     '<span class="pa-cnt bidi-ltr">' + total + '</span></button>';
@@ -8617,9 +8702,12 @@ function paRenderTable() {
         const pDisp = it.project_code ? (it.project_code + (it.project_name && it.project_name !== it.project_code ? ' — ' + it.project_name : '')) : (it.project_name || it.project_id || '—');
         bodyHtml += '<td style="font-weight:600;white-space:nowrap;">' + escHtml(pDisp) + '</td>';
       }
+      const subHtml = it.subtype
+        ? ' <span class="pa-subtype-badge">' + escHtml(it.subtype) + '</span>'
+        : '';
       bodyHtml += '<td><span class="pa-reg-badge bidi-ltr"' + regStyle + '>' + escHtml(it.dt_code || it.dt_id || '') + '</span></td>' +
         '<td class="bidi-ltr" style="font-weight:700;font-family:monospace;white-space:nowrap;">' + escHtml(it.doc_no || '—') + '</td>' +
-        '<td style="max-width:340px;">' + escHtml(it.title || '—') + '</td>' +
+        '<td style="max-width:340px;">' + escHtml(it.title || '—') + subHtml + '</td>' +
         '<td><span class="pa-ev-badge ' + evCls + '">' + escHtml(evLbl) + '</span></td>' +
         '<td class="bidi-ltr" style="white-space:nowrap;font-family:monospace;">' + escHtml(it.submitted_date || '—') + '</td>' +
         '<td class="bidi-ltr" style="white-space:nowrap;font-family:monospace;">' + escHtml(it.replied_date || '—') + '</td>' +
@@ -9490,6 +9578,7 @@ function showOmTab(tabName, btn) {{
   }});
   const paEl = document.getElementById('tab-period-activity');
   if (paEl) paEl.style.display = (tabName === 'period-activity') ? 'block' : 'none';
+  if (typeof _paToggleTopbarFilters === 'function') _paToggleTopbarFilters(tabName === 'period-activity');
 
   if (tabName === 'daily-digest') loadOmDailyDigest();
   else if (tabName === 'period-activity') loadPeriodActivity();
@@ -10103,6 +10192,7 @@ function showHseTab(tabName, btn) {
   });
   const paEl = document.getElementById('tab-period-activity');
   if (paEl) paEl.style.display = (tabName === 'period-activity') ? 'block' : 'none';
+  if (typeof _paToggleTopbarFilters === 'function') _paToggleTopbarFilters(tabName === 'period-activity');
   if (tabName === 'overview') renderHseCharts();
   else if (tabName === 'alerts') renderHseAlertsTab();
   else if (tabName === 'daily-digest') loadHseDailyDigest();
@@ -13913,6 +14003,7 @@ function showTab(name, btn){{
     const b = Array.from(document.querySelectorAll('.psel-bar .tbtn')).find(el => (el.getAttribute('onclick')||'').includes("'" + name + "'"));
     if(b) b.classList.add('active');
   }}
+  if(typeof _paToggleTopbarFilters==='function') _paToggleTopbarFilters(name==='period-activity');
   if(name==='analytics'){{
     analyticsLoaded=false;
     setTimeout(()=>{{

@@ -1662,14 +1662,19 @@ def get_daily_digest(pid, doc_type_ids, target_date=None):
     }
 
 
-def get_project_period_activity(project_ids, doc_type_ids_by_project, date_from, date_to, activity_scope="all", max_items=500):
+def get_project_period_activity(project_ids, doc_type_ids_by_project, date_from, date_to, activity_scope="all", max_items=500, dt_id=None, q=None):
     """Return cross-register period activity across one or more authorized projects.
 
     Supports both YYYY-MM-DD and legacy DD/MM/YYYY strings inside records.data JSONB,
     and avoids double-counting records that have both submission and reply events
     within [date_from, date_to] by tagging event_type as 'submitted', 'replied', or 'both'.
+    Optional ``dt_id`` restricts results to a single register; optional ``q`` performs
+    case-insensitive substring matching across doc_no, title, subtype, dt_id, dt_code, and status.
     """
     from utils import parse_any_date
+    _run_q = globals()["q"]
+    dt_filter_upper = str(dt_id or "").strip().upper()
+    q_norm = str(q or "").strip().lower()
 
     empty_res = {
         "summary": {
@@ -1753,9 +1758,9 @@ def get_project_period_activity(project_ids, doc_type_ids_by_project, date_from,
               COALESCE(data->>'receivedDate', '') <> ''
           )
     """
-    rows = q(sql, (target_pids,))
+    rows = _run_q(sql, (target_pids,))
 
-    dt_rows = q("SELECT * FROM doc_types WHERE project_id = ANY(%s) ORDER BY sort_order, id", (target_pids,))
+    dt_rows = _run_q("SELECT * FROM doc_types WHERE project_id = ANY(%s) ORDER BY sort_order, id", (target_pids,))
     dt_map = {}
     for dr in dt_rows:
         norm_dt = _normalize_doc_type_row(dr)
@@ -1783,6 +1788,10 @@ def get_project_period_activity(project_ids, doc_type_ids_by_project, date_from,
         allowed_dts = dt_scope_map.get(pid)
         if allowed_dts is not None:
             if dt_id.upper() not in allowed_dts and dt_code.upper() not in allowed_dts:
+                continue
+
+        if dt_filter_upper:
+            if dt_id.upper() != dt_filter_upper and dt_code.upper() != dt_filter_upper:
                 continue
 
         d = rec.get("data") or {}
@@ -1834,8 +1843,15 @@ def get_project_period_activity(project_ids, doc_type_ids_by_project, date_from,
 
         doc_no = str(d.get("docNo") or d.get("prNo") or d.get("prNumber") or d.get("record_id") or "Untitled").strip()
         title = str(d.get("title") or d.get("subject") or d.get("nocDescription") or d.get("description") or "").strip()
+        subtype = str(d.get("subtype") or "").strip()
         status = str(d.get("status") or d.get("partDStatus") or d.get("partBStatus") or "").strip()
         discipline = str(d.get("discipline") or d.get("trade") or "").strip()
+
+        if q_norm and not any(
+            q_norm in str(val or "").lower()
+            for val in (doc_no, title, subtype, dt_id, dt_code, status)
+        ):
+            continue
 
         items.append({
             "id": str(rec.get("id") or ""),
@@ -1848,6 +1864,7 @@ def get_project_period_activity(project_ids, doc_type_ids_by_project, date_from,
             "dt_color": dt_color,
             "doc_no": doc_no,
             "title": title,
+            "subtype": subtype,
             "status": status,
             "discipline": discipline,
             "event_type": event_type,
