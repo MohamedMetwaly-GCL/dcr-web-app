@@ -371,6 +371,83 @@ class TestPeriodActivityEndpointsAndExcel(unittest.TestCase):
             self.assertNotIn("Project", headers_one)
             self.assertEqual(wb_one["Activity Details"].max_row, 1 + 3)
 
+    def test_dt_id_and_q_weekly_report_filtering_in_api_and_excel(self):
+        extra_records = list(SAMPLE_RECORDS) + [
+            {
+                "id": "r11",
+                "project_id": "PEM-058",
+                "dt_id": "LTR",
+                "data": {
+                    "docNo": "LTR-WR-11",
+                    "subject": "Progress Update #46",
+                    "subtype": "Weekly Report",
+                    "direction": "Sent",
+                    "issuedDate": "2026-11-22",
+                    "status": "Issued",
+                },
+            },
+            {
+                "id": "r12",
+                "project_id": "PEM-058",
+                "dt_id": "MS",
+                "data": {
+                    "docNo": "MS-WR-12",
+                    "title": "Weekly Report - Concrete Pouring",
+                    "issuedDate": "2026-11-23",
+                    "status": "Submitted",
+                },
+            },
+        ]
+
+        def _custom_q(sql, params=None):
+            if "FROM doc_types" in sql:
+                return _mock_db_q(sql, params)
+            pids = set((params or ([],))[0] or [])
+            return [r for r in extra_records if r["project_id"] in pids]
+
+        user = {"username": "super_u", "role": "superadmin", "workspace_id": "ENG"}
+        with (
+            patch("app.current_user", return_value=user),
+            patch("app.can_view_project", return_value=True),
+            patch("blueprints.summary.current_user", return_value=user),
+            patch("blueprints.exporting.current_user", return_value=user),
+            patch("blueprints.summary.can_view_project", return_value=True),
+            patch("blueprints.summary._resolve_project", side_effect=lambda pid: next((p for p in SAMPLE_PROJECTS if p["id"] == pid), None)),
+            patch("blueprints.summary.get_allowed_project_ids", return_value=["PEM-058", "24CP01"]),
+            patch("blueprints.summary.filter_allowed_doc_types", side_effect=lambda pid, dts, user=None: dts),
+            patch("db.get_doc_types", side_effect=_mock_get_doc_types),
+            patch("db.get_project", side_effect=lambda pid: next((p for p in SAMPLE_PROJECTS if p["id"] == pid), None)),
+            patch("db.q", side_effect=_custom_q),
+            patch("db.get_projects", side_effect=_mock_get_projects),
+            patch("db.log_action"),
+        ):
+            # q="weekly report" across all registers matches subtype (r11) and title (r12)
+            r_q = self.client.get("/api/period_activity?project_id=PEM-058&date_from=2026-11-01&date_to=2026-11-30&q=weekly%20report")
+            self.assertEqual(r_q.status_code, 200)
+            p_q = r_q.get_json()
+            self.assertEqual(p_q["summary"]["total_unique"], 2)
+            doc_nos_q = {it["doc_no"] for it in p_q["items"]}
+            self.assertEqual(doc_nos_q, {"LTR-WR-11", "MS-WR-12"})
+            by_doc_q = {it["doc_no"]: it for it in p_q["items"]}
+            self.assertEqual(by_doc_q["LTR-WR-11"]["subtype"], "Weekly Report")
+
+            # dt_id=LTR + q="weekly report" narrows to LTR-WR-11 only
+            r_dt_q = self.client.get("/api/period_activity?project_id=PEM-058&date_from=2026-11-01&date_to=2026-11-30&dt_id=LTR&q=weekly%20report")
+            self.assertEqual(r_dt_q.status_code, 200)
+            p_dt_q = r_dt_q.get_json()
+            self.assertEqual(p_dt_q["summary"]["total_unique"], 1)
+            self.assertEqual([it["doc_no"] for it in p_dt_q["items"]], ["LTR-WR-11"])
+
+            # Excel export parity with dt_id=LTR + q="weekly report"
+            resp_xl = self.client.get("/api/export_period_activity?project_id=PEM-058&date_from=2026-11-01&date_to=2026-11-30&dt_id=LTR&q=weekly%20report")
+            self.assertEqual(resp_xl.status_code, 200)
+            wb_xl = openpyxl.load_workbook(io.BytesIO(resp_xl.data))
+            ws_det = wb_xl["Activity Details"]
+            self.assertEqual(ws_det.max_row, 2)  # header + 1 matching row
+            self.assertEqual(ws_det["C2"].value, "LTR-WR-11")
+            ws_sum = wb_xl["Summary"]
+            self.assertEqual(ws_sum["A8"].value, 1)  # Total Unique Records KPI
+
 
 class TestAIAssistantPeriodSupport(unittest.TestCase):
     """Verify AI tool schemas, Arabic/English month parsing, RBAC, and deterministic fallback."""
@@ -645,6 +722,11 @@ class TestPeriodActivityUIAndJS(unittest.TestCase):
                     self.assertIn('id="pa-from"', html_out)
                     self.assertIn('id="pa-to"', html_out)
                     self.assertIn('id="pa-scope"', html_out)
+                    self.assertIn('id="pa-reg-sel"', html_out)
+                    self.assertIn('id="pa-search"', html_out)
+                    self.assertIn('class="pa-preset-btn active" data-pa-preset="last_30_days"', html_out)
+                    self.assertIn('class="pa-preset-btn" data-pa-preset="this_month"', html_out)
+                    self.assertIn('_paToggleTopbarFilters', html_out)
                     self.assertIn("period-activity", html_out)
                     self.assertIn("body.dark .pa-tbl-wrap", html_out)
                     self._assert_js_valid(html_out, f"dashboard_{ws}_{lang}")

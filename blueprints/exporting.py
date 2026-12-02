@@ -2820,6 +2820,8 @@ def api_export_period_activity():
         params["date_to"],
         activity_scope=params["activity_scope"],
         max_items=None,
+        dt_id=params["dt_id"] or None,
+        q=params["q"] or None,
     )
 
     import openpyxl
@@ -2844,7 +2846,8 @@ def api_export_period_activity():
                 project_id=None if is_all else params["project_id"],
                 detail=(
                     f"Exported Period Activity ({params['date_from']} to {params['date_to']}, "
-                    f"scope={params['activity_scope']}, project={params['project_id']})"
+                    f"scope={params['activity_scope']}, project={params['project_id']}, "
+                    f"dt_id={params['dt_id'] or 'all'}, q={params['q'] or ''})"
                 ),
             )
         except Exception:

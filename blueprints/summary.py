@@ -137,6 +137,7 @@ def resolve_period_activity_request(u, args):
     workspace_id = (args.get("workspace_id") or args.get("ws") or "").strip() or None
     project_id = (args.get("project_id") or "all").strip()
     dt_id = (args.get("dt_id") or "").strip()
+    q = (args.get("q") or "").strip()
 
     raw_from = (args.get("date_from") or "").strip()
     raw_to = (args.get("date_to") or "").strip()
@@ -201,6 +202,7 @@ def resolve_period_activity_request(u, args):
         "date_to": d_to.isoformat(),
         "activity_scope": activity_scope,
         "dt_id": dt_id,
+        "q": q,
     }, None, None
 
 
@@ -219,6 +221,8 @@ def api_period_activity():
         params["date_to"],
         activity_scope=params["activity_scope"],
         max_items=500,
+        dt_id=params["dt_id"] or None,
+        q=params["q"] or None,
     )
     return jsonify({
         "project_id": params["project_id"],
@@ -227,6 +231,8 @@ def api_period_activity():
         "date_from": params["date_from"],
         "date_to": params["date_to"],
         "activity_scope": params["activity_scope"],
+        "dt_id": params["dt_id"],
+        "q": params["q"],
         "summary": data.get("summary", {}),
         "by_register": data.get("by_register", []),
         "items": data.get("items", []),
