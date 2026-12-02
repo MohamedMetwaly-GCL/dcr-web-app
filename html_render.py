@@ -11123,20 +11123,38 @@ def render_launchpad(u, lang=None):
 
     cards_html_list = []
     palette_cycle = list(default_meta.values())
+    total_workspaces = len(all_ws)
+    total_records = 0
+
+    _legacy_en_desc_map = {
+        "EPC Submittals, Drawings, Material Approvals, IR, MIR, RFI & NOC Variation Orders.":
+            "EPC Submittals, Drawings, Material Approvals, IR, MIR, RFI, NOC & Variation Orders.",
+        "Facilities & Maintenance Contracts":
+            "Facilities & Maintenance Contracts.",
+        "Tender submissions, BOQ bill of quantities, tender addendums, commercial bids and award tracking.":
+            "Tender submissions, Bill of Quantities (BOQ), tender addenda, commercial bids and award tracking.",
+    }
 
     for idx, ws in enumerate(all_ws):
         ws_id = str(ws.get("id") or "").strip()
         ws_id_up = ws_id.upper()
-        ws_code = str(ws.get("code") or ws_id).strip()
+        ws_code = str(ws.get("code") or ws_id).strip().rstrip(".")
         meta = default_meta.get(ws_id_up) or default_meta.get(ws_code.upper()) or palette_cycle[idx % len(palette_cycle)]
         loc_meta = translate_workspace_meta(ws, norm)
         ws_name = loc_meta["name"] or meta["name"]
+        if ws_id_up == "OM" and ws_name.endswith(" (O&M)"):
+            ws_name = ws_name[:-6].strip()
 
         ws_icon = str(ws.get("icon") or "").strip()
         if not ws_icon:
             ws_icon = meta["icon"]
 
         ws_desc = loc_meta["desc"] or meta["desc"]
+        if norm != "ar" and ws_desc:
+            if ws_desc in _legacy_en_desc_map:
+                ws_desc = _legacy_en_desc_map[ws_desc]
+            elif ws_desc.endswith(","):
+                ws_desc = ws_desc[:-1] + "."
         ws_code_esc = _html_escape(ws_code)
         ws_name_esc = _html_escape(ws_name)
         ws_desc_esc = _html_escape(ws_desc)
@@ -11149,17 +11167,30 @@ def render_launchpad(u, lang=None):
             ws_projs = ws_projs_map.get(ws_id, [])
             proj_cnt = len(ws_projs)
             doc_cnt = sum(rec_counts_by_proj.get(p.get("id"), 0) for p in ws_projs)
+            total_records += doc_cnt
             val1 = f"{proj_cnt:,}"
             val2 = f"{doc_cnt:,}"
+            has_live_data = (proj_cnt > 0 or doc_cnt > 0)
         else:
             val1 = "&mdash;"
             val2 = "&mdash;"
+            has_live_data = False
 
         lbl1 = meta.get("lbl1", t("hub.kpi_registers", norm))
         lbl2 = meta.get("lbl2", t("hub.kpi_documents", norm))
         card_cls = "lit" if is_lit else "dimmed"
-        primary_badge = f'<span class="hc-primary-pill">{t("hub.badge_primary", norm)}</span>' if (is_primary and is_lit) else ''
-        status_badge = f'<span class="hc-status-pill active">{t("hub.badge_active", norm)}</span>' if is_lit else f'<span class="hc-status-pill locked">{t("hub.badge_locked", norm)}</span>'
+        primary_title_esc = _html_escape(t("hub.badge_primary_title", norm))
+        primary_badge = (
+            f'<span class="hc-primary-pill" title="{primary_title_esc}" aria-label="{primary_title_esc}">'
+            f'{t("hub.badge_primary", norm)}</span>'
+            if (is_primary and is_lit) else ''
+        )
+        if not is_lit:
+            status_badge = f'<span class="hc-status-pill locked">{t("hub.badge_locked", norm)}</span>'
+        elif has_live_data:
+            status_badge = f'<span class="hc-status-pill active">{t("hub.badge_active", norm)}</span>'
+        else:
+            status_badge = f'<span class="hc-status-pill ready">{t("hub.badge_ready", norm)}</span>'
 
         if is_lit:
             onclick_attr = f"window.location.href='/?ws={ws_id}'"
@@ -11649,6 +11680,45 @@ body.dark #view-hub {{
   font-weight: 500;
 }}
 
+.hub-headline-actions {{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}}
+
+.hub-summary-pill {{
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-sub);
+  background: var(--card-lit-bg);
+  border: 1px solid var(--card-lit-border);
+  padding: 5px 12px;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}}
+
+.hub-summary-pill strong {{
+  color: var(--text-main);
+  font-weight: 800;
+}}
+
+.hub-summary-dot {{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-teal);
+  flex-shrink: 0;
+}}
+
+.hub-summary-sep {{
+  color: var(--text-muted);
+  opacity: 0.6;
+}}
+
 .hub-legend {{
   display: flex;
   align-items: center;
@@ -11921,6 +11991,18 @@ body.dark .hc-status-pill.active {{
   background: rgba(5, 150, 105, 0.18);
   color: #34d399;
   border-color: rgba(5, 150, 105, 0.4);
+}}
+
+.hc-status-pill.ready {{
+  background: rgba(100, 116, 139, 0.10);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+}}
+
+body.dark .hc-status-pill.ready {{
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.28);
 }}
 
 .hc-status-pill.locked {{
@@ -12218,9 +12300,17 @@ body.dark .hc-status-pill.active {{
         <h1>{t("hub.headline_title", norm)}</h1>
         <p>{t("hub.headline_sub", norm)}</p>
       </div>
-      <div class="hub-legend">
-        <span class="legend-lit">{t("hub.legend_active", norm)}</span>
-        <span class="legend-dim">{t("hub.legend_restricted", norm)}</span>
+      <div class="hub-headline-actions">
+        <div class="hub-summary-pill" id="hub-summary-pill">
+          <span class="hub-summary-dot"></span>
+          <span><strong class="bidi-ltr">{total_workspaces}</strong> {t("hub.summary_workspaces", norm)}</span>
+          <span class="hub-summary-sep">&bull;</span>
+          <span><strong class="bidi-ltr">{total_records:,}</strong> {t("hub.summary_records", norm)}</span>
+        </div>
+        <div class="hub-legend">
+          <span class="legend-lit">{t("hub.legend_active", norm)}</span>
+          <span class="legend-dim">{t("hub.legend_restricted", norm)}</span>
+        </div>
       </div>
     </div>
 
