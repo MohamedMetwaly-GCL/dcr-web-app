@@ -11,6 +11,8 @@ Every function strictly requires `allowed_project_ids` from the verified user se
 preventing cross-project unauthorized data leaks. Zero string concatenation for SQL.
 Includes `_resolve_project_aliases` to resolve project names/codes (e.g. PEM-058 vs CFC DCP PH-2A).
 """
+import calendar
+import datetime
 import logging
 import os
 import re
@@ -23,6 +25,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 import db
+from utils import parse_any_date
 
 logger = logging.getLogger(__name__)
 
@@ -715,6 +718,39 @@ def _dedup_latest_revisions(records):
     return [item["record"] for item in base_map.values()]
 
 
+def _record_matches_date_range(raw_data, d_from, d_to, fallback_date="", dt_code="", dt_name=""):
+    """Return True if any cross-register submission or reply date falls inside [d_from, d_to]."""
+    if not d_from and not d_to:
+        return True
+    candidates = []
+    if isinstance(raw_data, dict):
+        is_ltr = db._is_ltr_dt(dt_code, dt_name) if hasattr(db, "_is_ltr_dt") else (str(dt_code or "").upper() == "LTR")
+        direction = str(raw_data.get("direction") or "").strip().lower()
+        if not (is_ltr and direction == "received"):
+            candidates.append(raw_data.get("issuedDate") or raw_data.get("IssuedDate"))
+        candidates.extend([
+            raw_data.get("partAIssueDate"),
+            raw_data.get("partCIssueDate"),
+            raw_data.get("hireDate"),
+            raw_data.get("actualReplyDate") or raw_data.get("actualReply"),
+            raw_data.get("partBReturnDate"),
+            raw_data.get("partDReturnDate"),
+            raw_data.get("receivedDate"),
+        ])
+    if fallback_date:
+        candidates.append(fallback_date)
+    for val in candidates:
+        dt = parse_any_date(val)
+        if not dt:
+            continue
+        if d_from and dt < d_from:
+            continue
+        if d_to and dt > d_to:
+            continue
+        return True
+    return False
+
+
 # ─────────────────────────────────────────────────────────────
 # TOOL 1: search_submittals
 # ─────────────────────────────────────────────────────────────
@@ -726,6 +762,8 @@ def search_submittals(
     trade: str = None,
     keyword: str = None,
     status: str = None,
+    date_from: str = None,
+    date_to: str = None,
     latest_revision_only: bool = True,
     limit: int = 25,
     doc_type_scope: dict = None,
@@ -926,13 +964,17 @@ def search_submittals(
     ]
 
     fetch_limit = min(max(limit, 1), 100)
-    raw_limit = fetch_limit * 3 if latest_revision_only else fetch_limit
+    d_from_filter = parse_any_date(date_from) if date_from else None
+    d_to_filter = parse_any_date(date_to) if date_to else None
+    has_date_filter = bool(d_from_filter or d_to_filter)
+    raw_limit = max(fetch_limit * 10, 300) if has_date_filter else (fetch_limit * 3 if latest_revision_only else fetch_limit)
 
     sql = f"""
         SELECT 
             r.id,
             r.project_id,
             r.dt_id AS dt_id,
+            r.data AS _raw_data,
             COALESCE(
                 NULLIF(CASE 
                     WHEN r.data->>'docNo' ILIKE 'PR-%%' OR r.data->>'docNo' ILIKE 'PR/%%' OR r.data->>'docNo' ILIKE '%%-PR-%%' OR r.data->>'prNo' ILIKE 'PR-%%' OR r.data->>'prNumber' ILIKE 'PR-%%' THEN 'PR'
@@ -980,6 +1022,7 @@ def search_submittals(
                     r.id,
                     r.project_id,
                     r.dt_id AS dt_id,
+                    r.data AS _raw_data,
                     COALESCE(
                         NULLIF(CASE 
                             WHEN r.data->>'docNo' ILIKE 'PR-%%' OR r.data->>'prNo' ILIKE 'PR-%%' THEN 'PR'
@@ -1243,6 +1286,19 @@ def search_submittals(
             filtered.append(r)
         rows = filtered
 
+    # Post-filter date range if requested
+    if has_date_filter and rows:
+        rows = [
+            r for r in rows
+            if _record_matches_date_range(
+                r.get("_raw_data"),
+                d_from_filter,
+                d_to_filter,
+                fallback_date=r.get("doc_date") or "",
+                dt_code=r.get("doc_type") or "",
+            )
+        ]
+
     # Latest revision deduplication
     if latest_revision_only and rows:
         rows = _dedup_latest_revisions(rows)
@@ -1260,8 +1316,9 @@ def search_submittals(
 
     records = rows[:fetch_limit]
 
-    # Attach clean project codes to result
+    # Attach clean project codes to result and strip internal _raw_data
     for r in records:
+        r.pop("_raw_data", None)
         r_pid = str(r.get("project_id") or "")
         proj_info = proj_map.get(r_pid, {})
         code_val = proj_info.get("code")
@@ -1288,6 +1345,8 @@ def search_submittals(
 def get_project_summary(
     allowed_project_ids: list,
     project_code: str = None,
+    date_from: str = None,
+    date_to: str = None,
     doc_type_scope: dict = None,
 ) -> dict:
     """Returns high-level KPI register summary, approval rates, and document type totals.
@@ -1295,6 +1354,8 @@ def get_project_summary(
     Args:
         allowed_project_ids: List of project IDs the user has permission to view.
         project_code: Optional project code or alias to scope the summary.
+        date_from: Optional start date (YYYY-MM-DD) for period-scoped summary.
+        date_to: Optional end date (YYYY-MM-DD) for period-scoped summary.
         doc_type_scope: Optional per-project allowed document-type map.
     """
     scope_norm = _normalize_doc_type_scope(doc_type_scope)
@@ -1309,11 +1370,16 @@ def get_project_summary(
     valid_aliases = list(alias_set)
 
     project_display = project_code if project_code else "All Projects"
+    d_from_filter = parse_any_date(date_from) if date_from else None
+    d_to_filter = parse_any_date(date_to) if date_to else None
+    has_date_filter = bool(d_from_filter or d_to_filter)
 
     if not valid_aliases:
         return {
             "project_display_name": project_display,
             "project_scope": [project_display],
+            "date_from": d_from_filter.isoformat() if d_from_filter else None,
+            "date_to": d_to_filter.isoformat() if d_to_filter else None,
             "total_projects": 0,
             "grand_total_documents": 0,
             "grand_total_approved": 0,
@@ -1326,8 +1392,82 @@ def get_project_summary(
         }
 
     stats = []
+    if has_date_filter:
+        try:
+            p_clause, p_params = _build_project_in_clause("r.project_id", valid_aliases)
+            raw_rows = db.q(f"""
+                SELECT
+                    r.project_id,
+                    COALESCE(p.code, r.project_id) as proj_code,
+                    COALESCE(p.name, r.project_id) as proj_name,
+                    r.dt_id,
+                    COALESCE(dt.code, r.dt_id, '') as dt_code,
+                    COALESCE(dt.name, '') as dt_name,
+                    r.data
+                FROM records r
+                LEFT JOIN projects p ON (p.id = r.project_id OR p.code = r.project_id OR p.name = r.project_id)
+                LEFT JOIN doc_types dt ON (dt.id = r.dt_id AND dt.project_id = r.project_id)
+                WHERE {p_clause}
+            """, p_params) or []
+
+            proj_dict = {}
+            for row in raw_rows:
+                if not _is_record_dt_allowed(
+                    row.get("project_id"),
+                    row.get("dt_id"),
+                    scope_norm,
+                    dt_code=str(row.get("dt_code") or "").strip().upper(),
+                ):
+                    continue
+                d = row.get("data") or {}
+                if not isinstance(d, dict):
+                    continue
+                if not _record_matches_date_range(
+                    d,
+                    d_from_filter,
+                    d_to_filter,
+                    dt_code=str(row.get("dt_code") or ""),
+                    dt_name=str(row.get("dt_name") or ""),
+                ):
+                    continue
+
+                p_code = row.get("proj_code") or row.get("project_id", "")
+                if "CFC" in str(p_code) or "058" in str(p_code):
+                    p_code = "PEM-058"
+                elif "24CP01" in str(p_code) or "EKH" in str(p_code):
+                    p_code = "24CP01"
+
+                if p_code not in proj_dict:
+                    proj_dict[p_code] = {
+                        "id": p_code,
+                        "code": p_code,
+                        "name": row.get("proj_name") or p_code,
+                        "total": 0,
+                        "approved": 0,
+                        "pending": 0,
+                        "rejected": 0,
+                        "overdue": 0,
+                    }
+                p_stat = proj_dict[p_code]
+                p_stat["total"] += 1
+                st_str = str(d.get("status") or d.get("partDStatus") or d.get("partBStatus") or "").strip().lower()
+                if any(k in st_str for k in ("approv", "status b", "status a", "b - ", "a - ", "معتمد", "closed", "completed")):
+                    p_stat["approved"] += 1
+                elif any(k in st_str for k in ("reject", "revise", "status c", "status d", "c - ", "d - ", "مرفوض")):
+                    p_stat["rejected"] += 1
+                else:
+                    p_stat["pending"] += 1
+
+            for p_stat in proj_dict.values():
+                tot = p_stat["total"]
+                app = p_stat["approved"]
+                p_stat["pct"] = round(app / tot * 100) if tot else 0
+                stats.append(p_stat)
+        except Exception as e:
+            logger.error("get_project_summary period query error: %s", e)
+            stats = []
     # If mocked in unit tests, respect mock
-    if hasattr(db, "get_dashboard_stats") and (
+    elif hasattr(db, "get_dashboard_stats") and (
         hasattr(db.get_dashboard_stats, "mock_calls") or hasattr(db.get_dashboard_stats, "return_value")
     ):
         try:
@@ -1434,6 +1574,8 @@ def get_project_summary(
     return {
         "project_display_name": project_display,
         "project_scope": [project_display],
+        "date_from": d_from_filter.isoformat() if d_from_filter else None,
+        "date_to": d_to_filter.isoformat() if d_to_filter else None,
         "total_projects": len(stats),
         "grand_total_documents": total_docs,
         "grand_total_approved": total_approved,
@@ -1442,6 +1584,114 @@ def get_project_summary(
         "grand_total_rejected": total_rejected,
         "overall_approval_pct": overall_pct,
         "projects": stats,
+    }
+
+
+# ─────────────────────────────────────────────────────────────
+# TOOL 6: get_period_activity_report
+# ─────────────────────────────────────────────────────────────
+def get_period_activity_report(
+    allowed_project_ids: list,
+    project_code: str = None,
+    date_from: str = None,
+    date_to: str = None,
+    activity_scope: str = "all",
+    doc_type_scope: dict = None,
+    limit: int = 50,
+) -> dict:
+    """Return cross-register period activity report (submitted vs. replied) for one or all authorized projects."""
+    scope_norm = _normalize_doc_type_scope(doc_type_scope)
+    target_projs = _resolve_target_projects(allowed_project_ids, project_code=project_code)
+    target_pids = [str(p["id"]).strip() for p in target_projs if p.get("id")]
+
+    today = datetime.date.today()
+    d_from = parse_any_date(date_from) if date_from else today.replace(day=1)
+    d_to = parse_any_date(date_to) if date_to else today.replace(day=calendar.monthrange(today.year, today.month)[1])
+    if not d_from or not d_to or d_from > d_to:
+        return {
+            "project_display_name": project_code or "All Projects",
+            "project_scope": [project_code] if project_code else ["All Projects"],
+            "date_from": date_from,
+            "date_to": date_to,
+            "activity_scope": activity_scope or "all",
+            "summary": {"total_unique": 0, "submitted_count": 0, "replied_count": 0, "both_count": 0},
+            "by_register": [],
+            "items": [],
+            "total_items": 0,
+            "truncated": False,
+            "error": "Invalid date range.",
+        }
+
+    project_display = "All Projects"
+    if project_code:
+        if target_projs:
+            p0 = target_projs[0]
+            p_c = p0.get("code") or p0.get("id")
+            p_n = p0.get("name") or p_c
+            project_display = f"{p_c} — {p_n}" if len(target_projs) == 1 and p_n and p_n != p_c else str(project_code)
+        else:
+            project_display = str(project_code)
+
+    if not target_pids:
+        return {
+            "project_display_name": project_display,
+            "project_scope": [project_display],
+            "date_from": d_from.isoformat(),
+            "date_to": d_to.isoformat(),
+            "activity_scope": activity_scope or "all",
+            "summary": {"total_unique": 0, "submitted_count": 0, "replied_count": 0, "both_count": 0},
+            "by_register": [],
+            "items": [],
+            "total_items": 0,
+            "truncated": False,
+            "message": "No accessible project matching criteria found.",
+        }
+
+    dt_by_proj = {}
+    for pid in target_pids:
+        try:
+            dts = db.get_doc_types(pid) or []
+        except Exception:
+            dts = []
+        if dts:
+            allowed_dts = [
+                d["id"] for d in dts
+                if d.get("id") and _is_record_dt_allowed(
+                    pid,
+                    d.get("id"),
+                    scope_norm,
+                    dt_code=str(d.get("code") or "").strip().upper(),
+                )
+            ]
+            dt_by_proj[pid] = allowed_dts
+        else:
+            if scope_norm is None:
+                dt_by_proj[pid] = None
+            elif pid in scope_norm:
+                dt_by_proj[pid] = list(scope_norm[pid]) if scope_norm[pid] is not None else None
+            else:
+                dt_by_proj[pid] = []
+
+    max_items = max(1, min(200, int(limit or 50)))
+    res = db.get_project_period_activity(
+        target_pids,
+        dt_by_proj,
+        d_from.isoformat(),
+        d_to.isoformat(),
+        activity_scope=activity_scope or "all",
+        max_items=max_items,
+    )
+    return {
+        "project_display_name": project_display,
+        "project_scope": [p.get("code") or p.get("id") for p in target_projs],
+        "date_from": d_from.isoformat(),
+        "date_to": d_to.isoformat(),
+        "activity_scope": str(activity_scope or "all").strip().lower(),
+        "summary": res.get("summary", {}),
+        "by_register": res.get("by_register", []),
+        "items": res.get("items", []),
+        "total_items": res.get("total_items", 0),
+        "truncated": bool(res.get("truncated", False)),
     }
 
 

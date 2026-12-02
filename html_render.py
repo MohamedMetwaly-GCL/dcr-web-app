@@ -8230,6 +8230,416 @@ async function login(){{
 
 
 
+def _period_activity_css():
+    return """
+.pa-header-card{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:12px 16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,0.04);}
+.pa-title{font-size:15px;font-weight:800;color:var(--tx);display:flex;align-items:center;gap:8px;}
+.pa-filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin-bottom:12px;}
+.pa-field{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--mu);}
+.pa-field select,.pa-field input[type="date"]{padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font-size:12px;font-family:inherit;outline:none;}
+.pa-presets{display:inline-flex;align-items:center;gap:4px;background:var(--bg);padding:3px;border-radius:7px;border:1px solid var(--bd);}
+.pa-preset-btn{border:none;background:transparent;color:var(--mu);font-size:11px;font-weight:700;padding:4px 9px;border-radius:5px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.pa-preset-btn.active{background:var(--pr, #1e3a5f);color:#fff;}
+.pa-action-btn{padding:5px 11px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:5px;}
+.pa-action-btn:hover{border-color:var(--pr, #1e3a5f);}
+.pa-action-btn.primary{background:var(--pr, #1e3a5f);border-color:var(--pr, #1e3a5f);color:#fff;}
+.pa-action-btn.excel{background:#0f766e;border-color:#0f766e;color:#fff;}
+.pa-kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;}
+.pa-kpi-card{background:var(--wh);border:1px solid var(--bd);border-radius:9px;padding:10px 14px;display:flex;flex-direction:column;gap:3px;}
+.pa-kpi-lbl{font-size:11px;font-weight:700;color:var(--mu);}
+.pa-kpi-val{font-size:20px;font-weight:800;color:var(--tx);font-family:monospace;}
+.pa-kpi-card.sub .pa-kpi-val{color:#2563eb;}
+.pa-kpi-card.rep .pa-kpi-val{color:#16a34a;}
+.pa-kpi-card.both .pa-kpi-val{color:#7c3aed;}
+.pa-reg-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center;}
+.pa-reg-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--bd);background:var(--wh);color:var(--tx);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;}
+.pa-reg-pill:hover{border-color:var(--pr, #1e3a5f);}
+.pa-reg-pill.active{background:var(--pr, #1e3a5f);border-color:var(--pr, #1e3a5f);color:#fff;}
+.pa-reg-pill .pa-cnt{font-family:monospace;font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(15,23,42,0.08);}
+.pa-reg-pill.active .pa-cnt{background:rgba(255,255,255,0.22);color:#fff;}
+.pa-tbl-wrap{background:var(--wh);border:1px solid var(--bd);border-radius:10px;overflow-x:auto;box-shadow:0 1px 3px rgba(0,0,0,0.04);}
+.pa-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.pa-tbl th{background:var(--bg);color:var(--mu);font-size:11px;font-weight:700;padding:9px 12px;border-bottom:1px solid var(--bd);text-align:start;white-space:nowrap;}
+.pa-tbl td{padding:8px 12px;border-bottom:1px solid var(--bd);color:var(--tx);vertical-align:middle;}
+.pa-tbl tbody tr:hover{background:rgba(37,99,168,0.04);}
+.pa-ev-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap;}
+.pa-ev-submitted{background:#dbeafe;color:#1e40af;}
+.pa-ev-replied{background:#dcfce7;color:#166534;}
+.pa-ev-both{background:#ede9fe;color:#5b21b6;}
+.pa-reg-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:800;font-family:monospace;background:rgba(30,58,95,0.1);color:var(--pr,#1e3a5f);}
+.pa-notice{margin-top:8px;font-size:11.5px;color:var(--mu);padding:0 4px;}
+body.dark .pa-header-card,body.dark .pa-filter-bar,body.dark .pa-kpi-card,body.dark .pa-reg-pill,body.dark .pa-tbl-wrap{background:#162132;border-color:#304257;color:#e2e8f0;}
+body.dark .pa-presets,body.dark .pa-field select,body.dark .pa-field input[type="date"],body.dark .pa-action-btn{background:#0f172a;border-color:#334155;color:#e2e8f0;}
+body.dark .pa-action-btn.primary{background:#2563a8;border-color:#2563a8;color:#fff;}
+body.dark .pa-action-btn.excel{background:#0f766e;border-color:#0f766e;color:#fff;}
+body.dark .pa-preset-btn{color:#94a3b8;}
+body.dark .pa-preset-btn.active{background:#2563a8;color:#fff;}
+body.dark .pa-kpi-lbl,body.dark .pa-field{color:#94a3b8;}
+body.dark .pa-kpi-val{color:#f1f5f9;}
+body.dark .pa-kpi-card.sub .pa-kpi-val{color:#60a5fa;}
+body.dark .pa-kpi-card.rep .pa-kpi-val{color:#4ade80;}
+body.dark .pa-kpi-card.both .pa-kpi-val{color:#c4b5fd;}
+body.dark .pa-reg-pill .pa-cnt{background:rgba(255,255,255,0.12);color:#e2e8f0;}
+body.dark .pa-reg-pill.active{background:#2563a8;border-color:#2563a8;color:#fff;}
+body.dark .pa-tbl th{background:#0f172a;color:#94a3b8;border-bottom-color:#304257;}
+body.dark .pa-tbl td{border-bottom-color:#233246;color:#e2e8f0;}
+body.dark .pa-tbl tbody tr:hover{background:rgba(59,130,246,0.08);}
+body.dark .pa-ev-submitted{background:rgba(59,130,246,0.22);color:#93c5fd;}
+body.dark .pa-ev-replied{background:rgba(34,197,94,0.22);color:#86efac;}
+body.dark .pa-ev-both{background:rgba(139,92,246,0.24);color:#ddd6fe;}
+body.dark .pa-reg-badge{background:rgba(56,189,248,0.16);color:#7dd3fc;}
+@media print{
+  #topbar,.psel-bar,.pa-filter-bar,.pa-actions-group,#ai-fab,#ai-drawer,#global-footer{display:none!important;}
+  .pa-tbl-wrap{box-shadow:none;border:1px solid #cbd5e1;}
+}
+"""
+
+
+def _period_activity_pane_html(norm, accessible_projs, active_ws, extra_style=""):
+    from html import escape as _h_esc
+    opts_html = "".join(
+        f'<option value="{_h_esc(str(p.get("id", "")))}">{_h_esc(str(p.get("name") or p.get("id") or ""))} ({_h_esc(str(p.get("code") or p.get("id") or ""))})</option>'
+        for p in (accessible_projs or [])
+    )
+    style_attr = f' style="{extra_style}"' if extra_style else ""
+    return f"""
+<div id="tab-period-activity" class="tab-pane"{style_attr}>
+  <div class="pa-header-card">
+    <div class="pa-title">{t("pa.title", norm)}</div>
+    <div class="pa-actions-group" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button type="button" id="pa-export-btn" class="pa-action-btn excel" onclick="paExportExcel()">📥 {t("pa.btn_export_excel", norm)}</button>
+      <button type="button" id="pa-print-btn" class="pa-action-btn" onclick="paPrint()">🖨️ {t("pa.btn_print", norm)}</button>
+    </div>
+  </div>
+
+  <div class="pa-filter-bar">
+    <label class="pa-field">
+      <span>{t("pa.project_lbl", norm)}</span>
+      <select id="pa-proj-sel" onchange="paOnProjectChange(this.value)">
+        <option value="all">{t("pa.all_projects", norm)}</option>
+        {opts_html}
+      </select>
+    </label>
+
+    <div class="pa-presets" role="group" aria-label="Period Presets">
+      <button type="button" class="pa-preset-btn active" data-pa-preset="this_month" onclick="paSetPreset('this_month')">{t("pa.preset_this_month", norm)}</button>
+      <button type="button" class="pa-preset-btn" data-pa-preset="last_month" onclick="paSetPreset('last_month')">{t("pa.preset_last_month", norm)}</button>
+      <button type="button" class="pa-preset-btn" data-pa-preset="custom" onclick="paSetPreset('custom')">{t("pa.preset_custom", norm)}</button>
+    </div>
+
+    <label class="pa-field">
+      <span>{t("pa.from_lbl", norm)}</span>
+      <input type="date" id="pa-from" class="bidi-ltr" onchange="paOnCustomDate()">
+    </label>
+    <label class="pa-field">
+      <span>{t("pa.to_lbl", norm)}</span>
+      <input type="date" id="pa-to" class="bidi-ltr" onchange="paOnCustomDate()">
+    </label>
+
+    <label class="pa-field">
+      <span>{t("pa.scope_lbl", norm)}</span>
+      <select id="pa-scope" onchange="loadPeriodActivity()">
+        <option value="all">{t("pa.scope_all", norm)}</option>
+        <option value="submitted">{t("pa.scope_submitted", norm)}</option>
+        <option value="replied">{t("pa.scope_replied", norm)}</option>
+      </select>
+    </label>
+
+    <button type="button" class="pa-action-btn primary" onclick="loadPeriodActivity()">🔄 {t("pa.btn_apply", norm)}</button>
+  </div>
+
+  <div class="pa-kpi-strip" id="pa-kpi-strip">
+    <div class="pa-kpi-card"><span class="pa-kpi-lbl">{t("pa.kpi_total", norm)}</span><span class="pa-kpi-val bidi-ltr" id="pa-kpi-total">0</span></div>
+    <div class="pa-kpi-card sub"><span class="pa-kpi-lbl">{t("pa.kpi_submitted", norm)}</span><span class="pa-kpi-val bidi-ltr" id="pa-kpi-sub">0</span></div>
+    <div class="pa-kpi-card rep"><span class="pa-kpi-lbl">{t("pa.kpi_replied", norm)}</span><span class="pa-kpi-val bidi-ltr" id="pa-kpi-rep">0</span></div>
+    <div class="pa-kpi-card both"><span class="pa-kpi-lbl">{t("pa.kpi_both", norm)}</span><span class="pa-kpi-val bidi-ltr" id="pa-kpi-both">0</span></div>
+  </div>
+
+  <div class="pa-reg-pills" id="pa-reg-pills"></div>
+
+  <div class="pa-tbl-wrap">
+    <table class="pa-tbl" id="pa-tbl">
+      <thead id="pa-thead"></thead>
+      <tbody id="pa-tbody">
+        <tr><td colspan="8" style="text-align:center;padding:24px;color:var(--mu);">{t("pa.loading", norm)}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="pa-cap-notice" class="pa-notice" style="display:none;"></div>
+</div>
+"""
+
+
+def _period_activity_js(active_ws, host_proj_sel_id=""):
+    ws_js = json.dumps(str(active_ws or "ENG"))
+    host_sel_js = json.dumps(str(host_proj_sel_id or ""))
+    return f"""
+const _PA_WS = {ws_js};
+const _PA_HOST_SEL = {host_sel_js};
+""" + """
+let _PA_DATA = null;
+let _PA_REG_FILTER = '';
+let _PA_INITED = false;
+
+function _paT(k, v, fb) {
+  const res = typeof window.t === 'function' ? window.t(k, v) : '';
+  return (res && res !== k) ? res : (fb || k);
+}
+
+function _paFmtDateLocal(dt) {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + d;
+}
+
+function paInitDefaults() {
+  if (_PA_INITED) return;
+  _PA_INITED = true;
+  const fromEl = document.getElementById('pa-from');
+  const toEl = document.getElementById('pa-to');
+  if (fromEl && toEl && (!fromEl.value || !toEl.value)) {
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    fromEl.value = _paFmtDateLocal(first);
+    toEl.value = _paFmtDateLocal(last);
+  }
+  if (_PA_HOST_SEL) {
+    const hostSel = document.getElementById(_PA_HOST_SEL);
+    const paSel = document.getElementById('pa-proj-sel');
+    if (hostSel && paSel && hostSel.value) {
+      paSel.value = hostSel.value;
+    }
+  }
+}
+
+function paSetPreset(preset) {
+  document.querySelectorAll('.pa-preset-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-pa-preset') === preset);
+  });
+  const fromEl = document.getElementById('pa-from');
+  const toEl = document.getElementById('pa-to');
+  if (!fromEl || !toEl) return;
+  const now = new Date();
+  if (preset === 'this_month') {
+    fromEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth(), 1));
+    toEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    loadPeriodActivity();
+  } else if (preset === 'last_month') {
+    fromEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    toEl.value = _paFmtDateLocal(new Date(now.getFullYear(), now.getMonth(), 0));
+    loadPeriodActivity();
+  }
+}
+
+function paOnCustomDate() {
+  document.querySelectorAll('.pa-preset-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-pa-preset') === 'custom');
+  });
+  loadPeriodActivity();
+}
+
+function paOnProjectChange(val) {
+  if (_PA_HOST_SEL) {
+    const hostSel = document.getElementById(_PA_HOST_SEL);
+    if (hostSel) {
+      const targetVal = (val === 'all') ? '' : val;
+      if (hostSel.value !== targetVal) {
+        hostSel.value = targetVal;
+      }
+    }
+  }
+  loadPeriodActivity();
+}
+
+function _paBuildQuery(includeRegisterFilter) {
+  paInitDefaults();
+  const paSel = document.getElementById('pa-proj-sel');
+  const fromEl = document.getElementById('pa-from');
+  const toEl = document.getElementById('pa-to');
+  const scopeEl = document.getElementById('pa-scope');
+  const qs = new URLSearchParams();
+  qs.set('workspace_id', _PA_WS);
+  qs.set('project_id', (paSel && paSel.value) ? paSel.value : 'all');
+  if (fromEl && fromEl.value) qs.set('date_from', fromEl.value);
+  if (toEl && toEl.value) qs.set('date_to', toEl.value);
+  qs.set('activity_scope', (scopeEl && scopeEl.value) ? scopeEl.value : 'all');
+  if (includeRegisterFilter && _PA_REG_FILTER) {
+    qs.set('dt_id', _PA_REG_FILTER);
+  }
+  return qs;
+}
+
+async function loadPeriodActivity() {
+  paInitDefaults();
+  const tbody = document.getElementById('pa-tbody');
+  if (tbody) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--mu);">' + escHtml(_paT('pa.loading', null, 'Loading period activity...')) + '</td></tr>';
+  }
+  try {
+    const qs = _paBuildQuery(false);
+    const res = await apiFetch('/api/period_activity?' + qs.toString());
+    if (!res || res.error) {
+      const msg = (res && res.error) ? res.error : _paT('pa.error', null, 'Failed to load period activity.');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#ef4444;">' + escHtml(msg) + '</td></tr>';
+      return;
+    }
+    _PA_DATA = res;
+    if (_PA_REG_FILTER) {
+      const stillExists = (res.by_register || []).some(r => String(r.dt_code || r.dt_id).toUpperCase() === _PA_REG_FILTER.toUpperCase());
+      if (!stillExists) _PA_REG_FILTER = '';
+    }
+    const s = res.summary || {};
+    const elTot = document.getElementById('pa-kpi-total');
+    const elSub = document.getElementById('pa-kpi-sub');
+    const elRep = document.getElementById('pa-kpi-rep');
+    const elBoth = document.getElementById('pa-kpi-both');
+    if (elTot) elTot.textContent = s.total_unique || 0;
+    if (elSub) elSub.textContent = s.submitted_count || 0;
+    if (elRep) elRep.textContent = s.replied_count || 0;
+    if (elBoth) elBoth.textContent = s.both_count || 0;
+
+    paRenderRegisterPills();
+    paRenderTable();
+  } catch (e) {
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#ef4444;">' + escHtml(_paT('pa.error', null, 'Failed to load period activity.')) + '</td></tr>';
+    }
+  }
+}
+
+function paSelectRegister(dtCode) {
+  _PA_REG_FILTER = dtCode || '';
+  paRenderRegisterPills();
+  paRenderTable();
+}
+
+function paRenderRegisterPills() {
+  const pillsEl = document.getElementById('pa-reg-pills');
+  if (!pillsEl || !_PA_DATA) return;
+  const total = (_PA_DATA.summary && _PA_DATA.summary.total_unique) || 0;
+  const regs = _PA_DATA.by_register || [];
+  let html = '<button type="button" class="pa-reg-pill' + (!_PA_REG_FILTER ? ' active' : '') + '" data-pa-dt="" onclick="paSelectRegister(this.dataset.paDt)">' +
+    '<span>' + escHtml(_paT('pa.all_registers', null, 'All Registers')) + '</span>' +
+    '<span class="pa-cnt bidi-ltr">' + total + '</span></button>';
+  regs.forEach(r => {
+    const code = String(r.dt_code || r.dt_id || '');
+    const isAct = _PA_REG_FILTER && _PA_REG_FILTER.toUpperCase() === code.toUpperCase();
+    const label = typeof window.tDt === 'function' ? window.tDt(code, r.dt_name || code) : (r.dt_name || code);
+    html += '<button type="button" class="pa-reg-pill' + (isAct ? ' active' : '') + '" title="' + escHtml(label) + '" data-pa-dt="' + escHtml(code) + '" onclick="paSelectRegister(this.dataset.paDt)">' +
+      '<span class="bidi-ltr">' + escHtml(code) + '</span>' +
+      '<span class="pa-cnt bidi-ltr">' + (r.total_unique || 0) + '</span></button>';
+  });
+  pillsEl.innerHTML = html;
+}
+
+function paRenderTable() {
+  const thead = document.getElementById('pa-thead');
+  const tbody = document.getElementById('pa-tbody');
+  const notice = document.getElementById('pa-cap-notice');
+  if (!thead || !tbody || !_PA_DATA) return;
+
+  const isAll = !!_PA_DATA.is_all_projects;
+  let headHtml = '<tr>';
+  if (isAll) headHtml += '<th>' + escHtml(_paT('pa.th_project', null, 'Project')) + '</th>';
+  headHtml += '<th>' + escHtml(_paT('pa.th_register', null, 'Register')) + '</th>' +
+    '<th>' + escHtml(_paT('pa.th_doc_no', null, 'Doc No.')) + '</th>' +
+    '<th>' + escHtml(_paT('pa.th_subject', null, 'Subject / Description')) + '</th>' +
+    '<th>' + escHtml(_paT('pa.th_event', null, 'Period Event')) + '</th>' +
+    '<th>' + escHtml(_paT('pa.th_submitted_date', null, 'Submitted Date')) + '</th>' +
+    '<th>' + escHtml(_paT('pa.th_reply_date', null, 'Reply Date')) + '</th>' +
+    '<th>' + escHtml(_paT('pa.th_status', null, 'Current Status')) + '</th></tr>';
+  thead.innerHTML = headHtml;
+
+  let rows = _PA_DATA.items || [];
+  if (_PA_REG_FILTER) {
+    const fUp = _PA_REG_FILTER.toUpperCase();
+    rows = rows.filter(it => String(it.dt_code || it.dt_id || '').toUpperCase() === fUp);
+  }
+
+  const colSpan = isAll ? 8 : 7;
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="' + colSpan + '" style="text-align:center;padding:28px;color:var(--mu);">' + escHtml(_paT('pa.empty', null, 'No document activity found in the selected period.')) + '</td></tr>';
+  } else {
+    let bodyHtml = '';
+    rows.forEach(it => {
+      const ev = String(it.event_type || '').toLowerCase();
+      let evCls = 'pa-ev-submitted';
+      let evLbl = _paT('pa.ev_submitted', null, 'Submitted');
+      if (ev === 'replied') {
+        evCls = 'pa-ev-replied';
+        evLbl = _paT('pa.ev_replied', null, 'Replied');
+      } else if (ev === 'both') {
+        evCls = 'pa-ev-both';
+        evLbl = _paT('pa.ev_both', null, 'Both');
+      }
+      const stDisplay = typeof window.tStatus === 'function' ? window.tStatus(it.status || '') : (it.status || '—');
+      const regStyle = it.dt_color ? ' style="background:' + escHtml(it.dt_color) + '22;color:' + escHtml(it.dt_color) + ';"' : '';
+      bodyHtml += '<tr>';
+      if (isAll) {
+        const pDisp = it.project_code ? (it.project_code + (it.project_name && it.project_name !== it.project_code ? ' — ' + it.project_name : '')) : (it.project_name || it.project_id || '—');
+        bodyHtml += '<td style="font-weight:600;white-space:nowrap;">' + escHtml(pDisp) + '</td>';
+      }
+      bodyHtml += '<td><span class="pa-reg-badge bidi-ltr"' + regStyle + '>' + escHtml(it.dt_code || it.dt_id || '') + '</span></td>' +
+        '<td class="bidi-ltr" style="font-weight:700;font-family:monospace;white-space:nowrap;">' + escHtml(it.doc_no || '—') + '</td>' +
+        '<td style="max-width:340px;">' + escHtml(it.title || '—') + '</td>' +
+        '<td><span class="pa-ev-badge ' + evCls + '">' + escHtml(evLbl) + '</span></td>' +
+        '<td class="bidi-ltr" style="white-space:nowrap;font-family:monospace;">' + escHtml(it.submitted_date || '—') + '</td>' +
+        '<td class="bidi-ltr" style="white-space:nowrap;font-family:monospace;">' + escHtml(it.replied_date || '—') + '</td>' +
+        '<td>' + escHtml(stDisplay || '—') + '</td></tr>';
+    });
+    tbody.innerHTML = bodyHtml;
+  }
+
+  if (notice) {
+    if (_PA_DATA.truncated && (_PA_DATA.total_items || 0) > (_PA_DATA.items || []).length) {
+      notice.style.display = 'block';
+      notice.textContent = _paT('pa.showing_capped', { shown: (_PA_DATA.items || []).length, total: _PA_DATA.total_items }, 'Showing top ' + (_PA_DATA.items || []).length + ' of ' + _PA_DATA.total_items + ' matching records.');
+    } else {
+      notice.style.display = 'none';
+    }
+  }
+}
+
+function paExportExcel() {
+  const qs = _paBuildQuery(true);
+  window.location.href = '/api/export_period_activity?' + qs.toString();
+}
+
+function paPrint() {
+  window.print();
+}
+
+function paHandleDeepLink(showFn) {
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const tab = sp.get('tab');
+    const hash = window.location.hash;
+    if (tab === 'period-activity' || hash === '#tab-period-activity') {
+      const pid = sp.get('project_id');
+      const paSel = document.getElementById('pa-proj-sel');
+      if (pid && paSel) {
+        const hasOpt = Array.from(paSel.options).some(o => o.value === pid);
+        if (hasOpt) paSel.value = pid;
+      }
+      if (_PA_HOST_SEL && pid) {
+        const hostSel = document.getElementById(_PA_HOST_SEL);
+        if (hostSel) {
+          const hasHostOpt = Array.from(hostSel.options).some(o => o.value === pid);
+          if (hasHostOpt) hostSel.value = pid;
+        }
+      }
+      const paBtn = Array.from(document.querySelectorAll('.psel-bar .tbtn')).find(el => (el.getAttribute('onclick') || '').includes('period-activity'));
+      if (typeof showFn === 'function') {
+        showFn('period-activity', paBtn || null);
+      }
+    }
+  } catch (e) {}
+}
+"""
+
+
 def _render_om_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws="OM", lang=None, app_version=None):
     norm = normalize_lang(lang or get_lang())
     dir_attr = html_dir(norm)
@@ -8437,6 +8847,10 @@ def _render_om_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlb
           {empty_add_btn}
         </div>
         '''
+
+    pa_css = _period_activity_css()
+    pa_pane_html = _period_activity_pane_html(norm, accessible_projs, active_ws, extra_style="display:none;")
+    pa_js = _period_activity_js(active_ws)
 
     return f'''<!DOCTYPE html><html lang="{norm}" dir="{dir_attr}"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8687,6 +9101,7 @@ html[dir="rtl"] #om-aud-tbl th,
 html[dir="rtl"] #om-aud-tbl td {{
   text-align: right;
 }}
+{pa_css}
 </style>
 </head>
 <body data-workspace="{active_ws}">
@@ -8732,6 +9147,7 @@ html[dir="rtl"] #om-aud-tbl td {{
       <button class="tbtn" onclick="showOmTab('overdue', this)">{t("om.tab_overdue", norm)}</button>
       <button class="tbtn" onclick="showOmTab('executive', this)">{t("om.tab_executive", norm)}</button>
       <button class="tbtn" onclick="showOmTab('daily-digest', this)">{t("om.tab_daily_digest", norm)}</button>
+      <button class="tbtn" onclick="showOmTab('period-activity', this)">{t("pa.tab_label", norm)}</button>
       {audit_btn}
     </div>
   </div>
@@ -8924,6 +9340,7 @@ html[dir="rtl"] #om-aud-tbl td {{
       </div>
     </div>
   </div>
+{pa_pane_html}
 </div>
 
 <!-- Modal: New Contract / Facility / Project -->
@@ -8997,8 +9414,11 @@ function showOmTab(tabName, btn) {{
     const el = document.getElementById('tab-om-' + p);
     if (el) el.style.display = (p === tabName) ? 'block' : 'none';
   }});
+  const paEl = document.getElementById('tab-period-activity');
+  if (paEl) paEl.style.display = (tabName === 'period-activity') ? 'block' : 'none';
 
   if (tabName === 'daily-digest') loadOmDailyDigest();
+  else if (tabName === 'period-activity') loadPeriodActivity();
   else if (tabName === 'executive') loadOmExecutiveReport();
   else if (tabName === 'overdue') loadOmOverdue();
   else if (tabName === 'analytics') loadOmAnalytics();
@@ -9388,6 +9808,10 @@ function omAuditPage(dir) {{
   _omAuditOffset = Math.max(0, _omAuditOffset + dir * _omAuditLimit);
   loadOmAudit();
 }}
+{pa_js}
+document.addEventListener('DOMContentLoaded', function() {{
+  paHandleDeepLink(showOmTab);
+}});
 </script>
 </body></html>'''
 
@@ -9603,9 +10027,12 @@ function showHseTab(tabName, btn) {
     const el = document.getElementById('tab-hse-' + p);
     if (el) el.style.display = (p === tabName) ? 'block' : 'none';
   });
+  const paEl = document.getElementById('tab-period-activity');
+  if (paEl) paEl.style.display = (tabName === 'period-activity') ? 'block' : 'none';
   if (tabName === 'overview') renderHseCharts();
   else if (tabName === 'alerts') renderHseAlertsTab();
   else if (tabName === 'daily-digest') loadHseDailyDigest();
+  else if (tabName === 'period-activity' && typeof loadPeriodActivity === 'function') loadPeriodActivity();
   else if (tabName === 'audit') loadHseAudit(true);
 }
 
@@ -9665,6 +10092,12 @@ async function refreshHseDashboard() {
       warn_days: (alertsRes && alertsRes.warn_days) || kpisRes.warn_days || 30
     };
     renderHseState();
+    const paEl = document.getElementById('tab-period-activity');
+    const paSel = document.getElementById('pa-proj-sel');
+    if (paSel) paSel.value = pid || 'all';
+    if (paEl && paEl.style.display === 'block' && typeof loadPeriodActivity === 'function') {
+      loadPeriodActivity();
+    }
   } catch (e) {
     toast(_hseT('hse.err_load_metrics', {error: e.message}, 'Failed to load HSE metrics: ' + e.message), 'er');
   }
@@ -10288,6 +10721,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
   obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (typeof paHandleDeepLink === 'function') paHandleDeepLink(showHseTab);
 });
 window.addEventListener('load', function() {
   requestAnimationFrame(renderHseCharts);
@@ -10397,6 +10831,9 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
 
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     hse_js_block = HSE_DASHBOARD_JS.replace("__HSE_INIT_JSON__", safe_json)
+    pa_css = _period_activity_css()
+    pa_pane_html = _period_activity_pane_html(norm, accessible_projs, active_ws, extra_style="display:none;")
+    pa_js = _period_activity_js(active_ws, host_proj_sel_id="hse-filter-pid")
 
     return f"""<!DOCTYPE html><html lang="{norm}" dir="{dir_attr}"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10404,7 +10841,7 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
 {_head_icon_tags()}
 {BASE_CSS}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<style>{HSE_DASHBOARD_CSS}</style>
+<style>{HSE_DASHBOARD_CSS}{pa_css}</style>
 </head>
 <body data-workspace="{_h_esc(active_ws)}">
 <div id="topbar">
@@ -10458,6 +10895,7 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
       <button class="tbtn active" onclick="showHseTab('overview', this)">{t("hse.tab_command_center", norm)}</button>
       <button class="tbtn" id="hse-btn-alerts" onclick="showHseTab('alerts', this)">{t("hse.tab_alerts", norm)} <span id="hse-tab-alert-badge" class="badge bidi-ltr" style="background:#ef4444;color:#fff;font-size:9.5px;display:none;">0</span></button>
       <button class="tbtn" onclick="showHseTab('daily-digest', this)">{t("hse.tab_daily_digest", norm)}</button>
+      <button class="tbtn" onclick="showHseTab('period-activity', this)">{t("pa.tab_label", norm)}</button>
       {audit_btn}
     </div>
   </div>
@@ -10633,6 +11071,7 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
       </div>
     </div>
   </div>
+{pa_pane_html}
 </div>
 
 <div id="new-om-modal" class="overlay hidden" onclick="if(event.target===this)closeM('new-om-modal')">
@@ -10659,7 +11098,7 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
 {_global_footer_html(norm)}
 {_spotlight_modal_html(norm)}
 {_ai_drawer_html(norm)}
-<script>{hse_js_block}</script>
+<script>{hse_js_block}{pa_js}</script>
 </body></html>"""
 
 
@@ -12477,6 +12916,10 @@ def render_dashboard(u, active_ws_id=None, lang=None, app_version=None):
     if active_ws != "ENG":
         return _render_om_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws=active_ws, lang=norm, app_version=app_version)
 
+    pa_css = _period_activity_css()
+    pa_pane_html = _period_activity_pane_html(norm, accessible_projs, active_ws, extra_style="")
+    pa_js = _period_activity_js(active_ws, host_proj_sel_id="proj-sel")
+
     return f"""<!DOCTYPE html><html lang="{norm}" dir="{dir_attr}"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{t("dash.page_title", norm)}</title>
@@ -12998,6 +13441,7 @@ html[dir="rtl"] #aud-tbl th,
 html[dir="rtl"] #aud-tbl td {{
   text-align:right;
 }}
+{pa_css}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head><body data-workspace="{active_ws}">
@@ -13044,6 +13488,7 @@ html[dir="rtl"] #aud-tbl td {{
       <button class="tbtn" onclick="showTab('overdue', this)">{t("dash.tab_overdue", norm)}</button>
       <button class="tbtn" onclick="showTab('executive', this)">{t("dash.tab_executive", norm)}</button>
       <button class="tbtn" onclick="showTab('daily-digest', this)">{t("dash.tab_daily_digest", norm)}</button>
+      <button class="tbtn" onclick="showTab('period-activity', this)">{t("pa.tab_label", norm)}</button>
       {audit_btn}
     </div>
   </div>
@@ -13061,6 +13506,8 @@ html[dir="rtl"] #aud-tbl td {{
         <div style="color:var(--mu);font-size:14px;">{t("dash.digest_loading", norm)}</div>
       </div>
     </div>
+
+{pa_pane_html}
 
     <!-- TAB: OVERVIEW -->
     <div id="tab-overview" class="tab-pane active">
@@ -13402,6 +13849,7 @@ function showTab(name, btn){{
   if(name==='overdue'){{overdueLoaded=false;loadOverdue();}}
   if(name==='executive'){{EXEC_DATA=null;loadExecutive();}}
   if(name==='daily-digest'){{loadDailyDigest();}}
+  if(name==='period-activity'){{loadPeriodActivity();}}
   if(name==='audit'){{loadAudit(true);}}
 }}
 
@@ -13426,17 +13874,21 @@ function showTab(name, btn){{
           [...discs].sort().map(d=>`<option value="${{d}}">${{d}}</option>`).join('');
         await refreshOverviewPanels('');
         renderAll('','');
+        paHandleDeepLink(showTab);
     }}finally{{document.getElementById('ld').style.display='none';}}
   }}
 
 function filterProject(pid){{
   _currentPid=pid;refreshOverviewPanels(pid);renderAll(pid,_currentDisc);
+  const paSel=document.getElementById('pa-proj-sel');
+  if(paSel) paSel.value=pid||'all';
   // Reload analytics/overdue if their tab is active
   const activeTab=document.querySelector('.tab-pane.active');
   if(activeTab?.id==='tab-analytics'){{analyticsLoaded=false;loadAnalytics();}}
   if(activeTab?.id==='tab-overdue'){{overdueLoaded=false;loadOverdue();}}
   if(activeTab?.id==='tab-executive'){{EXEC_DATA=null;loadExecutive();}}
   if(activeTab?.id==='tab-daily-digest'){{loadDailyDigest();}}
+  if(activeTab?.id==='tab-period-activity'){{loadPeriodActivity();}}
 }}
 function filterDisc(disc){{_currentDisc=disc;renderAll(_currentPid,disc);}}
 
@@ -14817,6 +15269,7 @@ function auditPage(dir){{
 }}
 
 
+{pa_js}
 init();
 </script>
 {_about_modal_html(norm, app_version=app_version)}
@@ -15607,6 +16060,7 @@ html[dir="rtl"] body.dark #regtbl tbody tr.row-selected td:first-child{{box-shad
       <button id="btn-batch-inspect" class="tool-btn" style="display:none;background:#0f766e;border-color:#0d9488;color:#fff" disabled onclick="openFeiBatchInspectModal()">{t("reg.btn_batch_inspect", norm)} (<span id="fei-batch-cnt">0</span>)</button>
       <button class="tool-btn teal" onclick="openExportCenter()">{t("reg.btn_export", norm)}</button>
     <button class="tool-btn teal" onclick="doPrint()">{t("reg.btn_print", norm)}</button>
+      <button id="btn-period-activity" class="tool-btn teal" onclick="openPeriodActivity()" title="{_html_escape(t("pa.toolbar_btn_title", norm), quote=True)}">{t("pa.toolbar_btn", norm)}</button>
       {'<button class="tool-btn teal" onclick="openImport()">' + t("reg.btn_import", norm) + '</button>' if editable else ''}
       {'<button class="tool-btn teal" onclick="openBatchDriveUpload()">' + t("reg.btn_upload_files", norm) + '</button>' if editable else ''}
     </div>
@@ -25624,6 +26078,12 @@ async function updateExportPreviewCount(){{
       if(cntEl)cntEl.textContent='0';
     }}
   }},150);
+}}
+
+function openPeriodActivity(){{
+  const ws = (typeof WS_ID !== 'undefined' && WS_ID) ? WS_ID : 'ENG';
+  const pid = (typeof PID !== 'undefined' && PID) ? PID : '';
+  window.location.href = '/?ws=' + encodeURIComponent(ws) + '&tab=period-activity&project_id=' + encodeURIComponent(pid) + '#tab-period-activity';
 }}
 
 function openExportCenter(){{
