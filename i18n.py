@@ -107,9 +107,9 @@ TRANSLATIONS = {
         "role.guest": "GUEST",
 
         # ── Global Footer ──
-        "footer.designed_by": "Originally Designed & Developed by",
+        "footer.designed_by": "Designed & Developed by",
         "footer.developer_name": "Mohamed Metwaly",
-        "footer.inhouse_by": "Originally Designed & Developed by Mohamed Metwaly",
+        "footer.inhouse_by": "Designed & Developed by Mohamed Metwaly",
 
         # ── About System Modal ──
         "about.header_prefix": "About",
@@ -1918,9 +1918,9 @@ TRANSLATIONS = {
         "role.guest": "زائر",
 
         # ── Global Footer ──
-        "footer.designed_by": "التصميم والتطوير الأصلي:",
+        "footer.designed_by": "تصميم وتطوير:",
         "footer.developer_name": "محمد متولي",
-        "footer.inhouse_by": "التصميم والتطوير الأصلي: محمد متولي",
+        "footer.inhouse_by": "تصميم وتطوير: محمد متولي",
 
         # ── About System Modal ──
         "about.header_prefix": "عن",

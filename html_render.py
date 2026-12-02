@@ -107,39 +107,58 @@ def _about_modal_html(lang: str = "en", app_version: str = None) -> str:
     ver = _html_escape(get_app_version(app_version))
     return f"""
 <!-- ABOUT SYSTEM MODAL -->
+<style>
+#about-modal .modal {{ width: min(620px, calc(100vw - 24px)); max-width: 620px; max-height: 92vh; }}
+#about-modal .mhdr {{ padding: 14px 20px !important; }}
+#about-modal .mbody {{ padding: 14px 20px !important; font-size: 12.5px; color: var(--tx); line-height: 1.48; overflow-y: auto; }}
+#about-modal .mfoot {{ padding: 10px 20px !important; }}
+#about-modal .stitle {{ margin: 10px 0 6px !important; padding-bottom: 4px !important; }}
+#about-modal .about-hero {{ text-align: center; margin-bottom: 10px; }}
+#about-modal .about-hero-title {{ font-size: 19px; font-weight: 800; color: var(--brand-teal); margin-bottom: 2px; }}
+#about-modal .about-hero-badge {{ font-size: 11.5px; color: var(--mu); font-family: 'IBM Plex Mono', monospace; }}
+#about-modal .about-sec-p {{ margin: 0 0 10px 0; }}
+#about-modal .about-tech-list {{ margin: 0 0 10px 0; padding-inline-start: 20px; color: var(--mu); }}
+#about-modal .about-tech-list li {{ margin-bottom: 2px; }}
+@media (max-width: 640px) {{
+  #about-modal .modal {{ width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: 90dvh; }}
+  #about-modal .mhdr {{ padding: 12px 16px !important; }}
+  #about-modal .mbody {{ padding: 12px 16px !important; font-size: 12px; }}
+  #about-modal .mfoot {{ padding: 10px 16px !important; }}
+}}
+</style>
 <div class="overlay hidden" id="about-modal" style="z-index: 10000;">
-  <div class="modal" style="max-width:560px">
+  <div class="modal">
     <div class="mhdr" style="display:flex;align-items:center;">
       <span style="flex:1;">ℹ️<span class="tb-btn-text"> {t("about.header_prefix", norm)}</span> {t("about.header_suffix", norm)}</span>
       <button class="xbtn" onclick="closeM('about-modal')">✕</button>
     </div>
-    <div class="mbody" style="padding: 24px; font-size: 13px; color: var(--tx); line-height: 1.6;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <div style="font-size: 20px; font-weight: 800; color: var(--brand-teal); margin-bottom: 4px;">{t("about.system_title", norm)}</div>
-        <div class="bidi-ltr" style="font-size: 12px; color: var(--mu); font-family: 'IBM Plex Mono', monospace;">{t("about.release_badge", norm, version=ver)}</div>
+    <div class="mbody">
+      <div class="about-hero">
+        <div class="about-hero-title">{t("about.system_title", norm)}</div>
+        <div class="bidi-ltr about-hero-badge">{t("about.release_badge", norm, version=ver)}</div>
       </div>
       
-      <div class="stitle" style="margin-top:0;">{t("about.purpose_title", norm)}</div>
-      <p style="margin-bottom: 16px;">{t("about.purpose_body", norm)}</p>
+      <div class="stitle" style="margin-top:0 !important;">{t("about.purpose_title", norm)}</div>
+      <p class="about-sec-p">{t("about.purpose_body", norm)}</p>
       
       <div class="stitle">{t("about.tech_title", norm)}</div>
-      <ul class="about-tech-list" style="margin-bottom: 16px; padding-inline-start: 20px; color: var(--mu);">
+      <ul class="about-tech-list">
         <li><strong>{t("about.tech_db_label", norm)}</strong> {t("about.tech_db_val", norm)}</li>
         <li><strong>{t("about.tech_backend_label", norm)}</strong> {t("about.tech_backend_val", norm)}</li>
         <li><strong>{t("about.tech_frontend_label", norm)}</strong> {t("about.tech_frontend_val", norm)}</li>
       </ul>
       
       <div class="stitle">{t("about.credits_title", norm)}</div>
-      <p style="margin-bottom: 16px;">
+      <p class="about-sec-p">
         <strong>{t("about.credits_name", norm)}</strong><br>
         <span style="font-weight: 600; font-size: 12px; color: var(--tx);">{t("about.credits_role", norm)}</span><br>
-        <span style="color: var(--mu); font-size: 12px;">{t("about.credits_desc", norm)}</span>
+        <span style="color: var(--mu); font-size: 11.5px;">{t("about.credits_desc", norm)}</span>
       </p>
 
       <div class="stitle">{t("about.corporate_title", norm)}</div>
-      <p style="margin-bottom: 0;">
+      <p style="margin: 0;">
         <strong>{t("about.corporate_entity", norm)}</strong><br>
-        <span style="color: var(--mu); font-size: 12px;">{t("about.corporate_desc", norm)}</span>
+        <span style="color: var(--mu); font-size: 11.5px;">{t("about.corporate_desc", norm)}</span>
       </p>
     </div>
     <div class="mfoot"><button class="btn btn-sc" onclick="closeM('about-modal')">{t("about.close_btn", norm)}</button></div>
