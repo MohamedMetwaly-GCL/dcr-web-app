@@ -135,6 +135,19 @@ class TestHubUXPolish(unittest.TestCase):
         self.assertIn("body.dark .hc-status-pill.ready", html)
         self.assertIn(".hub-summary-pill", html)
 
+        # 9. HUB-CARD-LAYOUT-02: Dynamic department-matched hover, neutral resting button, flex alignment, KPI divider, HSE Records label
+        self.assertIn("--btn-enter-bg: #f1f5f9;", html)
+        self.assertIn("--btn-enter-bg: rgba(255, 255, 255, 0.05);", html)
+        self.assertIn("--btn-enter-hover-bg: var(--card-btn-hover-bg,", html)
+        self.assertIn("--card-btn-hover-bg:linear-gradient(135deg, #7c3aed 0%, #db2777 100%)", html)
+        self.assertIn("--card-btn-hover-bg:linear-gradient(135deg, #5da81a 0%, #00998d 100%)", html)
+        self.assertIn('<div class="hc-body">', html)
+        self.assertIn('<div class="hc-footer">', html)
+        self.assertIn("margin-top: auto;", html)
+        self.assertIn("border-inline-start: 1px solid var(--kpi-pill-border);", html)
+        # ENG, OM, and HSE all use Records (3 cards)
+        self.assertEqual(html.count('<div class="hc-kpi-lbl">Records</div>'), 3)
+
     def test_restricted_workspaces_preserved_and_ar_rtl_parity(self):
         user = {"username": "eng_user", "role": "editor", "primary_workspace": "ENG"}
         workspaces = self._mock_workspaces()

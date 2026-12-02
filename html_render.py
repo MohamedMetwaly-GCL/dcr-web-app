@@ -10977,57 +10977,73 @@ def render_launchpad(u, lang=None):
         "ENG": {
             "code": "ENG", "name": t("ws.ENG.name", norm), "icon": "🏗️",
             "desc": t("ws.ENG.desc", norm),
-            "bar": "linear-gradient(90deg, #7ec832, #00b4a6)", "glow": "rgba(126, 200, 50, 0.22)",
-            "codeColor": "#7ec832", "iconBg": "rgba(126, 200, 50, 0.12)", "iconBorder": "rgba(126, 200, 50, 0.35)",
+            "bar": "linear-gradient(90deg, #7ec832, #00b4a6)",
+            "btnHoverBg": "linear-gradient(135deg, #5da81a 0%, #00998d 100%)",
+            "glow": "rgba(126, 200, 50, 0.22)",
+            "codeColor": "#5b9e18", "iconBg": "rgba(126, 200, 50, 0.12)", "iconBorder": "rgba(126, 200, 50, 0.35)",
             "lbl1": t("hub.kpi_projects", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "OM": {
             "code": "O&M", "name": t("ws.OM.name", norm), "icon": "⚙️",
             "desc": t("ws.OM.desc", norm),
-            "bar": "linear-gradient(90deg, #00b4a6, #38bdf8)", "glow": "rgba(0, 180, 166, 0.22)",
-            "codeColor": "#00b4a6", "iconBg": "rgba(0, 180, 166, 0.12)", "iconBorder": "rgba(0, 180, 166, 0.35)",
+            "bar": "linear-gradient(90deg, #00b4a6, #38bdf8)",
+            "btnHoverBg": "linear-gradient(135deg, #00998d 0%, #0284c7 100%)",
+            "glow": "rgba(0, 180, 166, 0.22)",
+            "codeColor": "#00998d", "iconBg": "rgba(0, 180, 166, 0.12)", "iconBorder": "rgba(0, 180, 166, 0.35)",
             "lbl1": t("hub.kpi_contracts", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "HR": {
             "code": "HR", "name": t("ws.HR.name", norm), "icon": "👥",
             "desc": t("ws.HR.desc", norm),
-            "bar": "linear-gradient(90deg, #8b5cf6, #ec4899)", "glow": "rgba(139, 92, 246, 0.22)",
-            "codeColor": "#8b5cf6", "iconBg": "rgba(139, 92, 246, 0.12)", "iconBorder": "rgba(139, 92, 246, 0.35)",
+            "bar": "linear-gradient(90deg, #8b5cf6, #ec4899)",
+            "btnHoverBg": "linear-gradient(135deg, #7c3aed 0%, #db2777 100%)",
+            "glow": "rgba(139, 92, 246, 0.22)",
+            "codeColor": "#7c3aed", "iconBg": "rgba(139, 92, 246, 0.12)", "iconBorder": "rgba(139, 92, 246, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
         "FIN": {
             "code": "FIN", "name": t("ws.FIN.name", norm), "icon": "💰",
             "desc": t("ws.FIN.desc", norm),
-            "bar": "linear-gradient(90deg, #f59e0b, #fbbf24)", "glow": "rgba(245, 158, 11, 0.22)",
+            "bar": "linear-gradient(90deg, #f59e0b, #fbbf24)",
+            "btnHoverBg": "linear-gradient(135deg, #d97706 0%, #b45309 100%)",
+            "glow": "rgba(245, 158, 11, 0.22)",
             "codeColor": "#d97706", "iconBg": "rgba(245, 158, 11, 0.12)", "iconBorder": "rgba(245, 158, 11, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
         "PROC": {
             "code": "PROC", "name": t("ws.PROC.name", norm), "icon": "🛒",
             "desc": t("ws.PROC.desc", norm),
-            "bar": "linear-gradient(90deg, #06b6d4, #3b82f6)", "glow": "rgba(6, 182, 212, 0.22)",
-            "codeColor": "#06b6d4", "iconBg": "rgba(6, 182, 212, 0.12)", "iconBorder": "rgba(6, 182, 212, 0.35)",
+            "bar": "linear-gradient(90deg, #06b6d4, #3b82f6)",
+            "btnHoverBg": "linear-gradient(135deg, #0891b2 0%, #2563eb 100%)",
+            "glow": "rgba(6, 182, 212, 0.22)",
+            "codeColor": "#0891b2", "iconBg": "rgba(6, 182, 212, 0.12)", "iconBorder": "rgba(6, 182, 212, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
         "WH": {
             "code": "WH", "name": t("ws.WH.name", norm), "icon": "🏬",
             "desc": t("ws.WH.desc", norm),
-            "bar": "linear-gradient(90deg, #eab308, #84cc16)", "glow": "rgba(234, 179, 8, 0.22)",
-            "codeColor": "#ca8a04", "iconBg": "rgba(234, 179, 8, 0.12)", "iconBorder": "rgba(234, 179, 8, 0.35)",
+            "bar": "linear-gradient(90deg, #eab308, #84cc16)",
+            "btnHoverBg": "linear-gradient(135deg, #ca8a04 0%, #65a30d 100%)",
+            "glow": "rgba(234, 179, 8, 0.22)",
+            "codeColor": "#b45309", "iconBg": "rgba(234, 179, 8, 0.12)", "iconBorder": "rgba(234, 179, 8, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
         "HSE": {
             "code": "HSE", "name": t("ws.HSE.name", norm), "icon": "🛡️",
             "desc": t("ws.HSE.desc", norm),
-            "bar": "linear-gradient(90deg, #10b981, #059669)", "glow": "rgba(16, 185, 129, 0.22)",
-            "codeColor": "#10b981", "iconBg": "rgba(16, 185, 129, 0.12)", "iconBorder": "rgba(16, 185, 129, 0.35)",
-            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
+            "bar": "linear-gradient(90deg, #10b981, #059669)",
+            "btnHoverBg": "linear-gradient(135deg, #059669 0%, #047857 100%)",
+            "glow": "rgba(16, 185, 129, 0.22)",
+            "codeColor": "#059669", "iconBg": "rgba(16, 185, 129, 0.12)", "iconBorder": "rgba(16, 185, 129, 0.35)",
+            "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_records", norm)
         },
         "TND": {
             "code": "TND", "name": t("ws.TND.name", norm), "icon": "📑",
             "desc": t("ws.TND.desc", norm),
-            "bar": "linear-gradient(90deg, #6366f1, #a855f7)", "glow": "rgba(99, 102, 241, 0.22)",
-            "codeColor": "#6366f1", "iconBg": "rgba(99, 102, 241, 0.12)", "iconBorder": "rgba(99, 102, 241, 0.35)",
+            "bar": "linear-gradient(90deg, #6366f1, #a855f7)",
+            "btnHoverBg": "linear-gradient(135deg, #4f46e5 0%, #9333ea 100%)",
+            "glow": "rgba(99, 102, 241, 0.22)",
+            "codeColor": "#4f46e5", "iconBg": "rgba(99, 102, 241, 0.12)", "iconBorder": "rgba(99, 102, 241, 0.35)",
             "lbl1": t("hub.kpi_registers", norm), "lbl2": t("hub.kpi_documents", norm)
         },
     }
@@ -11208,9 +11224,9 @@ def render_launchpad(u, lang=None):
 
         cards_html_list.append(f"""
         <div class="h-card {card_cls}" data-ws-id="{ws_id}" data-lit="{'1' if is_lit else '0'}"
-             style="--card-bar:{meta['bar']};--card-glow:{meta['glow']};--card-code-color:{meta['codeColor']};--icon-bg:{meta['iconBg']};--icon-border:{meta['iconBorder']};"
+             style="--card-bar:{meta['bar']};--card-btn-hover-bg:{meta.get('btnHoverBg', meta['bar'])};--card-glow:{meta['glow']};--card-code-color:{meta['codeColor']};--icon-bg:{meta['iconBg']};--icon-border:{meta['iconBorder']};"
              onclick="{onclick_attr}">
-          <div>
+          <div class="hc-body">
             <div class="hc-top">
               <div class="hc-icon-title">
                 <div class="hc-icon">{ws_icon_esc}</div>
@@ -11227,6 +11243,8 @@ def render_launchpad(u, lang=None):
               </div>
             </div>
             <div class="hc-desc">{ws_desc_esc}</div>
+          </div>
+          <div class="hc-footer">
             <div class="hc-kpi-row">
               <div class="hc-kpi-cell">
                 <div class="hc-kpi-num bidi-ltr">{val1}</div>
@@ -11237,8 +11255,6 @@ def render_launchpad(u, lang=None):
                 <div class="hc-kpi-lbl">{lbl2}</div>
               </div>
             </div>
-          </div>
-          <div>
             {action_html}
           </div>
         </div>
@@ -11316,7 +11332,7 @@ html[dir="rtl"] .gc-brand-text span {{
   --card-lit-bg: #ffffff;
   --card-lit-border: #dbe4ef;
   --card-lit-shadow: 0 8px 24px -4px rgba(26, 47, 78, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
-  --card-lit-shadow-hover: 0 16px 36px -6px rgba(26, 47, 78, 0.16), 0 0 20px -2px rgba(126, 200, 50, 0.25);
+  --card-lit-shadow-hover: 0 16px 36px -6px rgba(26, 47, 78, 0.16), 0 0 20px -2px var(--card-glow, rgba(126, 200, 50, 0.25));
   --card-dim-bg: #e7edf5;
   --card-dim-border: #cbd6e4;
   --card-dim-title: #475569;
@@ -11327,11 +11343,11 @@ html[dir="rtl"] .gc-brand-text span {{
   --text-muted: #64748b;
   --kpi-pill-bg: #f8fafc;
   --kpi-pill-border: #e2e8f0;
-  --btn-enter-bg: linear-gradient(135deg, #1a2f4e 0%, #0f1d2e 100%);
-  --btn-enter-border: 1px solid #1a2f4e;
-  --btn-enter-text: #ffffff;
-  --btn-enter-hover-bg: linear-gradient(135deg, #059669 0%, #10b981 100%);
-  --btn-enter-hover-border: 1px solid #10b981;
+  --btn-enter-bg: #f1f5f9;
+  --btn-enter-border: 1px solid #cbd5e1;
+  --btn-enter-text: #0f1d2e;
+  --btn-enter-hover-bg: var(--card-btn-hover-bg, linear-gradient(135deg, #1a2f4e 0%, #0f1d2e 100%));
+  --btn-enter-hover-border: 1px solid var(--card-code-color, transparent);
   --btn-enter-hover-text: #ffffff;
   --btn-locked-bg: #dde4ee;
   --btn-locked-text: #64748b;
@@ -11359,7 +11375,7 @@ body.dark {{
   --card-lit-bg: linear-gradient(145deg, rgba(22, 38, 61, 0.92) 0%, rgba(13, 24, 40, 0.98) 100%);
   --card-lit-border: rgba(255, 255, 255, 0.12);
   --card-lit-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.6), 0 0 16px -2px rgba(126, 200, 50, 0.12);
-  --card-lit-shadow-hover: 0 16px 36px -6px rgba(0, 0, 0, 0.75), 0 0 24px -2px rgba(126, 200, 50, 0.35);
+  --card-lit-shadow-hover: 0 16px 36px -6px rgba(0, 0, 0, 0.75), 0 0 24px -2px var(--card-glow, rgba(126, 200, 50, 0.35));
   --card-dim-bg: rgba(13, 23, 38, 0.72);
   --card-dim-border: rgba(255, 255, 255, 0.08);
   --card-dim-title: #94A3B8;
@@ -11369,12 +11385,12 @@ body.dark {{
   --text-sub: #cbd5e1;
   --text-muted: #8da2bb;
   --kpi-pill-bg: rgba(7, 13, 22, 0.6);
-  --kpi-pill-border: rgba(255, 255, 255, 0.06);
-  --btn-enter-bg: linear-gradient(135deg, rgba(5, 150, 105, 0.22) 0%, rgba(15, 23, 42, 0.9) 100%);
-  --btn-enter-border: 1px solid rgba(52, 211, 153, 0.4);
-  --btn-enter-text: #34D399;
-  --btn-enter-hover-bg: linear-gradient(135deg, #059669 0%, #10b981 100%);
-  --btn-enter-hover-border: 1px solid #10b981;
+  --kpi-pill-border: rgba(255, 255, 255, 0.08);
+  --btn-enter-bg: rgba(255, 255, 255, 0.05);
+  --btn-enter-border: 1px solid rgba(255, 255, 255, 0.14);
+  --btn-enter-text: #e2e8f0;
+  --btn-enter-hover-bg: var(--card-btn-hover-bg, linear-gradient(135deg, #059669 0%, #10b981 100%));
+  --btn-enter-hover-border: 1px solid var(--card-code-color, transparent);
   --btn-enter-hover-text: #ffffff;
   --btn-locked-bg: rgba(255, 255, 255, 0.03);
   --btn-locked-text: #94A3B8;
@@ -11778,13 +11794,24 @@ body.dark .legend-lit {{
 
 .h-card {{
   border-radius: 12px;
-  padding: 13px 15px;
+  padding: 12px 14px;
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  height: 100%;
+  box-sizing: border-box;
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}}
+
+.hc-body {{
+  display: flex;
+  flex-direction: column;
+}}
+
+.hc-footer {{
+  margin-top: auto;
+  padding-top: 8px;
 }}
 
 .h-card.lit {{
@@ -11893,10 +11920,10 @@ body.dark .h-card.dimmed {{
 
 .hc-code {{
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 800;
   color: var(--card-code-color, var(--brand-teal));
-  letter-spacing: 0.6px;
+  letter-spacing: 0.7px;
 }}
 
 .h-card.dimmed .hc-code {{
@@ -12015,7 +12042,7 @@ body.dark .hc-status-pill.ready {{
   font-size: 10.5px;
   color: var(--text-sub);
   line-height: 1.38;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -12029,16 +12056,21 @@ body.dark .hc-status-pill.ready {{
 .hc-kpi-row {{
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 0;
   background: var(--kpi-pill-bg);
   border: 1px solid var(--kpi-pill-border);
   border-radius: 6px;
-  padding: 5px 8px;
-  margin-bottom: 9px;
+  padding: 5px 6px;
+  margin-bottom: 8px;
 }}
 
 .hc-kpi-cell {{
   text-align: center;
+  padding: 0 6px;
+}}
+
+.hc-kpi-cell + .hc-kpi-cell {{
+  border-inline-start: 1px solid var(--kpi-pill-border);
 }}
 
 .hc-kpi-num {{
@@ -12067,7 +12099,7 @@ body.dark .hc-status-pill.ready {{
 
 .btn-enter-workspace {{
   width: 100%;
-  padding: 8px 12px;
+  padding: 7px 11px;
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 800;
@@ -12088,14 +12120,14 @@ body.dark .hc-status-pill.ready {{
   background: var(--btn-enter-bg);
   border: var(--btn-enter-border);
   color: var(--btn-enter-text);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }}
 
 .h-card.lit:hover .btn-enter-workspace {{
   background: var(--btn-enter-hover-bg) !important;
   border: var(--btn-enter-hover-border) !important;
   color: var(--btn-enter-hover-text) !important;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3) !important;
+  box-shadow: 0 6px 16px -2px var(--card-glow, rgba(15, 29, 46, 0.25)) !important;
 }}
 
 .h-card.dimmed .btn-enter-workspace {{
