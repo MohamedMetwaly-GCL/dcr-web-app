@@ -107,21 +107,21 @@ TRANSLATIONS = {
         "role.guest": "GUEST",
 
         # ── Global Footer ──
-        "footer.designed_by": "Designed & Developed by",
+        "footer.designed_by": "Originally Designed & Developed by",
         "footer.developer_name": "Mohamed Metwaly",
-        "footer.department": "Document Control Department",
-        "footer.inhouse_by": "Designed & Developed in-house by Mohamed Metwaly",
+        "footer.inhouse_by": "Originally Designed & Developed by Mohamed Metwaly",
 
         # ── About System Modal ──
         "about.header_prefix": "About",
         "about.header_suffix": "System",
         "about.system_title": "Document Control Register",
-        "about.release_badge": "v1.0.0 — Stable Release",
+        "about.release_badge": "v{version} — Enterprise Release",
         "about.purpose_title": "🎯 PURPOSE & BUSINESS IMPACT",
         "about.purpose_body": (
-            "An enterprise-grade Document Management System developed in-house to digitize engineering workflows, "
-            "ensure zero data loss, and accelerate the decision-making process. Built to eliminate manual tracking "
-            "and centralize document control for Project Management and Operations teams."
+            "A multi-departmental enterprise Document Management & Control platform supporting Engineering & Projects, "
+            "Operation & Maintenance (O&M), HR, Finance & Accounting, Procurement, Warehousing, Health, Safety & "
+            "Environment (HSE), and Tendering workspaces. Designed to digitize structured document workflows, "
+            "maintain data integrity and audit traceability, and centralize document control across operations."
         ),
         "about.tech_title": "⚙️ CORE TECHNOLOGIES",
         "about.tech_db_label": "Database:",
@@ -129,9 +129,14 @@ TRANSLATIONS = {
         "about.tech_backend_label": "Backend Engine:",
         "about.tech_backend_val": "Python / Flask.",
         "about.tech_frontend_label": "Frontend:",
-        "about.tech_frontend_val": "Vanilla JavaScript & CSS (Optimized for speed and zero latency).",
-        "about.credits_title": "👨‍💻 CREDITS",
-        "about.credits_role": "Architect & Full-Stack Developer:",
+        "about.tech_frontend_val": "Vanilla JavaScript, CSS & Chart.js (Designed for high responsiveness with bilingual RTL/LTR support).",
+        "about.credits_title": "👨‍💻 ORIGINAL CONCEPT & DEVELOPMENT",
+        "about.credits_name": "Mohamed Metwaly",
+        "about.credits_role": "Original System Architect & Founding Developer",
+        "about.credits_desc": "Original concept, system architecture, design, and development.",
+        "about.corporate_title": "🏢 CORPORATE ADOPTION & OPERATIONS",
+        "about.corporate_entity": "Gas Chill — A Valmore Holding Company",
+        "about.corporate_desc": "Enterprise adoption and ongoing platform development.",
         "about.close_btn": "Close",
 
         # ── Login Page (/login) ──
@@ -1913,21 +1918,21 @@ TRANSLATIONS = {
         "role.guest": "زائر",
 
         # ── Global Footer ──
-        "footer.designed_by": "تصميم وتطوير",
-        "footer.developer_name": "محمد متولي (Mohamed Metwaly)",
-        "footer.department": "إدارة مراقبة الوثائق والمستندات (Document Control)",
-        "footer.inhouse_by": "تصميم وتطوير داخلي بواسطة Mohamed Metwaly",
+        "footer.designed_by": "التصميم والتطوير الأصلي:",
+        "footer.developer_name": "محمد متولي",
+        "footer.inhouse_by": "التصميم والتطوير الأصلي: محمد متولي",
 
         # ── About System Modal ──
         "about.header_prefix": "عن",
         "about.header_suffix": "النظام",
         "about.system_title": "نظام سجل مراقبة الوثائق (DCR)",
-        "about.release_badge": "v1.0.0 — الإصدار المستقر",
+        "about.release_badge": "v{version} — الإصدار المؤسسي",
         "about.purpose_title": "🎯 الهدف والأثر التشغيلي",
         "about.purpose_body": (
-            "نظام مؤسسي متكامل لإدارة ومراقبة الوثائق تم تطويره داخلياً لرقمنة مسارات العمل الهندسية والتشغيلية، "
-            "وضمان عدم فقدان البيانات، وتسريع اتخاذ القرار. صُمم النظام لإلغاء التتبع اليدوي وتوحيد سجلات مراقبة "
-            "المستندات لفرق إدارة المشروعات والتشغيل والصيانة والسلامة."
+            "منصة مؤسسية متعددة الأقسام لإدارة ومراقبة الوثائق تدعم مساحات عمل المشروعات الهندسية، "
+            "والتشغيل والصيانة (O&M)، والموارد البشرية، والمالية والمحاسبة، والمشتريات، والمستودعات، "
+            "والصحة والسلامة والبيئة (HSE)، والمناقصات. صُممت لرقمنة مسارات العمل المنظمة، وتعزيز سلامة "
+            "البيانات وإمكانية التتبع والتدقيق، وتوحيد مراقبة المستندات عبر العمليات التشغيلية."
         ),
         "about.tech_title": "⚙️ التقنيات الأساسية",
         "about.tech_db_label": "قاعدة البيانات:",
@@ -1935,9 +1940,14 @@ TRANSLATIONS = {
         "about.tech_backend_label": "محرك الخادم:",
         "about.tech_backend_val": "Python / Flask.",
         "about.tech_frontend_label": "واجهة المستخدم:",
-        "about.tech_frontend_val": "Vanilla JavaScript & CSS (مُحسّنة للسرعة الفائقة وزمن استجابة صفري).",
-        "about.credits_title": "👨‍💻 تصميم وتطوير",
-        "about.credits_role": "معماري النظام ومطور الواجهات المتكاملة:",
+        "about.tech_frontend_val": "Vanilla JavaScript و CSS و Chart.js (مصممة لاستجابة سريعة ودعم ثنائي اللغة RTL/LTR).",
+        "about.credits_title": "👨‍💻 الفكرة والتطوير الأصلي",
+        "about.credits_name": "محمد متولي",
+        "about.credits_role": "المصمم المعماري والمطور المؤسس للنظام",
+        "about.credits_desc": "الفكرة الأصلية، والتصميم المعماري والبرمجي للنظام وتطويره.",
+        "about.corporate_title": "🏢 التبني المؤسسي والتشغيل",
+        "about.corporate_entity": "Gas Chill — إحدى شركات مجموعة Valmore Holding",
+        "about.corporate_desc": "التبني المؤسسي والتطوير المستمر للمنصة.",
         "about.close_btn": "إغلاق",
 
         # ── Login Page (/login) ──

@@ -75,12 +75,40 @@ def _lang_switcher_btn_html(lang: str = "en", btn_class: str = "tb-btn lang-swit
     )
 
 
-def _about_modal_html(lang: str = "en") -> str:
+_APP_VERSION = None
+
+
+def set_app_version(version: str) -> None:
+    """Bind authoritative APP_VERSION from app.py without circular imports."""
+    global _APP_VERSION, ABOUT_MODAL_HTML
+    val = str(version or "").strip()
+    if val:
+        _APP_VERSION = val
+        ABOUT_MODAL_HTML = _about_modal_html("en", app_version=val)
+
+
+def get_app_version(app_version: str = None) -> str:
+    """Resolve the authoritative application version string."""
+    if app_version is not None and str(app_version).strip():
+        return str(app_version).strip()
+    if _APP_VERSION:
+        return _APP_VERSION
+    import sys
+    app_mod = sys.modules.get("app")
+    if app_mod is not None and hasattr(app_mod, "APP_VERSION"):
+        val = str(getattr(app_mod, "APP_VERSION") or "").strip()
+        if val:
+            return val
+    return "2.4.9"
+
+
+def _about_modal_html(lang: str = "en", app_version: str = None) -> str:
     norm = normalize_lang(lang)
+    ver = _html_escape(get_app_version(app_version))
     return f"""
 <!-- ABOUT SYSTEM MODAL -->
 <div class="overlay hidden" id="about-modal" style="z-index: 10000;">
-  <div class="modal" style="max-width:550px">
+  <div class="modal" style="max-width:560px">
     <div class="mhdr" style="display:flex;align-items:center;">
       <span style="flex:1;">ℹ️<span class="tb-btn-text"> {t("about.header_prefix", norm)}</span> {t("about.header_suffix", norm)}</span>
       <button class="xbtn" onclick="closeM('about-modal')">✕</button>
@@ -88,7 +116,7 @@ def _about_modal_html(lang: str = "en") -> str:
     <div class="mbody" style="padding: 24px; font-size: 13px; color: var(--tx); line-height: 1.6;">
       <div style="text-align: center; margin-bottom: 20px;">
         <div style="font-size: 20px; font-weight: 800; color: var(--brand-teal); margin-bottom: 4px;">{t("about.system_title", norm)}</div>
-        <div class="bidi-ltr" style="font-size: 12px; color: var(--mu); font-family: 'IBM Plex Mono', monospace;">{t("about.release_badge", norm)}</div>
+        <div class="bidi-ltr" style="font-size: 12px; color: var(--mu); font-family: 'IBM Plex Mono', monospace;">{t("about.release_badge", norm, version=ver)}</div>
       </div>
       
       <div class="stitle" style="margin-top:0;">{t("about.purpose_title", norm)}</div>
@@ -102,7 +130,17 @@ def _about_modal_html(lang: str = "en") -> str:
       </ul>
       
       <div class="stitle">{t("about.credits_title", norm)}</div>
-      <p style="margin-bottom: 0;"><strong>{t("about.credits_role", norm)}</strong> {t("footer.developer_name", norm)}<br><span style="color:var(--mu); font-size: 11px;">{t("footer.department", norm)}</span></p>
+      <p style="margin-bottom: 16px;">
+        <strong>{t("about.credits_name", norm)}</strong><br>
+        <span style="font-weight: 600; font-size: 12px; color: var(--tx);">{t("about.credits_role", norm)}</span><br>
+        <span style="color: var(--mu); font-size: 12px;">{t("about.credits_desc", norm)}</span>
+      </p>
+
+      <div class="stitle">{t("about.corporate_title", norm)}</div>
+      <p style="margin-bottom: 0;">
+        <strong>{t("about.corporate_entity", norm)}</strong><br>
+        <span style="color: var(--mu); font-size: 12px;">{t("about.corporate_desc", norm)}</span>
+      </p>
     </div>
     <div class="mfoot"><button class="btn btn-sc" onclick="closeM('about-modal')">{t("about.close_btn", norm)}</button></div>
   </div>
@@ -113,7 +151,7 @@ def _about_modal_html(lang: str = "en") -> str:
 def _global_footer_html(lang: str = "en") -> str:
     norm = normalize_lang(lang)
     return f"""
-<div class="global-footer">{t("footer.designed_by", norm)} <strong>{t("footer.developer_name", norm)}</strong> - {t("footer.department", norm)}</div>
+<div class="global-footer">{t("footer.designed_by", norm)} <strong>{t("footer.developer_name", norm)}</strong></div>
 """
 
 
@@ -7689,9 +7727,10 @@ async function exportUsersCSV() {
 </script>"""
 
 
-def render_login(lang=None):
+def render_login(lang=None, app_version=None):
     norm = normalize_lang(lang or get_lang())
     dir_attr = html_dir(norm)
+    app_ver = _html_escape(get_app_version(app_version))
     i18n_json = get_client_i18n_json(norm)
     lang_btn = _lang_switcher_btn_html(norm, btn_class="login-lang-btn", btn_id="loginLangBtn")
     static_dir = os.path.join(os.path.dirname(__file__), "static")
@@ -7976,7 +8015,7 @@ html[dir="rtl"] .login-credit{{
           <div class="ll-stat-lbl">{t("login.stat_platform", norm)}</div>
         </div>
         <div class="ll-stat">
-          <div class="ll-stat-num bidi-ltr">v2</div>
+          <div class="ll-stat-num bidi-ltr">v{app_ver}</div>
           <div class="ll-stat-lbl">{t("login.stat_version", norm)}</div>
         </div>
         <div class="ll-stat">
@@ -8172,7 +8211,7 @@ async function login(){{
 
 
 
-def _render_om_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws="OM", lang=None):
+def _render_om_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws="OM", lang=None, app_version=None):
     norm = normalize_lang(lang or get_lang())
     dir_attr = html_dir(norm)
     role = u["role"] if u else "guest"
@@ -8901,7 +8940,8 @@ html[dir="rtl"] #om-aud-tbl td {{
 </div>
 
 {_shared_js_html(norm)}
-{_about_modal_html(norm)}
+{_about_modal_html(norm, app_version=app_version)}
+{_global_footer_html(norm)}
 {_spotlight_modal_html(norm)}
 {_ai_drawer_html(norm)}
 <script>
@@ -10236,7 +10276,7 @@ window.addEventListener('load', function() {
 """
 
 
-def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws="HSE", lang=None):
+def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws="HSE", lang=None, app_version=None):
     from html import escape as _h_esc
     from hse_analytics import build_hse_overview, get_scoped_hse_analytics
 
@@ -10596,7 +10636,8 @@ def _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rl
 </div>
 
 {_shared_js_html(norm)}
-{_about_modal_html(norm)}
+{_about_modal_html(norm, app_version=app_version)}
+{_global_footer_html(norm)}
 {_spotlight_modal_html(norm)}
 {_ai_drawer_html(norm)}
 <script>{hse_js_block}</script>
@@ -12233,7 +12274,7 @@ window.addEventListener('keydown', (e) => {{
 </body>
 </html>"""
 
-def render_dashboard(u, active_ws_id=None, lang=None):
+def render_dashboard(u, active_ws_id=None, lang=None, app_version=None):
     norm = normalize_lang(lang or get_lang())
     dir_attr = html_dir(norm)
     btns, uname, rlbl, rbg = _user_info_html(u, lang=norm)
@@ -12261,9 +12302,9 @@ def render_dashboard(u, active_ws_id=None, lang=None):
     ws_switcher_html = _workspace_switcher_html(u, active_ws_id=active_ws, lang=norm)
 
     if active_ws == "HSE":
-        return _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws=active_ws, lang=norm)
+        return _render_hse_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws=active_ws, lang=norm, app_version=app_version)
     if active_ws != "ENG":
-        return _render_om_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws=active_ws, lang=norm)
+        return _render_om_dashboard(u, accessible_projs, ws_switcher_html, btns, uname, rlbl, rbg, active_ws=active_ws, lang=norm, app_version=app_version)
 
     return f"""<!DOCTYPE html><html lang="{norm}" dir="{dir_attr}"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -14607,7 +14648,7 @@ function auditPage(dir){{
 
 init();
 </script>
-{_about_modal_html(norm)}
+{_about_modal_html(norm, app_version=app_version)}
 {_global_footer_html(norm)}
 {_spotlight_modal_html(norm)}
 {_ai_drawer_html(norm)}
@@ -14615,7 +14656,7 @@ init();
 
 
 
-def render_register(u, proj, active_ws_id=None, lang=None):
+def render_register(u, proj, active_ws_id=None, lang=None, app_version=None):
     from hse_defaults import PTW_SUBTYPE_CODES as _PTW_SUBTYPE_CODES
 
     norm     = normalize_lang(lang or get_lang())
@@ -15446,7 +15487,7 @@ html[dir="rtl"] body.dark #regtbl tbody tr.row-selected td:first-child{{box-shad
     <span id="s-ov">{t("reg.sbar_overdue", norm, count=0)}</span>
   </div>
   <div id="sbar-center">
-    {t("footer.designed_by", norm)} <strong style="color:#f8fafc;">{t("footer.developer_name", norm)}</strong> &mdash; {t("footer.department", norm)}
+    {t("footer.designed_by", norm)} <strong style="color:#f8fafc;">{t("footer.developer_name", norm)}</strong>
   </div>
   <div id="sbar-right">
     <span id="s-clock" class="bidi-ltr"></span>
@@ -25680,7 +25721,7 @@ async function saveProjectSettings() {{
   }}
 }}
 </script>
-{_about_modal_html(norm)}
+{_about_modal_html(norm, app_version=app_version)}
 {_spotlight_modal_html(norm)}
 {_ai_drawer_html(norm)}
 </body></html>"""
