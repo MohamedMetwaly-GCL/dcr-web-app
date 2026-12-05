@@ -7,6 +7,12 @@
 
 ---
 
+## Recent Fix: Drive Folder Routing — Sibling Document Subfolder Disambiguation (`drive_routing.py`)
+- **Root Cause & Fix (`drive_routing.py`, `test_drive_routing.py`):** Added `_is_doc_subfolder_name()` and updated `resolve_hierarchical_subfolder()` to exclude document-level serial/revision subfolders from company/party and direction matching, remove `doc_no` tokens from company/party scoring, and support one-level drill-down (`LTR > Sent > <Company>`) while preserving legitimate company/party folder routing across all projects.
+- **Verification:** Verified via `python test_drive_routing.py`, `python -m unittest test_drive_auto_provisioning.py`, and `py_compile`.
+
+---
+
 ## Completed Milestone: Cross-Workspace Period Activity Report (`حركة الفترة الزمنية`) (`FEAT-PERIOD-ACTIVITY-01`, `FIX-PERIOD-ACTIVITY-01`, `UX-PERIOD-ACTIVITY-02` → `main`)
 - **Backend Period Activity Engine & Endpoints (`db.py`, `blueprints/summary.py`, `blueprints/exporting.py`):**
   - Added `db.get_project_period_activity()` to compute unique document activity within a date range across all authorized projects and registers, distinguishing `submitted`, `replied`, and `both` events without double-counting and supporting legacy `DD/MM/YYYY` dates.

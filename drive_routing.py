@@ -83,9 +83,38 @@ def extract_project_party_aliases(project):
     return aliases
 
 
+def _is_doc_subfolder_name(folder_name, doc_no=""):
+    """Return True if folder_name looks like an individual document/serial subfolder rather than a company/party or direction folder."""
+    raw = str(folder_name or "").strip()
+    if not raw:
+        return False
+    # 1) Explicit revision tag (e.g. 'PR-373 REV00', 'DS-001 Rev 1')
+    if re.search(r"\b(rev|revision)[._\s-]*\d+\b", raw, re.I):
+        return True
+    # 2) Multi-segment document code with trailing serial digits (e.g. 'PEM067-GCL-PTJ-L-001', '24CP01-L-SCAS-SD-018', 'A-B-01')
+    if re.search(r"(?:^|[\s(\[])[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+[-_]\d{2,}(?:$|[\s)\-_.\]])", raw):
+        return True
+    # 3) Short code + 3+ digit serial (e.g. 'PR-373', 'LTR-001', 'DOC_0005')
+    if re.search(r"(?:^|[\s(\[])[A-Za-z0-9]{1,12}[-_]\d{3,}(?:$|[\s)\-_.\]])", raw):
+        return True
+    # 4) Exact match to doc_no or shares its non-numeric prefix + trailing serial number
+    clean_doc = str(doc_no or "").strip()
+    if clean_doc:
+        if raw.lower() == clean_doc.lower():
+            return True
+        m_doc = re.match(r"^(.+?[-_])\d+(?:[\s._-].*)?$", clean_doc)
+        if m_doc:
+            doc_prefix = m_doc.group(1).lower()
+            if len(doc_prefix) >= 2 and raw.lower().startswith(doc_prefix):
+                rest = raw[len(doc_prefix):]
+                if re.match(r"^\d+", rest):
+                    return True
+    return False
+
+
 def resolve_hierarchical_subfolder(service, dt_folder_id, project, direction="",
-                                   party="", from_party="", to_party="", doc_no=""):
-    """Drill down through company and direction subfolders (e.g. Letters > Style Design > Sent)."""
+                                   party="", from_party="", to_party="", doc_no="", _depth=0):
+    """Drill down through company and direction subfolders (e.g. Letters > Style Design > Sent or Letters > Sent > GCL)."""
     children = list_child_folders(service, dt_folder_id)
     if not children:
         return dt_folder_id
@@ -94,29 +123,40 @@ def resolve_hierarchical_subfolder(service, dt_folder_id, project, direction="",
     if any(any(k in str(c.get("name", "")).lower() for k in SLOT_KEYWORDS["submission"] + SLOT_KEYWORDS["approval"]) for c in children):
         return dt_folder_id
 
+    # Exclude document-level serial/revision subfolders so sibling documents are never mistaken for direction or company folders
+    non_doc_children = [c for c in children if not _is_doc_subfolder_name(c.get("name"), doc_no=doc_no)]
+    if not non_doc_children:
+        return dt_folder_id
+
     d_norm = str(direction or "").lower()
     is_inc = any(k in d_norm for k in ("receiv", "incom", "rec", "وارد")) or d_norm in ("in", "i")
     is_out = any(k in d_norm for k in ("issu", "outgo", "sent", "iss", "صادر")) or d_norm in ("out", "o")
 
-    # Check if children are directly Sent / Received / Incoming / Outgoing
+    # Check if non-doc children are directly Sent / Received / Incoming / Outgoing
     inc_kws = ("in", "incom", "incoming", "receiv", "received", "وارد")
     out_kws = ("out", "outgo", "outgoing", "sent", "issu", "issued", "صادر")
-    dir_hits = [c for c in children if any(k in _tokens(c["name"]) for k in inc_kws + out_kws)]
-    if dir_hits and len(dir_hits) == len(children):
+    dir_hits = [c for c in non_doc_children if any(k in _tokens(c["name"]) for k in inc_kws + out_kws)]
+    if dir_hits and len(dir_hits) == len(non_doc_children):
+        matched_dir = None
         if is_inc:
-            match = next((c for c in children if any(k in _tokens(c["name"]) for k in inc_kws)), None)
-            if match:
-                return match["id"]
+            matched_dir = next((c for c in non_doc_children if any(k in _tokens(c["name"]) for k in inc_kws)), None)
         elif is_out:
-            match = next((c for c in children if any(k in _tokens(c["name"]) for k in out_kws)), None)
-            if match:
-                return match["id"]
-        raise RoutingError("ambiguous", [{"id": c["id"], "name": c["name"]} for c in children])
+            matched_dir = next((c for c in non_doc_children if any(k in _tokens(c["name"]) for k in out_kws)), None)
+        if matched_dir:
+            if _depth == 0:
+                return resolve_hierarchical_subfolder(
+                    service, matched_dir["id"], project, direction=direction,
+                    party=party, from_party=from_party, to_party=to_party,
+                    doc_no=doc_no, _depth=1
+                )
+            return matched_dir["id"]
+        raise RoutingError("ambiguous", [{"id": c["id"], "name": c["name"]} for c in non_doc_children])
 
-    # Otherwise children are company / party folders (e.g. 'Style Design', 'SCAS', 'EKH', 'SCAS to SD')
+    # Otherwise non-doc children are potential company / party folders (e.g. 'Style Design', 'SCAS', 'EKH', 'SCAS to SD')
+    # Only use party/organization fields (never doc_no) so document serial prefixes cannot cause false-positive matches.
     aliases = extract_project_party_aliases(project)
     p_tokens = set()
-    for raw in (party, from_party, to_party, doc_no):
+    for raw in (party, from_party, to_party):
         if raw:
             for t in _tokens(raw):
                 p_tokens.add(t)
@@ -124,7 +164,7 @@ def resolve_hierarchical_subfolder(service, dt_folder_id, project, direction="",
                     p_tokens.update(_tokens(aliases[t]))
 
     scored_comps = []
-    for c in children:
+    for c in non_doc_children:
         c_toks = _tokens(c["name"])
         c_norm = _norm(c["name"])
         score = 0
@@ -152,21 +192,26 @@ def resolve_hierarchical_subfolder(service, dt_folder_id, project, direction="",
     final_candidates = []
     for comp in chosen_comps:
         comp_children = list_child_folders(service, comp["id"])
-        if not comp_children:
+        non_doc_sub = [sc for sc in comp_children if not _is_doc_subfolder_name(sc.get("name"), doc_no=doc_no)]
+        if not non_doc_sub:
             final_candidates.append({"id": comp["id"], "name": comp["name"]})
             continue
 
         matched_dir = None
         if is_inc:
-            matched_dir = next((sc for sc in comp_children if any(k in _tokens(sc["name"]) for k in inc_kws)), None)
+            matched_dir = next((sc for sc in non_doc_sub if any(k in _tokens(sc["name"]) for k in inc_kws)), None)
         elif is_out:
-            matched_dir = next((sc for sc in comp_children if any(k in _tokens(sc["name"]) for k in out_kws)), None)
+            matched_dir = next((sc for sc in non_doc_sub if any(k in _tokens(sc["name"]) for k in out_kws)), None)
 
         if matched_dir:
             final_candidates.append({"id": matched_dir["id"], "name": f"{comp['name']} ❯ {matched_dir['name']}"})
         else:
-            for sc in comp_children:
-                final_candidates.append({"id": sc["id"], "name": f"{comp['name']} ❯ {sc['name']}"})
+            dir_sub = [sc for sc in non_doc_sub if any(k in _tokens(sc["name"]) for k in inc_kws + out_kws)]
+            if dir_sub:
+                for sc in dir_sub:
+                    final_candidates.append({"id": sc["id"], "name": f"{comp['name']} ❯ {sc['name']}"})
+            else:
+                final_candidates.append({"id": comp["id"], "name": comp["name"]})
 
     if len(final_candidates) == 1:
         return final_candidates[0]["id"]

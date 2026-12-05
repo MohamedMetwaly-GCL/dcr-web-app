@@ -321,4 +321,181 @@ r_pr2 = R.resolve_upload_destination("p", "PR", "submission", d_pr2, st_pr2, fla
 assert r_pr2["folder_id"] == d_pr2.id_of("9. Requisition (PR)"), "Must upload to 9. Requisition (PR) and ignore internal document folders"
 print("internal revision subfolders inside category folder ignored OK")
 
+
+def test_pem067_sent_letter_with_existing_siblings_no_ambiguity():
+    """PEM-067 Sent letter PEM067-GCL-PTJ-L-008 must auto-create inside Sent without ambiguous modal."""
+    pem_tree = {
+        "PEM-067 ANOPC - PETROJECT": {
+            "LTR - Letters": {
+                "Sent": {
+                    "PEM067-GCL-PTJ-L-001": {},
+                    "PEM067-GCL-PTJ-L-002": {},
+                    "PEM067-GCL-PTJ-L-003": {},
+                    "PEM067-GCL-PTJ-L-004": {"Attachements": {}},
+                    "PEM067-GCL-PTJ-L-005": {},
+                    "PEM067-GCL-PTJ-L-006": {},
+                    "PEM067-GCL-PTJ-L-007": {},
+                },
+                "Received": {},
+            }
+        }
+    }
+    # Case 1: LTR - Letters discovered from project root
+    d1 = FakeDrive(pem_tree)
+    st1 = FakeStore(
+        {
+            "drive_folder_id": d1.id_of("PEM-067 ANOPC - PETROJECT"),
+            "client": "ANOPC",
+            "contractor": "PETROJECT (PTJ)",
+        },
+        {"LTR": {"code": "LTR", "name": "Letters"}},
+    )
+    res1 = R.resolve_upload_destination(
+        "PEM-067", "LTR", "submission", d1, st1,
+        create_if_missing=True,
+        subfolder_name="PEM067-GCL-PTJ-L-008",
+        flat=True,
+        direction="Sent",
+        from_party="GCL",
+        to_party="PTJ",
+        doc_no="PEM067-GCL-PTJ-L-008",
+    )
+    assert res1["slot_folder_id"] == d1.id_of("Sent")
+    created1 = d1.items[res1["folder_id"]]
+    assert created1["name"] == "PEM067-GCL-PTJ-L-008"
+    assert created1["parent"] == d1.id_of("Sent")
+
+    # Case 2: Sent already cached in drive_direction_folders["outgoing"]
+    d2 = FakeDrive(pem_tree)
+    st2 = FakeStore(
+        {
+            "drive_folder_id": d2.id_of("PEM-067 ANOPC - PETROJECT"),
+            "client": "ANOPC",
+            "contractor": "PETROJECT (PTJ)",
+        },
+        {
+            "LTR": {
+                "code": "LTR",
+                "name": "Letters",
+                "drive_direction_folders": {"outgoing": d2.id_of("Sent")},
+            }
+        },
+    )
+    res2 = R.resolve_upload_destination(
+        "PEM-067", "LTR", "submission", d2, st2,
+        create_if_missing=True,
+        subfolder_name="PEM067-GCL-PTJ-L-008",
+        flat=True,
+        direction="Sent",
+        from_party="GCL",
+        to_party="PTJ",
+        doc_no="PEM067-GCL-PTJ-L-008",
+    )
+    assert res2["slot_folder_id"] == d2.id_of("Sent")
+    created2 = d2.items[res2["folder_id"]]
+    assert created2["name"] == "PEM067-GCL-PTJ-L-008"
+    assert created2["parent"] == d2.id_of("Sent")
+
+
+def test_generalized_flat_register_with_party_and_sibling_doc_folders():
+    """Any project flat register with from_party/to_party and sibling doc folders must resolve cleanly."""
+    gen_tree = {
+        "PRJ999 - ACME Plant": {
+            "MEMO - Memos": {
+                "PRJ999-GCL-ACM-M-001": {},
+                "PRJ999-GCL-ACM-M-002": {"Backup": {}},
+                "PRJ999-GCL-ACM-M-003": {},
+            }
+        }
+    }
+    d = FakeDrive(gen_tree)
+    st = FakeStore(
+        {"drive_folder_id": d.id_of("PRJ999 - ACME Plant"), "client": "ACME (ACM)"},
+        {"MEMO": {"code": "MEMO", "name": "Memos"}},
+    )
+    res = R.resolve_upload_destination(
+        "PRJ999", "MEMO", "submission", d, st,
+        create_if_missing=True,
+        subfolder_name="PRJ999-GCL-ACM-M-004",
+        flat=True,
+        from_party="GCL",
+        to_party="ACM",
+        doc_no="PRJ999-GCL-ACM-M-004",
+    )
+    assert res["slot_folder_id"] == d.id_of("MEMO - Memos")
+    created = d.items[res["folder_id"]]
+    assert created["name"] == "PRJ999-GCL-ACM-M-004"
+    assert created["parent"] == d.id_of("MEMO - Memos")
+
+
+def test_legitimate_company_party_subfolders_preserved():
+    """Legitimate company/party folder routing (LTR/Sent/GCL/ and LTR/PTJ/) must remain intact."""
+    # Pattern A: LTR > Sent > GCL / OtherCo
+    tree_a = {
+        "PROJ_A": {
+            "LTR - Letters": {
+                "Sent": {
+                    "GCL": {},
+                    "OtherCo": {},
+                },
+                "Received": {},
+            }
+        }
+    }
+    d_a = FakeDrive(tree_a)
+    st_a = FakeStore(
+        {"drive_folder_id": d_a.id_of("PROJ_A")},
+        {"LTR": {"code": "LTR", "name": "Letters"}},
+    )
+    res_a = R.resolve_upload_destination(
+        "PROJ_A", "LTR", "submission", d_a, st_a,
+        create_if_missing=True,
+        subfolder_name="PROJA-GCL-L-001",
+        flat=True,
+        direction="Sent",
+        from_party="GCL",
+        to_party="ClientX",
+        doc_no="PROJA-GCL-L-001",
+    )
+    assert res_a["slot_folder_id"] == d_a.id_of("GCL")
+    assert d_a.items[res_a["folder_id"]]["name"] == "PROJA-GCL-L-001"
+    assert d_a.items[res_a["folder_id"]]["parent"] == d_a.id_of("GCL")
+
+    # Pattern B: LTR > PTJ (containing existing sibling doc folders)
+    tree_b = {
+        "PROJ_B": {
+            "LTR - Letters": {
+                "PTJ": {
+                    "PROJB-GCL-PTJ-L-001": {},
+                    "PROJB-GCL-PTJ-L-002": {},
+                },
+                "ANOPC": {},
+            }
+        }
+    }
+    d_b = FakeDrive(tree_b)
+    st_b = FakeStore(
+        {"drive_folder_id": d_b.id_of("PROJ_B"), "contractor": "PETROJECT (PTJ)"},
+        {"LTR": {"code": "LTR", "name": "Letters"}},
+    )
+    res_b = R.resolve_upload_destination(
+        "PROJ_B", "LTR", "submission", d_b, st_b,
+        create_if_missing=True,
+        subfolder_name="PROJB-GCL-PTJ-L-003",
+        flat=True,
+        direction="Sent",
+        from_party="GCL",
+        to_party="PTJ",
+        doc_no="PROJB-GCL-PTJ-L-003",
+    )
+    assert res_b["slot_folder_id"] == d_b.id_of("PTJ")
+    assert d_b.items[res_b["folder_id"]]["name"] == "PROJB-GCL-PTJ-L-003"
+    assert d_b.items[res_b["folder_id"]]["parent"] == d_b.id_of("PTJ")
+
+
+if __name__ == "__main__":
+    test_pem067_sent_letter_with_existing_siblings_no_ambiguity()
+    test_generalized_flat_register_with_party_and_sibling_doc_folders()
+    test_legitimate_company_party_subfolders_preserved()
+
 print("ALL DRIVE ROUTING TESTS PASSED")
